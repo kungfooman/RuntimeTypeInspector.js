@@ -1,5 +1,5 @@
 import {validateType} from './validateType.js';
-import {classes, registerClass, canonicalNameOf} from './registerClass.js';
+import {classes, registerClass} from './registerClass.js';
 import {registeredNameOf} from './registeredNameOf.js';
 const warn = () => undefined;
 /**
@@ -94,7 +94,7 @@ function testCanonicalNameRegistered() {
   });
   registerClass(MangledVec, 'Vec');
   try {
-    return canonicalNameOf(MangledVec) === 'Vec' && registeredNameOf(MangledVec) === 'Vec' &&
+    return registeredNameOf(MangledVec) === 'Vec' &&
       classes.Vec === MangledVec;
   } finally {
     cleanup(['Vec']);

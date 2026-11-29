@@ -73,6 +73,43 @@ function testNestedBlockDeclarationResolves() {
   const fromSibling = resolveTypeBinding(outerAsserter.parents, tail, 'Inner');
   return fromInside === 'Inner' && fromSibling === undefined;
 }
+function testShadowedParamHidesOuterClass() {
+  // A same-named parameter reads the argument at runtime, not the class,
+  // so the live binding must not escape: the name fallback decides.
+  const src = 'class Vec {} function take(Vec, v) { return v; }';
+  const ast = parse(src, parserOptions);
+  const fn = ast.program.body[1];
+  const asserter = {
+    parents: [ast.program, fn],
+    toSource: (n) => n?.name ?? '',
+  };
+  return resolveTypeBinding(asserter.parents, fn, 'Vec') === undefined;
+}
+function testShadowedArrowParamHidesOuterClass() {
+  // Arrows bind params the same way: the shadow hides the outer class.
+  const src = 'class Vec {} const take = (Vec, v) => v;';
+  const ast = parse(src, parserOptions);
+  const arrow = ast.program.body[1].declarations[0].init;
+  const asserter = {
+    parents: [ast.program, arrow],
+    toSource: (n) => n?.name ?? '',
+  };
+  return resolveTypeBinding(asserter.parents, arrow, 'Vec') === undefined;
+}
+function testCatchBindingHidesOuterClass() {
+  // A catch binding shadows within its block: the check inside the block
+  // must not read the outer class through the live binding.
+  const src = 'class Vec {} function step() { try {} catch (Vec) { return Vec; } }';
+  const ast = parse(src, parserOptions);
+  const fn = ast.program.body[1];
+  const clause = fn.body.body[0].handler;
+  const block = clause.body;
+  const asserter = {
+    parents: [ast.program, fn, clause, block],
+    toSource: (n) => n?.name ?? '',
+  };
+  return resolveTypeBinding(asserter.parents, block, 'Vec') === undefined;
+}
 const tests = [
   testResolvesClassInScope,
   testResolvesDestructuredRequire,
@@ -80,5 +117,8 @@ const tests = [
   testTemplateParamHasNoBinding,
   testDottedNameNeverResolves,
   testNestedBlockDeclarationResolves,
+  testShadowedParamHidesOuterClass,
+  testShadowedArrowParamHidesOuterClass,
+  testCatchBindingHidesOuterClass,
 ];
 export {tests};

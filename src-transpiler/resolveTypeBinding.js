@@ -1,15 +1,18 @@
+import {declaresBinding   } from './declaresBinding.js';
 import {declarationInScope} from './declarationInScope.js';
 /**
  * Resolves a bare type name to a live in-scope binding expression.
  *
  * Walks `parents` (root-first, like `locateObjectOwner`) collecting
  * lexical declarations visible at `node`: `import {X}`, top-level and
- * nested `function X`, `class X`, `const/let/var X = ...`, `catch (X)`
- * is skipped (a value, not a constructor), function params are skipped
- * the same way. Inner scopes shadow outer ones; the nearest declaration
- * wins. Returns the source text of a reference expression valid at the
- * check site, or undefined when nothing usable is in scope.
+ * nested `function X`, `class X`, `const/let/var X = ...`. Inner scopes
+ * shadow outer ones; the nearest declaration wins. Returns the source
+ * text of a reference expression valid at the check site, or undefined
+ * when nothing usable is in scope.
  *
+ * A shadowing parameter or `catch` binding hides every outer declaration:
+ * the emitted `ref` would read the argument (a value, never a
+ * constructor), so resolution fails closed to the name fallback.
  * Only bare identifiers resolve (`Vec`, not `NS.Vec`, not `a.b`): member
  * expressions would need scope-aware base resolution plus a guarantee the
  * property read is side-effect free, which this pass does not attempt.
@@ -32,6 +35,25 @@ function resolveTypeBinding(parents, node, name) {
   if (idx === -1) {
     return undefined;
   }
+  // A parameter shadows every outer binding at runtime (the emitted
+  // `ref` would read the argument, not the class), and a `catch` binding
+  // shadows within its block the same way: either one hides the name, so
+  // resolution fails closed to the name fallback. Every scope between the
+  // check site and the program counts, since shadowing hides the name no
+  // matter how deep it sits.
+  for (let i = idx; i >= 0; i--) {
+    const holder = parents[i];
+    if (holder && typeof holder.type === 'string') {
+      const params = Array.isArray(holder.params) ? holder.params : [];
+      const shadows = params.some((param) => declaresBinding(param, name));
+      if (shadows === true) {
+        return undefined;
+      }
+      if (holder.type === 'CatchClause' && declaresBinding(holder.param, name)) {
+        return undefined;
+      }
+    }
+  }
   // Innermost scope first: walk from the check site outward.
   for (let i = idx; i >= 0; i--) {
     const scope = parents[i];
@@ -44,9 +66,6 @@ function resolveTypeBinding(parents, node, name) {
     if (found) {
       return found;
     }
-    // Function params shadow outer bindings but are values, never
-    // constructor bindings, so the walk keeps going outward past them:
-    // params cannot be types.
   }
   return undefined;
 }
