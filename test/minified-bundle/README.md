@@ -28,6 +28,4 @@ node test/minified-bundle/out/app.min.mjs  # run the minified artifact directly
 npm run test:minified-bundle        # wired into npm test
 ```
 
-On the pre-identity baseline the minified bundle reports false positives
-for valid calls (`boot-world`, `unbox-box`); with identity-first references
-both bundles agree on exactly the intentional negatives.
+On the pre-identity baseline both bundles report false positives for valid calls (`boot-world ... unchecked` on each valid `boot(world, ...)`); with identity-first references both bundles agree on exactly the intentional negatives.

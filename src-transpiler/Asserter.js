@@ -24,8 +24,7 @@ import {docReaderBoth         } from './jsdoc-parsing-ts/docReaderBoth.js';
 import {markTypeofRequirements} from './markTypeofRequirements.js';
 import {ignoredParamsIn       } from './ignoredParamsIn.js';
 import {runtimeImportNames    } from './runtimeImportNames.js';
-import {resolveTypeBinding    } from './resolveTypeBinding.js';
-import {simplifyType          } from './simplifyType.js';
+import {typeSourceWithRefs    } from './typeSourceWithRefs.js';
 import {simplifyTypeToSource  } from './simplifyTypeToSource.js';
 import {statReset             } from './stat.js';
 import {Stringifier           } from './Stringifier.js';
@@ -997,55 +996,12 @@ class Asserter extends Stringifier {
         first = false;
       }
     }
-    // Emits a type literal with a live binding attached. Two shapes:
-    // a bare name that resolves lexically (`Vec` with `class Vec` in
-    // scope) becomes an explicit reference node (`{type: 'reference',
-    // name: 'Vec', args: [], ref: Vec}`); a `reference` node from a
-    // generic spelling (`Box<T>`) gains `ref` the same way. Minifiers
-    // rename the binding but keep binding-use consistent, so `ref`
-    // survives while `constructor.name` does not. Unresolvable names
-    // (externals, circular imports, template params) serialize exactly
-    // as before and take the name-based fallback at runtime.
-    const self = this;
-    function withRefs(type) {
-      const simplified = simplifyType(type);
-      if (typeof simplified === 'string') {
-        const ref = resolveTypeBinding(self, node, simplified);
-        if (ref === undefined) {
-          return JSON.stringify(simplified, null, 2);
-        }
-        return jsonWithRef({
-          type: 'reference',
-          name: simplified,
-          args: [],
-        }, ref);
-      }
-      const isNamedReference = simplified && typeof simplified === 'object' &&
-        simplified.type === 'reference' && typeof simplified.name === 'string';
-      if (isNamedReference) {
-        const ref = resolveTypeBinding(self, node, simplified.name);
-        if (ref !== undefined) {
-          return jsonWithRef(simplified, ref);
-        }
-      }
-      return JSON.stringify(simplified, null, 2);
-    }
-    // JSON with one exception: the `ref` value is a live expression, not
-    // data. Serialize with a quoted placeholder, then splice the live
-    // expression in: every other byte (including pretty-print newlines)
-    // stays identical to a plain stringify, so golden diffs show exactly
-    // one added property on its own line.
-    function jsonWithRef(obj, ref) {
-      const placeholder = '__RTI_REF__';
-      const withMarker = {
-        ...obj,
-        ref: placeholder,
-      };
-      const text = JSON.stringify(withMarker, null, 2);
-      return text.replace(JSON.stringify(placeholder), ref);
-    }
+    // Emits a type literal with a live binding attached (see
+    // `typeSourceWithRefs`): the helper owns the JSON-plus-splice, the
+    // emitter only reindents for the check block.
+    const {parents} = this;
     function typeSource(type) {
-      return withRefs(type).replaceAll('\n', '\n' + spaces);
+      return typeSourceWithRefs(type, parents, node).replaceAll('\n', '\n' + spaces);
     }
     //out += `${spaces}/*${spaces}  node.type=${node.type}\n${spaces}
     //  ${JSON.stringify(jsdoc)}\n${parent}\n${spaces}*/\n`;

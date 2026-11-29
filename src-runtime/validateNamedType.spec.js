@@ -80,20 +80,15 @@ function testUnknownNameFailsClosed() {
   return ret === false && warnings.includes('unchecked');
 }
 /**
- * Bundler-renamed old-style hierarchy: Rollup appends `$<digits>` to every
- * duplicate local (`Equation` ships as `Equation$6`), so the constructor
- * name no longer matches the JSDoc spelling and nothing is registered.
- * @returns {{value: object, clean: Function}} A renamed subclass instance plus cleanup.
+ * Old-style hierarchy without registration: the transpiler would emit
+ * `ref` for a visible binding, so the runtime only needs exact spellings
+ * here. A subclass instance satisfies its JSDoc base spelling via the
+ * chain walk; a renamed runtime spelling fails closed.
+ * @returns {{value: object, clean: Function}} A subclass instance plus cleanup.
  */
 function makeRenamedHierarchy() {
   function BaseEquation() {}
   function ChildEquation() {}
-  Object.defineProperty(BaseEquation, 'name', {
-    value: 'Equation$6',
-  });
-  Object.defineProperty(ChildEquation, 'name', {
-    value: 'ContactEquation$4',
-  });
   ChildEquation.prototype = new BaseEquation();
   ChildEquation.prototype.constructor = ChildEquation;
   const value = new ChildEquation();
@@ -104,14 +99,14 @@ function makeRenamedHierarchy() {
   };
 }
 function testRenamedSubclassSatisfiesBase() {
-  // A renamed subclass satisfies its JSDoc base spelling via the chain walk.
+  // A subclass satisfies its JSDoc base spelling via the chain walk.
   const {value} = makeRenamedHierarchy();
   const warnings = [];
-  const ret = validateType(value, 'Equation', 'loc', 'eq', true, (...args) => warnings.push(args[0]), 0);
+  const ret = validateType(value, 'BaseEquation', 'loc', 'eq', true, (...args) => warnings.push(args[0]), 0);
   return ret === true && warnings.length === 0;
 }
 function testRenamedUnrelatedStillFails() {
-  // Suffix tolerance never invents a match: a renamed outsider still fails.
+  // Exact names only: a renamed spelling never matches the base spelling.
   function Other() {}
   Object.defineProperty(Other, 'name', {
     value: 'Other$2',
@@ -121,15 +116,16 @@ function testRenamedUnrelatedStillFails() {
   const ret = validateType(value, 'Equation', 'loc', 'eq', true, (...args) => warnings.push(args[0]), 0);
   return ret === false && warnings.includes('unchecked');
 }
-function testDoublySuffixedMatchesSingleSuffix() {
-  // A bundler appends one `$<digits>` group per colliding scope: a local
-  // literally named `A$1` ships as `A$1$2`, and the single strip peels the
-  // outer group back to the declared spelling.
+function testDoublySuffixedStaysExact() {
+  // No suffix stripping: `A$1$2` matches only the literal `A$1$2`,
+  // never the shorter `A$1` (a literal `$` in a name is data, and
+  // renames arrive via `ref` instead).
   function Doubled() {}
   Object.defineProperty(Doubled, 'name', {
     value: 'A$1$2',
   });
-  return validateType(new Doubled(), 'A$1', 'loc', 'v', true, warn, 0) === true;
+  return validateType(new Doubled(), 'A$1$2', 'loc', 'v', true, warn, 0) === true &&
+    validateType(new Doubled(), 'A$1', 'loc', 'v', true, warn, 0) === false;
 }
 const tests = [
   testPlatformIdentityPasses,
@@ -142,6 +138,6 @@ const tests = [
   testUnknownNameFailsClosed,
   testRenamedSubclassSatisfiesBase,
   testRenamedUnrelatedStillFails,
-  testDoublySuffixedMatchesSingleSuffix,
+  testDoublySuffixedStaysExact,
 ];
 export {tests};

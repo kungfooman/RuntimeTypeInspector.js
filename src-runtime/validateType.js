@@ -37,7 +37,6 @@ import {chainMatchesName           } from "./chainMatchesName.js";
 import {globallyVisible            } from "./globallyVisible.js";
 import {atomUnwrap                 } from "./atomUnwrap.js";
 import {snapshotMatches            } from "./snapshotMatches.js";
-import {stripBundlerSuffix         } from "./stripBundlerSuffix.js";
 import {validators                 } from "./validators.js";
 import {installWalkTimers          } from "./plugin-walk-timers/installWalkTimers.js";
 /**
@@ -284,10 +283,11 @@ function validateType(value, expect, loc, name, critical = true, warn, depth) {
   //  console.warn('type !== null already, so this can only be false');
   //  return false;
   //} else
+  // String names are a last resort: the transpiler emits identity (`ref`)
+  // whenever the binding is visible, so a renamed runtime constructor is
+  // already accepted before names are compared. An exact spelling match
+  // here covers cross-realm duplicates and registered aliases only.
   const ctorName = value && value.constructor ? value.constructor.name : undefined;
-  // Bundlers append `$<digits>` to duplicate locals (`ContactEquation$4`
-  // for JSDoc `ContactEquation`), so the suffix strips before comparing.
-  const spelled = ctorName === type || (typeof ctorName === 'string' && stripBundlerSuffix(ctorName) === type);
   if (type[0] === '"' && type[type.length - 1] === '"') {
     const typeSlice = type.slice(1, -1);
     const ret = value === typeSlice;
@@ -302,7 +302,7 @@ function validateType(value, expect, loc, name, critical = true, warn, depth) {
       warn(`Expected literal ${type}.`, {value, expect});
     }
     return ret;
-  } else if (spelled) {
+  } else if (ctorName === type) {
     // Camera, Float32Array etc.
     return true;
   } else if (classes[type]) {
@@ -315,35 +315,22 @@ function validateType(value, expect, loc, name, critical = true, warn, depth) {
     // constructor name (same nominal rule `validateReference` uses).
     return snapshotMatches(value, type);
   }
-  // Unregistered platform constructors: the `window` lookup below only
-  // covers browsers, so a `Float32Array` subclass would fail in
-  // workers/Node without this environment-independent probe.
+  // Unregistered platform constructors resolve through the overridable
+  // table (`globalThis`, then `window`, then the `globalThis.` prefix),
+  // so blinding the lookup fails closed everywhere: no inline window
+  // read may reopen what the table closed.
   if (validators.validateGlobalConstructor(value, expect, loc, name, critical, warn, depth)) {
     return true;
-  }
-  if (typeof window !== 'undefined') {
-    const windowClass = window[type];
-    if (windowClass) {
-      return value instanceof windowClass;
-    }
-    if (type.startsWith('globalThis.')) {
-      const innerType = type.slice(11);
-      const windowClass = window[innerType];
-      if (windowClass) {
-        return value instanceof windowClass;
-      }
-    }
   }
   const isUserObject = typeof value === 'object' || typeof value === 'function';
   const chainNamesBase = typeof type === 'string' && value !== null && value !== undefined &&
     isUserObject && globallyVisible(type) === false && chainMatchesName(value, type);
   if (chainNamesBase) {
     // Old-style hierarchies (cannon.js `X.prototype = new Base()`) never
-    // register their constructors, and bundlers rename the survivors
-    // (`ContactEquation$4`), so neither the direct-name check nor the
-    // registry branch can see them. The chain walk reads real prototype
-    // links (forgeries fail: see chainMatchesName) with suffix tolerance,
-    // so a renamed subclass still satisfies its JSDoc base spelling.
+    // register their constructors, so neither the direct-name check nor
+    // the registry branch can see them. The chain walk reads real
+    // prototype links (forgeries fail: see chainMatchesName), so a
+    // subclass still satisfies its JSDoc base spelling.
     // Platform names never reach this walk: they own the overridable
     // lookup gate above (blinding it fails closed), and the walk must not
     // reopen what the gate closed.

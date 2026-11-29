@@ -7,7 +7,7 @@
  */
 const RTI_INFO = {
   "version": "6.0.0",
-  "commit": "cc50fd575512d708730d5f1392b7d80a473084b9",
-  "subject": "Fix `{array}` runtime crash (any-array hole) + cross-realm `{Array}` subclasses (#329)",
+  "commit": "db8de31dc1fb78e75b59af8f4515917c2d432b5a",
+  "subject": "Merge main into fix-minified-bundle-identity (pick up #332 excess-property checking)",
 };
 export {RTI_INFO};

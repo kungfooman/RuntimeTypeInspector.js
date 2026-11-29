@@ -1,3 +1,4 @@
+import {declarationInScope} from './declarationInScope.js';
 /**
  * Resolves a bare type name to a live in-scope binding expression.
  *
@@ -14,17 +15,19 @@
  * property read is side-effect free, which this pass does not attempt.
  * Destructured `const {Vec} = require(...)` still declares `Vec`, so it
  * resolves like any other binding.
- *
- * @param {object} asserter - The Asserter/Stringifier (for parents + toSource).
+ * @param {object[]} parents - The ancestor chain, root-first (like
+ * `locateObjectOwner`): the caller walks outward from the check site, so
+ * inner shadowing wins.
  * @param {object} node - The function node carrying the check.
  * @param {string} name - Bare type name from JSDoc.
  * @returns {string|undefined} Reference expression or undefined.
+ * @example
+ * resolveTypeBinding([{type: 'Program', body: []}], {type: 'X'}, 'Vec'); // undefined
  */
-function resolveTypeBinding(asserter, node, name) {
+function resolveTypeBinding(parents, node, name) {
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) {
     return undefined;
   }
-  const {parents} = asserter;
   const idx = parents.findLastIndex((_) => _ === node);
   if (idx === -1) {
     return undefined;
@@ -35,103 +38,15 @@ function resolveTypeBinding(asserter, node, name) {
     if (!scope || typeof scope.type !== 'string') {
       continue;
     }
-    // Block-level declarations: const/let/var/function/class in any block.
-    const found = declarationIn(scope, name);
+    // Block-level declarations: const/let/var/function/class in any block,
+    // plus import bindings at program top (same statement scan).
+    const found = declarationInScope(scope, name);
     if (found) {
       return found;
-    }
-    // import {X} / import X / import * as X at program top.
-    if (scope.type === 'Program') {
-      const imported = importIn(scope, name);
-      if (imported) {
-        return imported;
-      }
     }
     // Function params shadow outer bindings but are values, never
     // constructor bindings, so the walk keeps going outward past them:
     // params cannot be types.
-  }
-  return undefined;
-}
-/**
- * Finds a declaration of `name` directly in `scope` (no recursion: the
- * caller walks outward level by level, so inner shadowing wins).
- * @param {object} scope - Babel block/program/function node.
- * @param {string} name - Binding name.
- * @returns {string|undefined} The name when declared, else undefined.
- */
-function declarationIn(scope, name) {
-  const body = Array.isArray(scope.body) ? scope.body : scope.body?.body;
-  if (!Array.isArray(body)) {
-    return undefined;
-  }
-  for (const stmt of body) {
-    if (!stmt || typeof stmt.type !== 'string') {
-      continue;
-    }
-    if (stmt.type === 'FunctionDeclaration' && stmt.id?.name === name) {
-      return name;
-    }
-    if (stmt.type === 'ClassDeclaration' && stmt.id?.name === name) {
-      return name;
-    }
-    if (stmt.type === 'VariableDeclaration') {
-      for (const decl of stmt.declarations || []) {
-        if (declares(decl.id, name)) {
-          return name;
-        }
-      }
-    }
-  }
-  return undefined;
-}
-/**
- * Whether a binding pattern declares `name` (Identifier, destructuring,
- * defaults, rest).
- * @param {object} pattern - Babel pattern node.
- * @param {string} name - Binding name.
- * @returns {boolean} True when declared.
- */
-function declares(pattern, name) {
-  if (!pattern) {
-    return false;
-  }
-  switch (pattern.type) {
-    case 'Identifier':
-      return pattern.name === name;
-    case 'ObjectPattern':
-      return (pattern.properties || []).some((prop) => {
-        if (prop.type === 'RestElement') {
-          return declares(prop.argument, name);
-        }
-        return declares(prop.value, name);
-      });
-    case 'ArrayPattern':
-      return (pattern.elements || []).some((el) => declares(el, name));
-    case 'AssignmentPattern':
-      return declares(pattern.left, name);
-    case 'RestElement':
-      return declares(pattern.argument, name);
-    default:
-      return false;
-  }
-}
-/**
- * Finds an import binding `name` in a Program node.
- * @param {object} program - Babel Program node.
- * @param {string} name - Binding name.
- * @returns {string|undefined} The name when imported, else undefined.
- */
-function importIn(program, name) {
-  for (const stmt of program.body || []) {
-    if (stmt?.type !== 'ImportDeclaration') {
-      continue;
-    }
-    for (const spec of stmt.specifiers || []) {
-      if (spec?.local?.name === name) {
-        return name;
-      }
-    }
   }
   return undefined;
 }

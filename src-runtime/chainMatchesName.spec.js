@@ -34,9 +34,10 @@ function testForgedConstructorFails() {
   };
   return chainMatchesName(forged, arrayName) === false;
 }
-// A bundler-renamed link (`Equation$6`) matches its JSDoc spelling: the
-// comparison strips the trailing `$<digits>` Rollup appends to duplicates.
-function testRenamedLinkMatches() {
+// A renamed link no longer matches: renames are the transpiler's job
+// (it emits the live binding as `ref`), the runtime compares exact
+// spellings only, so `Equation$6` no longer satisfies `Equation`.
+function testRenamedLinkFailsClosed() {
   function BaseEquation() {}
   function ChildEquation() {}
   Object.defineProperty(BaseEquation, 'name', {
@@ -47,9 +48,9 @@ function testRenamedLinkMatches() {
   });
   ChildEquation.prototype = new BaseEquation();
   ChildEquation.prototype.constructor = ChildEquation;
-  return chainMatchesName(new ChildEquation(), 'Equation') === true &&
-    chainMatchesName(new ChildEquation(), 'ContactEquation') === true &&
-    chainMatchesName(new ChildEquation(), 'FrictionEquation') === false;
+  return chainMatchesName(new ChildEquation(), 'Equation') === false &&
+    chainMatchesName(new ChildEquation(), 'ContactEquation') === false &&
+    chainMatchesName(new ChildEquation(), 'ContactEquation$4') === true;
 }
 // Null-prototype objects and nullish values have no chain to walk.
 function testNullishFailsClosed() {
@@ -63,7 +64,7 @@ const tests = [
   testForeignSubclassMatches,
   testForeignPlainMatches,
   testForgedConstructorFails,
-  testRenamedLinkMatches,
+  testRenamedLinkFailsClosed,
   testNullishFailsClosed,
 ];
 export {tests};

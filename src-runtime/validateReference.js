@@ -9,13 +9,12 @@ import {nominalClassOf} from "./nominalClassOf.js";
 import {getTypeKeys, resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
 import {instantiateReference} from "./instantiateReference.js";
 import {extendsCheck, resolveForExtends, stripLiteral} from "./evaluateCondition.js";
-import {evaluateCondition } from "./evaluateCondition.js";
-import {deepEqualType     } from "./deepEqualType.js";
-import {atomStripOptional } from "./atomStripOptional.js";
-import {snapshotMatches   } from "./snapshotMatches.js";
-import {snapshotTag       } from "./snapshotTag.js";
-import {stripBundlerSuffix} from "./stripBundlerSuffix.js";
-import {isArrayValue      } from "./isArrayValue.js";
+import {evaluateCondition} from "./evaluateCondition.js";
+import {deepEqualType    } from "./deepEqualType.js";
+import {atomStripOptional} from "./atomStripOptional.js";
+import {snapshotMatches  } from "./snapshotMatches.js";
+import {snapshotTag      } from "./snapshotTag.js";
+import {isArrayValue     } from "./isArrayValue.js";
 /**
  * Follows strings through typedefs (and materializes mappings) to object
  * shapes, distributing over unions like homomorphic mapped types do.
@@ -1401,18 +1400,25 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
     // `$type` tags gain nothing a hand-built shape would not already give.
     return snapshotMatches(value, refName);
   }
+  // Last resort when no live binding rode along (`ref` absent for
+  // externals, circular imports, template params, member expressions):
+  // exact spelling, then the overridable global table. Direct
+  // `globalThis[name]` reads would bypass a blinded table, so the table
+  // is the only environment reader here.
   const refCtorName = value && value.constructor ? value.constructor.name : undefined;
-  // Bundlers append `$<digits>` to duplicate locals (`ContactEquation$4`
-  // for JSDoc `ContactEquation`), so the suffix strips before comparing.
-  const refSpelled = refCtorName === refName ||
-    (typeof refCtorName === 'string' && stripBundlerSuffix(refCtorName) === refName);
-  if (refSpelled) {
+  if (refCtorName === refName) {
     return true;
   }
-  if (typeof globalThis !== 'undefined') {
-    const globalClass = globalThis[refName];
-    if (globalClass && value instanceof globalClass) {
-      return true;
+  const globalCtor = validators.lookupGlobalConstructor ?
+    validators.lookupGlobalConstructor(refName) :
+    undefined;
+  if (typeof globalCtor === 'function') {
+    try {
+      if (value instanceof globalCtor) {
+        return true;
+      }
+    } catch {
+      return false;
     }
   }
   warn('unchecked', {

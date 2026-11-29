@@ -43,7 +43,6 @@ export * from './snapshotTag.js';
 export * from './stripRefs.js';
 export * from './snapshotMatches.js';
 export * from './globallyVisible.js';
-export * from './stripBundlerSuffix.js';
 export * from './classMatches.js';
 export * from './snapshotNominalMatch.js';
 export * from './unionNominalTag.js';

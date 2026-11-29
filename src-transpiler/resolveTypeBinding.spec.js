@@ -9,7 +9,7 @@ function testResolvesClassInScope() {
     parents: [ast.program, fn],
     toSource: (n) => n?.name ?? '',
   };
-  return resolveTypeBinding(asserter, fn, 'Vec') === 'Vec';
+  return resolveTypeBinding(asserter.parents, fn, 'Vec') === 'Vec';
 }
 function testResolvesDestructuredRequire() {
   const src = 'const {Vec, Body} = require("./shapes.js"); function step(b) { return b; }';
@@ -19,7 +19,7 @@ function testResolvesDestructuredRequire() {
     parents: [ast.program, fn],
     toSource: (n) => n?.name ?? '',
   };
-  return resolveTypeBinding(asserter, fn, 'Vec') === 'Vec';
+  return resolveTypeBinding(asserter.parents, fn, 'Vec') === 'Vec';
 }
 function testUnresolvableStaysUndefined() {
   const src = 'function step(d) { return d; }';
@@ -29,7 +29,7 @@ function testUnresolvableStaysUndefined() {
     parents: [ast.program, fn],
     toSource: (n) => n?.name ?? '',
   };
-  return resolveTypeBinding(a2, fn, 'Vec') === undefined;
+  return resolveTypeBinding(a2.parents, fn, 'Vec') === undefined;
 }
 function testTemplateParamHasNoBinding() {
   const src = 'class Box {} function put(v) { return v; }';
@@ -39,7 +39,7 @@ function testTemplateParamHasNoBinding() {
     parents: [ast.program, fn],
     toSource: (n) => n?.name ?? '',
   };
-  return resolveTypeBinding(asserter, fn, 'K') === undefined;
+  return resolveTypeBinding(asserter.parents, fn, 'K') === undefined;
 }
 function testDottedNameNeverResolves() {
   const src = 'const NS = {}; function step(d) { return d; }';
@@ -49,7 +49,7 @@ function testDottedNameNeverResolves() {
     parents: [ast.program, fn],
     toSource: (n) => n?.name ?? '',
   };
-  return resolveTypeBinding(asserter, fn, 'NS.Vec') === undefined;
+  return resolveTypeBinding(asserter.parents, fn, 'NS.Vec') === undefined;
 }
 function testNestedBlockDeclarationResolves() {
   // Declarations inside a block count only within that block: a check
@@ -65,12 +65,12 @@ function testNestedBlockDeclarationResolves() {
     parents: [ast.program, outer, block],
     toSource: (n) => n?.name ?? '',
   };
-  const fromInside = resolveTypeBinding(innerAsserter, block, 'Inner');
+  const fromInside = resolveTypeBinding(innerAsserter.parents, block, 'Inner');
   const outerAsserter = {
     parents: [ast.program, outer, tail],
     toSource: (n) => n?.name ?? '',
   };
-  const fromSibling = resolveTypeBinding(outerAsserter, tail, 'Inner');
+  const fromSibling = resolveTypeBinding(outerAsserter.parents, tail, 'Inner');
   return fromInside === 'Inner' && fromSibling === undefined;
 }
 const tests = [

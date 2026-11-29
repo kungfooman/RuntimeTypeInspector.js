@@ -1,4 +1,3 @@
-import {stripBundlerSuffix} from "./stripBundlerSuffix.js";
 /**
  * Whether any prototype in `value`'s chain was built by a constructor
  * named `name`: same-realm `instanceof` fails across realms (each realm
@@ -7,9 +6,9 @@ import {stripBundlerSuffix} from "./stripBundlerSuffix.js";
  * shows `Array` one level up. Failed reads (revoked proxies, throwing
  * getters) fail closed. Depth is bounded: real chains are short, and a
  * cyclic prototype (only settable via `__proto__` tampering) must not
- * hang validation. Bundler-renamed links (`Equation$6`) match their
- * JSDoc spelling (`Equation`), since Rollup appends `$<digits>` when
- * several modules declare the same local name.
+ * hang validation. Exact-name matching only: renames are the
+ * transpiler's job (it emits the live binding as `ref`), not a runtime
+ * string heuristic.
  * @param {*} value - The value whose chain to walk.
  * @param {string} name - The constructor name to look for.
  * @returns {boolean} True when some chain link names `name`.
@@ -30,9 +29,7 @@ function chainMatchesName(value, name) {
       } catch {
         return false;
       }
-      const plain = typeof ctor === 'function' && ctor.name === name;
-      const renamed = typeof ctor === 'function' && stripBundlerSuffix(ctor.name) === name;
-      if (plain || renamed) {
+      if (typeof ctor === 'function' && ctor.name === name) {
         return true;
       }
       proto = Object.getPrototypeOf(proto);
