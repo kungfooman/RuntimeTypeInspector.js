@@ -148,11 +148,44 @@ function testLookupOverrideTakesEffect() {
   // Restored lookup resolves again (subclass passes).
   return validateType(new Float32ArraySub(), 'Float32Array', 'loc', 'name', true, warn, 0) === true;
 }
+// No inline environment read may reopen a blinded lookup: a subclass of
+// a window-only constructor passes at baseline but fails once the table
+// is blinded. The exact-name rung cannot save it (own name differs), the
+// registry has no entry, and the chain walk is gated for platform names.
+function testBlindedWindowStaysClosed() {
+  const holder = {
+    OnlyOnWindow: class OnlyOnWindow {},
+  };
+  class Sub extends holder.OnlyOnWindow {}
+  const scope = globalThis;
+  const hadWindow = 'window' in scope;
+  const prevWindow = scope.window;
+  scope.window = holder;
+  let baseline;
+  let blinded;
+  try {
+    baseline = validateType(new Sub(), 'OnlyOnWindow', 'loc', 'name', true, warn, 0);
+    validators.lookupGlobalConstructor = () => undefined;
+    try {
+      blinded = validateType(new Sub(), 'OnlyOnWindow', 'loc', 'name', true, warn, 0);
+    } finally {
+      validators.lookupGlobalConstructor = lookupGlobalConstructor;
+    }
+  } finally {
+    if (hadWindow) {
+      scope.window = prevWindow;
+    } else {
+      delete scope.window;
+    }
+  }
+  return baseline === true && blinded === false;
+}
 export const tests = [
   testTableComplete,
   testOverrideTakesEffect,
   testOverrideRestored,
   testLookupOverrideTakesEffect,
+  testBlindedWindowStaysClosed,
   testRecurseGuard,
   testRecurseMatchesValidateType,
   testPrimitiveOverrideTakesEffect,

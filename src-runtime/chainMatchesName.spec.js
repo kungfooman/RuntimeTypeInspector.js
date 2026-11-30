@@ -34,6 +34,24 @@ function testForgedConstructorFails() {
   };
   return chainMatchesName(forged, arrayName) === false;
 }
+// A renamed link no longer matches: renames are the transpiler's job
+// (it emits the live binding as `ref`), the runtime compares exact
+// spellings only, so `Equation$6` no longer satisfies `Equation`.
+function testRenamedLinkFailsClosed() {
+  function BaseEquation() {}
+  function ChildEquation() {}
+  Object.defineProperty(BaseEquation, 'name', {
+    value: 'Equation$6',
+  });
+  Object.defineProperty(ChildEquation, 'name', {
+    value: 'ContactEquation$4',
+  });
+  ChildEquation.prototype = new BaseEquation();
+  ChildEquation.prototype.constructor = ChildEquation;
+  return chainMatchesName(new ChildEquation(), 'Equation') === false &&
+    chainMatchesName(new ChildEquation(), 'ContactEquation') === false &&
+    chainMatchesName(new ChildEquation(), 'ContactEquation$4') === true;
+}
 // Null-prototype objects and nullish values have no chain to walk.
 function testNullishFailsClosed() {
   return chainMatchesName(Object.create(null), arrayName) === false &&
@@ -46,6 +64,7 @@ const tests = [
   testForeignSubclassMatches,
   testForeignPlainMatches,
   testForgedConstructorFails,
+  testRenamedLinkFailsClosed,
   testNullishFailsClosed,
 ];
 export {tests};

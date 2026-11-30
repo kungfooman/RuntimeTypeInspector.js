@@ -6,7 +6,9 @@
  * shows `Array` one level up. Failed reads (revoked proxies, throwing
  * getters) fail closed. Depth is bounded: real chains are short, and a
  * cyclic prototype (only settable via `__proto__` tampering) must not
- * hang validation.
+ * hang validation. Exact-name matching only: renames are the
+ * transpiler's job (it emits the live binding as `ref`), not a runtime
+ * string heuristic.
  * @param {*} value - The value whose chain to walk.
  * @param {string} name - The constructor name to look for.
  * @returns {boolean} True when some chain link names `name`.

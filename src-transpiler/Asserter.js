@@ -24,6 +24,7 @@ import {docReaderBoth         } from './jsdoc-parsing-ts/docReaderBoth.js';
 import {markTypeofRequirements} from './markTypeofRequirements.js';
 import {ignoredParamsIn       } from './ignoredParamsIn.js';
 import {runtimeImportNames    } from './runtimeImportNames.js';
+import {typeSourceWithRefs    } from './typeSourceWithRefs.js';
 import {simplifyTypeToSource  } from './simplifyTypeToSource.js';
 import {statReset             } from './stat.js';
 import {Stringifier           } from './Stringifier.js';
@@ -387,7 +388,15 @@ class Asserter extends Stringifier {
     const {id} = node;
     const id_ = this.toSource(id);
     let out = super.ClassDeclaration(node);
-    out += `${this.spaces}registerClass(${id_});`;
+    if (id && id.name) {
+      // Canonical spelling rides along by value: after minification the
+      // binding (and `constructor.name`) may be `e`, but the string here
+      // was frozen at instrument time, so registration, tags and the
+      // diagnosis path keep the original name.
+      out += `${this.spaces}registerClass(${id_}, '${id.name}');`;
+    } else {
+      out += `${this.spaces}registerClass(${id_});`;
+    }
     const harvested = harvestClassShape(node, {
       expandType: this.expandType,
       warn: this.warn.bind(this),
@@ -987,6 +996,13 @@ class Asserter extends Stringifier {
         first = false;
       }
     }
+    // Emits a type literal with a live binding attached (see
+    // `typeSourceWithRefs`): the helper owns the JSON-plus-splice, the
+    // emitter only reindents for the check block.
+    const {parents} = this;
+    function typeSource(type) {
+      return typeSourceWithRefs(type, parents, node).replaceAll('\n', '\n' + spaces);
+    }
     //out += `${spaces}/*${spaces}  node.type=${node.type}\n${spaces}
     //  ${JSON.stringify(jsdoc)}\n${parent}\n${spaces}*/\n`;
     for (let name in params) {
@@ -1038,7 +1054,7 @@ class Asserter extends Stringifier {
                   this.warn('Only Identifier case handled right now');
                   continue;
                 }
-                const t = simplifyTypeToSource(type.elementType).replaceAll('\n', '\n' + spaces);
+                const t = typeSource(type.elementType);
                 newlineBeforeFirst();
                 const atLoc = escapeName(loc);
                 const atName = escapeName(nameFancy);
@@ -1082,7 +1098,7 @@ class Asserter extends Stringifier {
                     this.warn("missing subtype information in JSDoc");
                     continue;
                   }
-                  const t = simplifyTypeToSource(subType).replaceAll('\n', '\n' + spaces);
+                  const t = typeSource(subType);
                   newlineBeforeFirst();
                   const atLoc = escapeName(loc);
                   const atName = escapeName(nameFancy);
@@ -1130,7 +1146,7 @@ class Asserter extends Stringifier {
           continue;
         }
       }
-      let t = simplifyTypeToSource(type).replaceAll('\n', '\n' + spaces);
+      let t = typeSource(type);
       if (type === 'this') {
         const classDecl = this.findParentOfType(node, 'ClassDeclaration');
         if (!classDecl?.id) {
@@ -1818,6 +1834,9 @@ class Asserter extends Stringifier {
     for (const name of this.addLaterImportNamespaceSpecifier) {
       out += `\nregisterImportNamespaceSpecifier('${name}', ${name});`;
     }
+    // Flushed per statement: without the reset every later import in the
+    // same module re-emits every earlier registration.
+    this.addLaterImportNamespaceSpecifier = [];
     return out;
   }
   /**

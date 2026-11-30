@@ -7,10 +7,20 @@ const classes = {};
  */
 let classVersion = 0;
 /**
+ * Registers a class constructor. The optional canonical name is the
+ * spelling from before bundling/minification (`registerClass(Vec, "Vec")`
+ * while the runtime binding is already `e`): the string registry keeps
+ * the pre-bundle spelling, so every name read (`classes[type]`,
+ * `registeredNameOf`, diagnosis paths) answers with the original name.
+ * Without it the runtime constructor name is used, as before.
  * @param {Function} theClass - The class.
+ * @param {string} [canonicalName] - Pre-bundle spelling.
  */
-function registerClass(theClass) {
-  classes[theClass.name] = theClass;
+function registerClass(theClass, canonicalName) {
+  const name = typeof canonicalName === 'string' && canonicalName ?
+    canonicalName :
+    theClass.name;
+  classes[name] = theClass;
   classVersion++;
 }
 /**

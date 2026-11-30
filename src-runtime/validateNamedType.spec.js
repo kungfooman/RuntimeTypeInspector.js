@@ -79,6 +79,54 @@ function testUnknownNameFailsClosed() {
   const ret = validateType({}, 'NoSuchNamedType', 'loc', 'name', true, (...args) => warnings.push(args[0]), 0);
   return ret === false && warnings.includes('unchecked');
 }
+/**
+ * Old-style hierarchy without registration: the transpiler would emit
+ * `ref` for a visible binding, so the runtime only needs exact spellings
+ * here. A subclass instance satisfies its JSDoc base spelling via the
+ * chain walk; a renamed runtime spelling fails closed.
+ * @returns {{value: object, clean: Function}} A subclass instance plus cleanup.
+ */
+function makeRenamedHierarchy() {
+  function BaseEquation() {}
+  function ChildEquation() {}
+  ChildEquation.prototype = new BaseEquation();
+  ChildEquation.prototype.constructor = ChildEquation;
+  const value = new ChildEquation();
+  const clean = () => undefined;
+  return {
+    value,
+    clean,
+  };
+}
+function testRenamedSubclassSatisfiesBase() {
+  // A subclass satisfies its JSDoc base spelling via the chain walk.
+  const {value} = makeRenamedHierarchy();
+  const warnings = [];
+  const ret = validateType(value, 'BaseEquation', 'loc', 'eq', true, (...args) => warnings.push(args[0]), 0);
+  return ret === true && warnings.length === 0;
+}
+function testRenamedUnrelatedStillFails() {
+  // Exact names only: a renamed spelling never matches the base spelling.
+  function Other() {}
+  Object.defineProperty(Other, 'name', {
+    value: 'Other$2',
+  });
+  const value = new Other();
+  const warnings = [];
+  const ret = validateType(value, 'Equation', 'loc', 'eq', true, (...args) => warnings.push(args[0]), 0);
+  return ret === false && warnings.includes('unchecked');
+}
+function testDoublySuffixedStaysExact() {
+  // No suffix stripping: `A$1$2` matches only the literal `A$1$2`,
+  // never the shorter `A$1` (a literal `$` in a name is data, and
+  // renames arrive via `ref` instead).
+  function Doubled() {}
+  Object.defineProperty(Doubled, 'name', {
+    value: 'A$1$2',
+  });
+  return validateType(new Doubled(), 'A$1$2', 'loc', 'v', true, warn, 0) === true &&
+    validateType(new Doubled(), 'A$1', 'loc', 'v', true, warn, 0) === false;
+}
 const tests = [
   testPlatformIdentityPasses,
   testPlatformSubclassPasses,
@@ -88,5 +136,8 @@ const tests = [
   testRegisteredUnrelatedFails,
   testSameNameDuplicatePasses,
   testUnknownNameFailsClosed,
+  testRenamedSubclassSatisfiesBase,
+  testRenamedUnrelatedStillFails,
+  testDoublySuffixedStaysExact,
 ];
 export {tests};
