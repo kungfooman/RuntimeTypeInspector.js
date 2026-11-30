@@ -298,6 +298,12 @@ Each helper module in `src-runtime/` and `src-transpiler/` holds exactly one fun
 - Every helper module ships with a `<name>.spec.js` next to it (same style: sync tests returning boolean, `export const tests`, wired into `test_runtime.js`): a function lands only with a spec that fails when the function is stubbed out. Pre-existing spec-less modules are backlog, not precedent. The stub test is the extraction test: if stubbing the helper breaks nothing the suite can name, the file captured no meaning and the code belongs inline at the call site instead.
 - Exception: `src-runtime/jsx.js` stays whole (`genJsx`, `appendChildren` and the tag factories live together) because the factories call `appendChildren` and splitting them only trades a working module for a circular import.
 
+## Essential complexity
+
+Keep only essential complexity: every part of the solution must be demanded by the problem itself, not by the shape of the implementation. Cut anything accidental in favor of the simplest structure that does the job.
+
+Finding the simplest shape is hard because the first working version hides it. Restate the problem in plain terms without naming any implementation piece, then question every piece of the solution against that statement and remove what changes no required behavior. The essential core is what is left when nothing further can be removed without breaking the problem itself.
+
 ## Plugins
 
 Optional runtime behavior ships as plugins, one folder per plugin at `src-runtime/plugin-<name>/` (e.g. `plugin-windowed/`, `plugin-walk-timers/`). A plugin folder holds the plugin entry, its private helpers, and each module's `<name>.spec.js` next to it; only genuinely shared infrastructure (`options.js`, `checkStats.js`, `validators.js`, the core validators) stays in the root. A plugin owns the option keys it introduces: it exports them as one plain data object that the root `options.js` splices into the shared object with `Object.assign`, so panels, workers and `setOptions` keep reading and writing the same `options` object with no changes on their side.
