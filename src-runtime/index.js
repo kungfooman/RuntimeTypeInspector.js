@@ -37,6 +37,8 @@ export * from './resolveTemplateLiteralCandidates.js';
 export * from './resolveTemplateLiteralValues.js';
 export * from './templateCandidates.js';
 export * from './createTableHead.js';
+export * from './commitLabel.js';
+export * from './warnedSortKey.js';
 export * from './validateDivisionAddWarning.js';
 export * from './validateNumberInObject.js';
 export * from './snapshotTag.js';

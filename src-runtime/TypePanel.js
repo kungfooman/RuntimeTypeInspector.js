@@ -18,6 +18,9 @@ import {fanoutToTargets     } from "./cross-context/fanoutToTargets.js";
 import {workerSettingMessage} from "./rti-messages/workerSettingMessage.js";
 import {captureStackLines   } from "./captureStack.js";
 import {createTable         } from "./warnedTable.js";
+import {commitLabel         } from "./commitLabel.js";
+import {createTableHead     } from "./createTableHead.js";
+import {warnedSortKey       } from "./warnedSortKey.js";
 import {stringifyValue      } from "./stringifyValue.js";
 import {RTI_INFO            } from "./version.js";
 import {formatCompare       } from "./formatCompare.js";
@@ -217,6 +220,10 @@ function niceDiv(div) {
       cursor: pointer;
       white-space: nowrap;
     }
+    .rti-errors-table th[data-sort] {
+      cursor: pointer;
+      white-space: nowrap;
+    }
     .rti-checks-loc-detail td {
       background: #f4f6fa;
     }
@@ -376,6 +383,16 @@ function niceDiv(div) {
     .rti-setting-row input[type='number'] {
       width: 9ch;
       flex: none;
+    }
+    .rti-build-row {
+      border-bottom: 1px solid #ccd4e0;
+      margin-bottom: 2px;
+      padding-bottom: 4px;
+    }
+    .rti-build {
+      font-size: 11px;
+      color: #333;
+      white-space: normal;
     }
     .rti-compare-win {
       position: fixed;
@@ -768,6 +785,39 @@ function visibleCheckCols() {
   return CHECKS_COLS.filter((col) => !col.windowed || options.windowedChecks);
 }
 /**
+ * Sortable columns of the error table, in render order. Only these carry
+ * a sort id: action columns (Hide, Debug, Inspect) and the rendered
+ * Expect/Value trees have no meaningful key order, so they stay unsorted
+ * instead of promising a sort they cannot keep.
+ * @type {{id: string, head: string}[]}
+ */
+const WARNED_SORT_COLS = [
+  {
+    id: 'hits',
+    head: 'Hits',
+  },
+  {
+    id: 'loc',
+    head: 'Loc',
+  },
+  {
+    id: 'name',
+    head: 'Name',
+  },
+  {
+    id: 'expect',
+    head: 'Expect',
+  },
+  {
+    id: 'value',
+    head: 'Value',
+  },
+  {
+    id: 'message',
+    head: 'Message',
+  },
+];
+/**
  * Pre-maximize inline geometry per window element: the shared maximize
  * core stashes here, so every window (panel, stats, compare) restores
  * exactly what it had without each keeping its own stash field.
@@ -1023,6 +1073,8 @@ class TypePanel {
   warnedTable;
   /** @type {Record<string, import('./Warning.js').Warning>} */
   warnings = {};
+  /** Sort state of the error table: null keeps arrival order. */
+  warnedSort = null;
   /** @type {object[]} */
   eventLog = [];
   /** @type {number} Full reports the panel received this session, including evicted ones. */
@@ -1334,7 +1386,8 @@ class TypePanel {
     });
     this.titleText = Span({
       className: 'rti-title',
-      textContent: 'Runtime Type Inspector',
+      textContent: `Runtime Type Inspector v${RTI_INFO.version}`,
+      title: `RTI v${RTI_INFO.version}`,
     });
     this.titlebar = Div(
       {
@@ -1363,6 +1416,16 @@ class TypePanel {
         hidden: true,
         role: 'menu',
       },
+      Div(
+        {
+          className: 'rti-setting-row rti-build-row',
+          title: `Built from commit ${RTI_INFO.commit ?? 'unknown'}: ${RTI_INFO.subject ?? 'unstamped source'}`,
+        },
+        Span({
+          className: 'rti-build',
+          textContent: `RTI v${RTI_INFO.version} (${commitLabel(RTI_INFO)})`,
+        }),
+      ),
       Div(
         {
           className: 'rti-setting-row',
@@ -1435,8 +1498,6 @@ class TypePanel {
         {
           className: 'rti-setting-row',
         },
-        this.buttonLoadState,
-        this.buttonSaveState,
         this.buttonResetStorage,
       ),
     );
@@ -1461,6 +1522,8 @@ class TypePanel {
       this.spanErrors,
       this.buttonClear,
       this.buttonDownloadLog,
+      this.buttonLoadState,
+      this.buttonSaveState,
       this.buttonStats,
       this.menuButton,
       this.menu,
@@ -1469,6 +1532,7 @@ class TypePanel {
       className: 'rti-body',
     });
     this.warnedTable = createTable();
+    this.applyWarnedSort();
     this.body.append(this.warnedTable);
     // Check stats section: the hotspot table under the warnings. Rows are
     // rebuilt from `getCheckStats()` on demand (button, settings flips,
@@ -3385,6 +3449,7 @@ class TypePanel {
       }
       foundWarning.state = state;
     }
+    this.reorderWarnedRows();
     return true;
   }
   saveState() {
@@ -3625,7 +3690,9 @@ class TypePanel {
   updateErrorCount() {
     const {count} = options;
     this.spanErrors.innerText = `Type validation errors: ${count}`;
-    this.titleText.textContent = count ? `Runtime Type Inspector (${count})` : 'Runtime Type Inspector';
+    const title = `Runtime Type Inspector v${RTI_INFO.version}`;
+    this.titleText.textContent = count ? `${title} (${count})` : title;
+    this.titleText.title = `RTI v${RTI_INFO.version}`;
     if (this.taskbarRti) {
       this.taskbarRti.textContent = count ? `RTI (${count} error${count === 1 ? '' : 's'})` : 'RTI';
     }
@@ -3763,7 +3830,101 @@ class TypePanel {
       msg: detail || msg,
       strings,
     });
+    this.reorderWarnedRows();
     this.updateCheckStats();
+  }
+  /**
+   * Paints the sortable error header: clickable columns show their sort
+   * id, the active one carries an arrow, clicks sort by the column and
+   * click again to flip. Action columns stay plain text.
+   * @returns {void}
+   */
+  applyWarnedSort() {
+    if (!this.warnedTable) {
+      return;
+    }
+    const [head] = this.warnedTable.children;
+    if (!head) {
+      return;
+    }
+    for (const th of [...head.children]) {
+      th.remove();
+    }
+    for (const desc of ['Hide', 'Debug']) {
+      head.append(createTableHead(desc));
+    }
+    const sort = this.warnedSort;
+    for (const col of WARNED_SORT_COLS) {
+      const active = sort?.id === col.id;
+      const label = active ? `${col.head} ${sort.desc ? '▼' : '▲'}` : col.head;
+      const th = Th({
+        textContent: label,
+        dataset: {
+          sort: col.id,
+        },
+      });
+      th.onclick = () => {
+        if (this.warnedSort?.id === col.id) {
+          this.warnedSort = {
+            id: col.id,
+            desc: !this.warnedSort.desc,
+          };
+        } else {
+          this.warnedSort = {
+            id: col.id,
+            desc: col.id !== 'loc',
+          };
+        }
+        this.applyWarnedSort();
+        this.reorderWarnedRows();
+      };
+      head.append(th);
+    }
+    head.append(createTableHead('Inspect'));
+  }
+  /**
+   * Reorders the error rows in the table to match the current sort, or
+   * arrival order when no sort is active. New rows append in arrival
+   * order and settle into place here, so a sort survives the next error.
+   * @returns {void}
+   */
+  reorderWarnedRows() {
+    if (!this.warnedTable) {
+      return;
+    }
+    const sort = this.warnedSort;
+    if (!sort) {
+      for (const key in this.warnings) {
+        const {tr} = this.warnings[key];
+        tr.remove();
+        this.warnedTable.append(tr);
+      }
+      return;
+    }
+    const rows = Object.values(this.warnings);
+    rows.sort((a, b) => {
+      const keyA = warnedSortKey(a, sort.id);
+      const keyB = warnedSortKey(b, sort.id);
+      if (keyA < keyB) {
+        return sort.desc ? 1 : -1;
+      }
+      if (keyA > keyB) {
+        return sort.desc ? -1 : 1;
+      }
+      const locA = `${a.loc}-${a.name}`;
+      const locB = `${b.loc}-${b.name}`;
+      return locA < locB ? -1 : 1;
+    });
+    // The fake DOM in specs duplicates an attached node on append (the
+    // browser moves it), so detach every row first: appends then land in
+    // sorted order in both worlds.
+    const table = this.warnedTable;
+    for (const warnObj of Object.values(this.warnings)) {
+      warnObj.tr.remove();
+    }
+    for (const warnObj of rows) {
+      table.append(warnObj.tr);
+    }
   }
   /**
    * @param {MessageEventRTI} event - The event from Worker, IFrame or own window.

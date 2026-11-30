@@ -6,7 +6,9 @@ function createTable() {
   }
   const descs = ['Hide', 'Debug', 'Hits', 'Loc', 'Name', 'Expect', 'Value', 'Message', 'Inspect'];
   return Table(
-    {},
+    {
+      className: 'rti-errors-table',
+    },
     Tr({}, ...descs.map(createTableHead)),
   );
 }
