@@ -142,6 +142,7 @@ export function taggedShapes(bare, inArray, inObject, inFn, inNew, inIndex, inTu
   }
   return bare;
 }
+registerClass(taggedShapes, 'taggedShapes');
 class TakesString {
   
   /**
@@ -166,6 +167,7 @@ function takeString(s) {
   }
   return s;
 }
+registerClass(takeString, 'takeString');
 taggedShapes('ok', ['ok'], {
   v: 'ok'
 }, (x) => {

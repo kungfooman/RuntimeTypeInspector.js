@@ -10,3 +10,4 @@ function test(bool = false) {
     bool ? 1 : 2
   );
 }
+registerClass(test, 'test');

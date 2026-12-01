@@ -585,6 +585,7 @@ function takeOptions(name, options) {
   }
   return [name, options];
 }
+registerClass(takeOptions, 'takeOptions');
 new Entity().addComponent("camera", {
   clearColor: [0, 0, 0, 1]
 }); // ok
@@ -672,6 +673,7 @@ function addComponentConditional(type, data) {
   }
   return [type, data];
 }
+registerClass(addComponentConditional, 'addComponentConditional');
 addComponentConditional("camera", {
   clearColor: [0, 0, 0, 1]
 }); // ok (warned before fix)

@@ -64,6 +64,7 @@ function takeTrueBranch(x) {
   }
   return x;
 }
+registerClass(takeTrueBranch, 'takeTrueBranch');
 takeTrueBranch({}); // ok
 
 takeTrueBranch({
@@ -109,6 +110,7 @@ function takeFalseBranch(x) {
   }
   return x;
 }
+registerClass(takeFalseBranch, 'takeFalseBranch');
 takeFalseBranch({}); // ok
 
 takeFalseBranch({
@@ -141,6 +143,7 @@ function takeReqCond(x) {
   }
   return x;
 }
+registerClass(takeReqCond, 'takeReqCond');
 takeReqCond({
   radius: 1
 }); // ok

@@ -27,6 +27,7 @@ function countWords(words) {
   }
   return words.length;
 }
+registerClass(countWords, 'countWords');
 countWords({
   0: 'Hello',
   1: ' ',

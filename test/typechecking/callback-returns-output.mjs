@@ -30,6 +30,7 @@ function takeHandler(cb) {
   }
   return cb;
 }
+registerClass(takeHandler, 'takeHandler');
 takeHandler(() => {
   return undefined;
 }); // ok: any function satisfies the Function typedef
@@ -68,6 +69,7 @@ function takeReturning(cb) {
   }
   return cb;
 }
+registerClass(takeReturning, 'takeReturning');
 takeReturning((/** @type {number} */ x) => {
   return String(x);
 }); // ok
@@ -112,6 +114,7 @@ function takeOpts(cb) {
   }
   return cb;
 }
+registerClass(takeOpts, 'takeOpts');
 takeOpts((opts) => {
   return undefined;
 }); // ok
@@ -148,6 +151,7 @@ function takeEmpty(cb) {
   }
   return cb;
 }
+registerClass(takeEmpty, 'takeEmpty');
 takeEmpty(() => {
   return undefined;
 }); // ok

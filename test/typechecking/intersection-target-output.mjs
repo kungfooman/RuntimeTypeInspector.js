@@ -33,6 +33,7 @@ function takeIntersection(value) {
   }
   return value;
 }
+registerClass(takeIntersection, 'takeIntersection');
 takeIntersection('ok-string');
 // 1 is not a string.
 

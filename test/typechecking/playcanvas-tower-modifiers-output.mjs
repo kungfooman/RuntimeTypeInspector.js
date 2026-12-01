@@ -308,6 +308,7 @@ function takeCameraKey(key) {
   }
   return key;
 }
+registerClass(takeCameraKey, 'takeCameraKey');
 takeCameraKey('clearColor'); // Expected: no issue — writable class-typed prop is a key
 
 takeCameraKey('tint'); // Expected: no issue — aliased class type is a key
@@ -353,6 +354,7 @@ function takeRequired(opts) {
   }
   return opts;
 }
+registerClass(takeRequired, 'takeRequired');
 takeRequired({
   a: 1,
   b: 's'

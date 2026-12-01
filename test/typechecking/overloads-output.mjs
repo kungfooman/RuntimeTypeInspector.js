@@ -218,6 +218,7 @@ export function choose(value, other) {
   }
   return typeof value === 'number' ? value + (other || 0) : value;
 }
+registerClass(choose, 'choose');
 choose('yes'); // ok
 
 choose(1, 2); // ok
@@ -382,6 +383,7 @@ function sum(label, ...values) {
   }
   return typeof label === 'number' ? label : values.length;
 }
+registerClass(sum, 'sum');
 sum('x'); // ok
 
 sum('x', 1, 2); // ok
@@ -505,6 +507,7 @@ function pair(first, second) {
   }
   return second;
 }
+registerClass(pair, 'pair');
 pair('a', 'a'); // ok
 
 pair(1, 2); // ok: the failed string trial must not pin the number trial
@@ -866,6 +869,7 @@ function chainSize(value) {
   }
   return typeof value === 'string' ? value.length : value.value;
 }
+registerClass(chainSize, 'chainSize');
 chainSize({
   value: 1,
   next: {
@@ -916,6 +920,7 @@ function onlyText(value) {
   }
   return value;
 }
+registerClass(onlyText, 'onlyText');
 onlyText('ok'); // ok
 
 // @ts-expect-error The implementation tail is not an overload.
@@ -951,6 +956,7 @@ function format(value) {
   }
   return String(value);
 }
+registerClass(format, 'format');
 format('hello'); // ok
 
 // @ts-expect-error The implementation accepts numbers, but its overload does not.

@@ -44,6 +44,7 @@ function takeArrayish(arrayish) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeArrayish, 'takeArrayish');
 
 /**
  * @param {Mapish} mapish - Mapish.
@@ -54,6 +55,7 @@ function takeMapish(mapish) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeMapish, 'takeMapish');
 takeArrayish({
   0: true,
   1: false,

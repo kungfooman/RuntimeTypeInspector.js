@@ -54,3 +54,4 @@ function amplitude_to_db(spectrogram, reference = 1.0, min_value = 1e-5, db_rang
   }
   return _db_conversion_helper(spectrogram, 20.0, reference, min_value, db_range);
 }
+registerClass(amplitude_to_db, 'amplitude_to_db');

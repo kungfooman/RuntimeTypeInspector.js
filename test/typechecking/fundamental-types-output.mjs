@@ -13,6 +13,7 @@ function takeUnknown(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeUnknown, 'takeUnknown');
 
 /**
  * @param {never} a
@@ -23,6 +24,7 @@ function takeNever(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeNever, 'takeNever');
 
 /**
  * @param {void} a
@@ -33,6 +35,7 @@ function takeVoid(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeVoid, 'takeVoid');
 
 /**
  * @param {symbol} a
@@ -43,6 +46,7 @@ function takeSymbol(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeSymbol, 'takeSymbol');
 
 /**
  * @param {bigint} a
@@ -56,6 +60,7 @@ function takeBigint(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeBigint, 'takeBigint');
 // -----------------------------------------------------------------------------
 
 // Intrinsic string mappings: Uppercase, Lowercase, Capitalize, Uncapitalize
@@ -85,6 +90,7 @@ function takeUpper(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeUpper, 'takeUpper');
 
 /**
  * @param {Uppercase<"abc">} a
@@ -102,6 +108,7 @@ function takeUpperAbc(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeUpperAbc, 'takeUpperAbc');
 
 /**
  * @param {Lowercase<string>} a
@@ -119,6 +126,7 @@ function takeLower(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeLower, 'takeLower');
 
 /**
  * @param {Capitalize<"foo">} a
@@ -136,6 +144,7 @@ function takeCapitalized(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeCapitalized, 'takeCapitalized');
 
 /**
  * @param {Uncapitalize<"Foo">} a
@@ -153,6 +162,7 @@ function takeUncapitalized(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeUncapitalized, 'takeUncapitalized');
 // -----------------------------------------------------------------------------
 
 // Object and union utilities: Required, Exclude, Awaited, NoInfer
@@ -191,6 +201,7 @@ function takeRequired(opts) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeRequired, 'takeRequired');
 
 /**
  * @param {Exclude<"a" | "b" | 1, string>} a
@@ -216,6 +227,7 @@ function takeExcluded(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeExcluded, 'takeExcluded');
 
 /**
  * @param {Awaited<Promise<number>>} a
@@ -236,6 +248,7 @@ function takeAwaited(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeAwaited, 'takeAwaited');
 
 /**
  * @param {NoInfer<number>} a
@@ -253,6 +266,7 @@ function takeNoInfer(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeNoInfer, 'takeNoInfer');
 // -----------------------------------------------------------------------------
 
 // Already working: interfaces, builtins, functions
@@ -275,6 +289,7 @@ function takeStringObject(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeStringObject, 'takeStringObject');
 
 /**
  * @param {Date} a
@@ -285,6 +300,7 @@ function takeDate(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeDate, 'takeDate');
 
 /**
  * @param {CallableFunction} a
@@ -295,6 +311,7 @@ function takeCallable(a) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(takeCallable, 'takeCallable');
 // -----------------------------------------------------------------------------
 
 // Positive calls: no warnings expected

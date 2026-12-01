@@ -105,6 +105,7 @@ function takeExclude(x) {
   }
   return x;
 }
+registerClass(takeExclude, 'takeExclude');
 takeExclude({}); // ok
 
 takeExclude({
@@ -156,6 +157,7 @@ function takeFalsePolarity(x) {
   }
   return x;
 }
+registerClass(takeFalsePolarity, 'takeFalsePolarity');
 takeFalsePolarity({}); // ok: true-never polarity drops the same way
 
 takeFalsePolarity({
@@ -194,6 +196,7 @@ function takeBaseRemap(x) {
   }
   return x;
 }
+registerClass(takeBaseRemap, 'takeBaseRemap');
 takeBaseRemap({
   keep: 1,
   flag: true

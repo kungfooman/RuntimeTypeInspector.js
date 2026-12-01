@@ -30,6 +30,7 @@ function takeIndexed(byIndex) {
   }
   return byIndex;
 }
+registerClass(takeIndexed, 'takeIndexed');
 takeIndexed({
   0: 'a'
 }); // ok
@@ -63,6 +64,7 @@ function takeNamed(byName) {
   }
   return byName;
 }
+registerClass(takeNamed, 'takeNamed');
 takeNamed({
   a: 1
 }); // ok
@@ -104,6 +106,7 @@ function takeRoles(permissions) {
   }
   return permissions;
 }
+registerClass(takeRoles, 'takeRoles');
 takeRoles({
   admin: true,
   user: true,

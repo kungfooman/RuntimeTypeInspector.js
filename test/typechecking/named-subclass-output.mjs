@@ -22,6 +22,7 @@ function takeFloat(data) {
   }
   return data;
 }
+registerClass(takeFloat, 'takeFloat');
 takeFloat(new Float32Array(4)); // ok
 
 takeFloat(new MyFloat32Array(4)); // ok: subclass, every environment

@@ -33,6 +33,7 @@ function h(name, opts) {
   }
   return opts.sub;
 }
+registerClass(h, 'h');
 h('a', {
   sub: 'a'
 }); // ok
@@ -74,6 +75,7 @@ function f(name, opts) {
   }
   return opts.sub;
 }
+registerClass(f, 'f');
 f('a', {
   sub: 'b'
 }); // ok: K widens to string
@@ -118,6 +120,7 @@ function takeBlocked(a, b) {
   }
   return a;
 }
+registerClass(takeBlocked, 'takeBlocked');
 takeBlocked('x', 1); // ok: T stays any, both satisfy it
 
 
@@ -153,6 +156,7 @@ function takeBlockedString(a, b) {
   }
   return a;
 }
+registerClass(takeBlockedString, 'takeBlockedString');
 takeBlockedString('x', 'y'); // ok: both satisfy string
 
 takeBlockedString('x', 1); // warns: 1 is not a string, T never widens

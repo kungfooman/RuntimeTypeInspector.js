@@ -47,6 +47,7 @@ function takePartialIntersect(x) {
   }
   return x;
 }
+registerClass(takePartialIntersect, 'takePartialIntersect');
 takePartialIntersect({}); // ok
 
 takePartialIntersect({
@@ -87,6 +88,7 @@ function takeReqIntersect(x) {
   }
   return x;
 }
+registerClass(takeReqIntersect, 'takeReqIntersect');
 takeReqIntersect({
   a: 1,
   b: 's'
@@ -129,6 +131,7 @@ function takePickIntersect(x) {
   }
   return x;
 }
+registerClass(takePickIntersect, 'takePickIntersect');
 takePickIntersect({
   a: 1
 }); // ok
@@ -166,6 +169,7 @@ function takeOmitIntersect(x) {
   }
   return x;
 }
+registerClass(takeOmitIntersect, 'takeOmitIntersect');
 takeOmitIntersect({
   b: 's'
 }); // ok

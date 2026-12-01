@@ -19,6 +19,7 @@ function takeArgs(args) {
   }
   return args;
 }
+registerClass(takeArgs, 'takeArgs');
 
 /**
  * @param {...any} rest - The rest.
@@ -35,6 +36,7 @@ function forward(...rest) {
   takeArgs(arguments); // ok: a real `arguments` object
 
 }
+registerClass(forward, 'forward');
 forward(1, 2, 3);
 // @ts-expect-error: null is no `arguments` object
 

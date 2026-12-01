@@ -45,6 +45,7 @@ function greet(name, size = 10) {
   }
   return name + size;
 }
+registerClass(greet, 'greet');
 const make = (svc = new Service()) => {
 
 if (!inspectType(svc, {
@@ -61,3 +62,4 @@ function skipped(cb) {
     return item;
   });
 }
+registerClass(skipped, 'skipped');

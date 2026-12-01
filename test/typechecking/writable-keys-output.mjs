@@ -124,6 +124,7 @@ function takeWritable(keys) {
   }
   return keys;
 }
+registerClass(takeWritable, 'takeWritable');
 takeWritable("enabled"); // ok
 
 takeWritable("id"); // warns: readonly dropped

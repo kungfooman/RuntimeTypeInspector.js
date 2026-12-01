@@ -55,3 +55,4 @@ function add2(a) {
     }
   );
 }
+registerClass(add2, 'add2');

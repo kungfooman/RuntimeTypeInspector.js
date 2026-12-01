@@ -7,7 +7,7 @@
  */
 const RTI_INFO = {
   "version": "6.0.0",
-  "commit": "db8de31dc1fb78e75b59af8f4515917c2d432b5a",
-  "subject": "Merge main into fix-minified-bundle-identity (pick up #332 excess-property checking)",
+  "commit": "44b28a0728407faa172e850d25eb400bd0f7faea",
+  "subject": "Register function declarations as classes so bundled renames keep validating",
 };
 export {RTI_INFO};

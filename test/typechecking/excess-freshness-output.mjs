@@ -68,6 +68,7 @@ function takeColor(color) {
   }
   return color;
 }
+registerClass(takeColor, 'takeColor');
 takeColor({
   r: 1,
   g: 2,
@@ -115,6 +116,7 @@ function takeNested(o) {
   }
   return o;
 }
+registerClass(takeNested, 'takeNested');
 /* @ts-expect-error: nested fresh excess key */
 
 takeNested({
@@ -154,6 +156,7 @@ function takePartial(x) {
   }
   return x;
 }
+registerClass(takePartial, 'takePartial');
 takePartial({
   a: 1
 }); /* ok: overlapping stale passes */ 
@@ -180,6 +183,7 @@ function takePick(x) {
   }
   return x;
 }
+registerClass(takePick, 'takePick');
 takePick({}); /* ok */ 
 /* @ts-expect-error: fresh picked-away key */
 
@@ -202,6 +206,7 @@ function takeOmit(x) {
   }
   return x;
 }
+registerClass(takeOmit, 'takeOmit');
 takeOmit({
   b: 's'
 }); /* ok: surviving key */ 

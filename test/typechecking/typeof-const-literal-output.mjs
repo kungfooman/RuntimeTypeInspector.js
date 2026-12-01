@@ -57,6 +57,7 @@ function setMotion(motion) {
   }
   return motion;
 }
+registerClass(setMotion, 'setMotion');
 setMotion('free'); // ok
 
 setMotion('limited'); // ok
@@ -88,6 +89,7 @@ function takeAnswer(value) {
   }
   return value;
 }
+registerClass(takeAnswer, 'takeAnswer');
 takeAnswer(42); // ok
 
 // @ts-expect-error: typeof ANSWER is 42
@@ -114,6 +116,7 @@ function takeCount(value) {
   }
   return value;
 }
+registerClass(takeCount, 'takeCount');
 takeCount(6); // ok: let widens to number
 
 // @ts-expect-error: typeof count is number

@@ -24,6 +24,7 @@ function takeAlias(x) {
   }
   return x;
 }
+registerClass(takeAlias, 'takeAlias');
 takeAlias(5); // ok: aliases resolve before passthrough
 
 // @ts-expect-error: string is not assignable to number
@@ -50,6 +51,7 @@ function takeString(x) {
   }
   return x;
 }
+registerClass(takeString, 'takeString');
 takeString('hi'); // ok
 
 // @ts-expect-error: number is not assignable to string
@@ -76,6 +78,7 @@ function takeBoolean(x) {
   }
   return x;
 }
+registerClass(takeBoolean, 'takeBoolean');
 takeBoolean(true); // ok
 
 // @ts-expect-error: string is not assignable to boolean
@@ -108,6 +111,7 @@ function takeLiterals(x) {
   }
   return x;
 }
+registerClass(takeLiterals, 'takeLiterals');
 takeLiterals('a'); // ok
 
 takeLiterals('b'); // ok
@@ -136,6 +140,7 @@ function takeReqNumber(x) {
   }
   return x;
 }
+registerClass(takeReqNumber, 'takeReqNumber');
 takeReqNumber(1); // ok
 
 // @ts-expect-error: empty object is not a number
@@ -162,6 +167,7 @@ function takePartialAny(x) {
   }
   return x;
 }
+registerClass(takePartialAny, 'takePartialAny');
 takePartialAny({}); // ok: signature bag admits objects
 
 takePartialAny([1]); // ok
@@ -193,6 +199,7 @@ function takePartialUnknown(x) {
   }
   return x;
 }
+registerClass(takePartialUnknown, 'takePartialUnknown');
 takePartialUnknown(1); // ok: unknown maps over never keys, like {}
 
 takePartialUnknown({}); // ok
@@ -225,6 +232,7 @@ function takeFn(x) {
   }
   return x;
 }
+registerClass(takeFn, 'takeFn');
 takeFn(() => {}); // ok
 
 takeFn(1); // ok: signatures collapse to {} (every non-nullish value passes)
@@ -257,6 +265,7 @@ function takeReqFn(x) {
   }
   return x;
 }
+registerClass(takeReqFn, 'takeReqFn');
 takeReqFn(() => {}); // ok
 
 takeReqFn({}); // ok: same collapse

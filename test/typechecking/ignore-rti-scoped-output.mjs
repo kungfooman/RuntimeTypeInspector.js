@@ -21,6 +21,7 @@ function compute(vertices, used) {
   }
   return used;
 }
+registerClass(compute, 'compute');
 compute(sparse, 3); // ok: suppressed
 
 // @ts-expect-error: used is no number (vertices stays suppressed)
@@ -51,6 +52,7 @@ function computeStrict(vertices, used) {
   }
   return used;
 }
+registerClass(computeStrict, 'computeStrict');
 // RTI throws here (holes fail): tsc accepts sparse arrays as number[], so
 
 // no directive can express it — deliberate divergence, documented.
@@ -70,6 +72,7 @@ computeStrict(sparse, 3);
 function computeBare(vertices, used) {
   return used;
 }
+registerClass(computeBare, 'computeBare');
 // @ts-expect-error: bare ignore silences everything
 
 computeBare(sparse, 'x');

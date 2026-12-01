@@ -20,6 +20,7 @@ function takeBuilt(ctor) {
   }
   return ctor;
 }
+registerClass(takeBuilt, 'takeBuilt');
 takeBuilt(Object); // ok
 
 // @ts-expect-error: null is not constructed

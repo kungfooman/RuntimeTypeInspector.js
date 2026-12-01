@@ -39,6 +39,7 @@ function takePartialScores(x) {
   }
   return x;
 }
+registerClass(takePartialScores, 'takePartialScores');
 takePartialScores({}); // ok
 
 takePartialScores({
@@ -63,6 +64,7 @@ function takeReqScores(x) {
   }
   return x;
 }
+registerClass(takeReqScores, 'takeReqScores');
 takeReqScores({}); // ok
 
 takeReqScores({
@@ -88,6 +90,7 @@ function takePickScores(x) {
   }
   return x;
 }
+registerClass(takePickScores, 'takePickScores');
 takePickScores({
   k: 1
 }); // ok
@@ -133,6 +136,7 @@ function takePartialNums(x) {
   }
   return x;
 }
+registerClass(takePartialNums, 'takePartialNums');
 takePartialNums({}); // ok
 
 takePartialNums({

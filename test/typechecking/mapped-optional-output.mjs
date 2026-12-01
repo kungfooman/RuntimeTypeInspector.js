@@ -164,6 +164,7 @@ function takeOptions(data) {
   }
   return data;
 }
+registerClass(takeOptions, 'takeOptions');
 takeOptions({}); // ok: everything optional through Partial
 
 takeOptions({
@@ -198,6 +199,7 @@ function takeMerged(data) {
   }
   return data;
 }
+registerClass(takeMerged, 'takeMerged');
 takeMerged({}); // ok
 
 // @ts-expect-error: string is neither Vec3 nor number[]
@@ -241,6 +243,7 @@ function takeStrict(data) {
   }
   return data;
 }
+registerClass(takeStrict, 'takeStrict');
 takeStrict({
   count: 1
 }); // ok: pos stays optional through the override
@@ -273,6 +276,7 @@ function takePos(pos) {
   }
   return pos;
 }
+registerClass(takePos, 'takePos');
 takePos([1, 2, 3]); // ok
 
 takePos(new Vec3()); // ok

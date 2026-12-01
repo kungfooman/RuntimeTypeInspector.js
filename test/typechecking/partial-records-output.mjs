@@ -23,6 +23,7 @@ function takePartialRecord(x) {
   }
   return x;
 }
+registerClass(takePartialRecord, 'takePartialRecord');
 takePartialRecord({}); // ok
 
 takePartialRecord({
@@ -59,6 +60,7 @@ function takeReqRecord(x) {
   }
   return x;
 }
+registerClass(takeReqRecord, 'takeReqRecord');
 takeReqRecord({}); // ok
 
 takeReqRecord({
@@ -101,6 +103,7 @@ function takeLiteralKeys(x) {
   }
   return x;
 }
+registerClass(takeLiteralKeys, 'takeLiteralKeys');
 takeLiteralKeys({}); // ok
 
 takeLiteralKeys({

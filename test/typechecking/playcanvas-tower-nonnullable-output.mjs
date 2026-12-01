@@ -190,6 +190,7 @@ function takeCameraProp(prop) {
   }
   return prop;
 }
+registerClass(takeCameraProp, 'takeCameraProp');
 takeCameraProp('clearColor'); // Expected: no issue
 
 takeCameraProp('fov'); // Expected: no issue
@@ -235,6 +236,7 @@ function takeDeepProp(prop) {
   }
   return prop;
 }
+registerClass(takeDeepProp, 'takeDeepProp');
 takeDeepProp('fov'); // Expected: no issue
 
 
@@ -280,6 +282,7 @@ function takeNullName(name) {
   }
   return name;
 }
+registerClass(takeNullName, 'takeNullName');
 takeNullName('camera'); // Expected: no issue
 
 takeNullName('name'); // Expected: error — not a component name
@@ -303,5 +306,6 @@ function takeNullProp(prop) {
   }
   return prop;
 }
+registerClass(takeNullProp, 'takeNullProp');
 takeNullProp('fov'); // Expected: no issue
 

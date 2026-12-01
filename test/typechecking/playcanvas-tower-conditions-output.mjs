@@ -320,6 +320,7 @@ function addByName(name) {
   }
   return name;
 }
+registerClass(addByName, 'addByName');
 addByName('camera'); // Expected: no issue
 
 addByName('light'); // Expected: no issue

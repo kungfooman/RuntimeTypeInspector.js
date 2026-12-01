@@ -26,6 +26,7 @@ function takeFn(f) {
   }
   return f;
 }
+registerClass(takeFn, 'takeFn');
 
 /**
  * @param {number} a
@@ -38,6 +39,7 @@ function numToString(a) {
   }
   return String(a);
 }
+registerClass(numToString, 'numToString');
 takeFn(numToString); // ok
 
 // @ts-expect-error: number is not assignable to string
@@ -68,6 +70,7 @@ function takeNew(C) {
   }
   return C;
 }
+registerClass(takeNew, 'takeNew');
 takeNew(class Box {
 
 /**
@@ -112,6 +115,7 @@ function takeFlags(o) {
   }
   return o;
 }
+registerClass(takeFlags, 'takeFlags');
 takeFlags({
   b: 1
 }); // ok: a is optional
@@ -156,6 +160,7 @@ function takeIndex(m) {
   }
   return m;
 }
+registerClass(takeIndex, 'takeIndex');
 takeIndex({
   0: 'a'
 }); // ok
@@ -183,6 +188,7 @@ function takeBigint(b) {
   }
   return b;
 }
+registerClass(takeBigint, 'takeBigint');
 takeBigint(123n); // ok
 
 // @ts-expect-error: number is not a bigint literal
@@ -209,6 +215,7 @@ function takeTemplate(t) {
   }
   return t;
 }
+registerClass(takeTemplate, 'takeTemplate');
 takeTemplate('id'); // ok
 
 // @ts-expect-error: wrong literal
@@ -247,6 +254,7 @@ function takeNamedTuple(t) {
   }
   return t;
 }
+registerClass(takeNamedTuple, 'takeNamedTuple');
 takeNamedTuple(['a', 1, 2]); // ok
 
 takeNamedTuple(['a']); // ok: rest may be empty

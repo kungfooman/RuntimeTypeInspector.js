@@ -26,6 +26,7 @@ function bare(a) {
   }
   return a;
 }
+registerClass(bare, 'bare');
 
 /**
  * @param {Array} a - Bare capital: tsc reads it as `any[]`.
@@ -38,6 +39,7 @@ function bareCapital(a) {
   }
   return a;
 }
+registerClass(bareCapital, 'bareCapital');
 
 /**
  * @param {array|number} a - Bare member inside a union.
@@ -57,6 +59,7 @@ function bareUnion(a) {
   }
   return a;
 }
+registerClass(bareUnion, 'bareUnion');
 
 /**
  * @param {Array<array>} a - Bare member as a nested element type.
@@ -73,6 +76,7 @@ function bareNested(a) {
   }
   return a;
 }
+registerClass(bareNested, 'bareNested');
 
 /**
  * @param {[array, number]} a - Bare member as a tuple element.
@@ -92,6 +96,7 @@ function bareTuple(a) {
   }
   return a;
 }
+registerClass(bareTuple, 'bareTuple');
 bare([10, 20]); // ok: dense arrays pass
 
 bare([]); // ok: empty passes

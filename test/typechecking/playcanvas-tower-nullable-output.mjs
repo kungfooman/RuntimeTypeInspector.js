@@ -793,6 +793,7 @@ function acceptNonNullableMaybeCameraResult(value) {
   }
   return value;
 }
+registerClass(acceptNonNullableMaybeCameraResult, 'acceptNonNullableMaybeCameraResult');
 acceptNonNullableMaybeCameraResult('component');
 // 4. Double NonNullable is idempotent.
 
@@ -824,6 +825,7 @@ function takeDoubleNonNullableProp(prop) {
   }
   return prop;
 }
+registerClass(takeDoubleNonNullableProp, 'takeDoubleNonNullableProp');
 takeDoubleNonNullableProp('clearColor');
 takeDoubleNonNullableProp('fov');
 // 'name' is not a camera key.
@@ -874,6 +876,7 @@ function takeTripleNullableProp(prop) {
   }
   return prop;
 }
+registerClass(takeTripleNullableProp, 'takeTripleNullableProp');
 takeTripleNullableProp('clearColor');
 takeTripleNullableProp('fov');
 // 'name' is not a camera key.
@@ -933,6 +936,7 @@ function acceptMixedUnionResult(value) {
   }
   return value;
 }
+registerClass(acceptMixedUnionResult, 'acceptMixedUnionResult');
 acceptMixedUnionResult('no');
 // 7. A union where only one branch is a Component is not one: catches
 
@@ -975,6 +979,7 @@ function acceptComponentUnionTest(value) {
   }
   return value;
 }
+registerClass(acceptComponentUnionTest, 'acceptComponentUnionTest');
 acceptComponentUnionTest('no');
 // 10. Nullable property extraction followed by NonNullable.
 
@@ -1026,6 +1031,7 @@ function takeCameraSlotProp(prop) {
   }
   return prop;
 }
+registerClass(takeCameraSlotProp, 'takeCameraSlotProp');
 takeCameraSlotProp('clearColor');
 takeCameraSlotProp('fov');
 // 'name' is not a camera key.
@@ -1082,6 +1088,7 @@ function takeRemovedEverything(prop) {
   }
   return prop;
 }
+registerClass(takeRemovedEverything, 'takeRemovedEverything');
 // 12. Same for a definitely-undefined property.
 
 
@@ -1121,6 +1128,7 @@ function takeRemovedUndefined(prop) {
   }
   return prop;
 }
+registerClass(takeRemovedUndefined, 'takeRemovedUndefined');
 // 13. Nested nullable object property, stripped level by level.
 
 
@@ -1177,6 +1185,7 @@ function takeNestedComponentProp(prop) {
   }
   return prop;
 }
+registerClass(takeNestedComponentProp, 'takeNestedComponentProp');
 takeNestedComponentProp('clearColor');
 takeNestedComponentProp('fov');
 // 'name' is not a camera key.
@@ -1243,6 +1252,7 @@ function takeDeepCameraProp(prop) {
   }
   return prop;
 }
+registerClass(takeDeepCameraProp, 'takeDeepCameraProp');
 takeDeepCameraProp('clearColor');
 takeDeepCameraProp('fov');
 // 'name' is not a camera key.
@@ -1315,6 +1325,7 @@ function takeOptionalNullName(name) {
   }
   return name;
 }
+registerClass(takeOptionalNullName, 'takeOptionalNullName');
 takeOptionalNullName('camera');
 takeOptionalNullName('optionalCamera');
 // 'name' is a string slot, not a component.
@@ -1378,6 +1389,7 @@ function takeOptionalCameraProp(prop) {
   }
   return prop;
 }
+registerClass(takeOptionalCameraProp, 'takeOptionalCameraProp');
 takeOptionalCameraProp('clearColor');
 takeOptionalCameraProp('fov');
 // 18. Required nullable and optional component slots both survive.
@@ -1439,6 +1451,7 @@ function takeRequiredOptionalName(name) {
   }
   return name;
 }
+registerClass(takeRequiredOptionalName, 'takeRequiredOptionalName');
 takeRequiredOptionalName('required');
 takeRequiredOptionalName('optional');
 // 19. keyof after NonNullable exposes instance members only.
@@ -1471,6 +1484,7 @@ function takeInstanceKey(key) {
   }
   return key;
 }
+registerClass(takeInstanceKey, 'takeInstanceKey');
 takeInstanceKey('clearColor');
 takeInstanceKey('fov');
 // A type name is not a key.
@@ -1530,6 +1544,7 @@ function takeIntersectedProp(prop) {
   }
   return prop;
 }
+registerClass(takeIntersectedProp, 'takeIntersectedProp');
 takeIntersectedProp('clearColor');
 takeIntersectedProp('fov');
 // 22. Parenthesization of nullable unions is transparent.
@@ -1571,6 +1586,7 @@ function takeParenthesizedProp(prop) {
   }
   return prop;
 }
+registerClass(takeParenthesizedProp, 'takeParenthesizedProp');
 takeParenthesizedProp('clearColor');
 takeParenthesizedProp('fov');
 // 24. NonNullable stays idempotent after a mapped type.
@@ -1625,6 +1641,7 @@ function takeSecondStripProp(prop) {
   }
   return prop;
 }
+registerClass(takeSecondStripProp, 'takeSecondStripProp');
 takeSecondStripProp('clearColor');
 takeSecondStripProp('fov');
 // 25. Union of nullable component slots, including a base-class slot.
@@ -1686,6 +1703,7 @@ function takeMultipleComponentName(name) {
   }
   return name;
 }
+registerClass(takeMultipleComponentName, 'takeMultipleComponentName');
 takeMultipleComponentName('camera');
 takeMultipleComponentName('other');
 // Unknown slot.
@@ -1732,6 +1750,7 @@ function acceptMixedComponentStringTest(value) {
   }
   return value;
 }
+registerClass(acceptMixedComponentStringTest, 'acceptMixedComponentStringTest');
 acceptMixedComponentStringTest('no');
 // 27. Manual null/undefined union check agrees with NonNullable.
 
@@ -1777,6 +1796,7 @@ function acceptManualNullCheck(value) {
   }
   return value;
 }
+registerClass(acceptManualNullCheck, 'acceptManualNullCheck');
 
 /**
  * @param {EquivalentNonNullCheck} value
@@ -1788,6 +1808,7 @@ function acceptEquivalentNonNullCheck(value) {
   }
   return value;
 }
+registerClass(acceptEquivalentNonNullCheck, 'acceptEquivalentNonNullCheck');
 acceptManualNullCheck('nonempty');
 acceptEquivalentNonNullCheck('camera');
 // 29. Property access through a nullable indexed access.
@@ -1842,6 +1863,7 @@ function takeWrappedCameraProp(prop) {
   }
   return prop;
 }
+registerClass(takeWrappedCameraProp, 'takeWrappedCameraProp');
 takeWrappedCameraProp('clearColor');
 takeWrappedCameraProp('fov');
 // 30. Class name, property name and instance property stay distinct.
@@ -1861,6 +1883,7 @@ function takeOnlyActualCameraKeys(key) {
   }
   return key;
 }
+registerClass(takeOnlyActualCameraKeys, 'takeOnlyActualCameraKeys');
 takeOnlyActualCameraKeys('clearColor');
 takeOnlyActualCameraKeys('fov');
 // A type name is not a key.
@@ -1944,5 +1967,6 @@ function takeEmptyComponentKey(key) {
   }
   return key;
 }
+registerClass(takeEmptyComponentKey, 'takeEmptyComponentKey');
 takeEmptyComponentKey('value');
 takeEmptyComponentKey('other');

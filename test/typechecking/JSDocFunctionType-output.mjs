@@ -24,6 +24,7 @@ function op(cb, a, b) {
   }
   return cb(a, b);
 }
+registerClass(op, 'op');
 const ret = op((a, b) => {
   return a + b;
 }, 10, 20);

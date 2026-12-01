@@ -96,6 +96,7 @@ function checkClassIndexedTrue(x) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(checkClassIndexedTrue, 'checkClassIndexedTrue');
 
 /**
  * @param {ConditionWidget['size'] extends string ? number : string} x - Class indexed access, false branch.
@@ -118,6 +119,7 @@ function checkClassIndexedFalse(x) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(checkClassIndexedFalse, 'checkClassIndexedFalse');
 
 /**
  * @param {WidgetAlias['size'] extends number ? number : string} x - Alias chain resolves to class shape.
@@ -140,6 +142,7 @@ function checkAliasIndexedTrue(x) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(checkAliasIndexedTrue, 'checkAliasIndexedTrue');
 
 /**
  * @param {ShapeChain['direct'] extends number ? number : string} x - Typedef chain resolves to shape.
@@ -162,6 +165,7 @@ function checkChainIndexedTrue(x) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(checkChainIndexedTrue, 'checkChainIndexedTrue');
 
 /**
  * @param {ConditionBase['name'] extends string ? number : string} x - Inherited harvest shape merges up the chain.
@@ -184,6 +188,7 @@ function checkInheritedIndexedTrue(x) {
     youCanAddABreakpointHere();
   }
 }
+registerClass(checkInheritedIndexedTrue, 'checkInheritedIndexedTrue');
 checkClassIndexedTrue(1); // ok
 
 // @ts-expect-error: string is not number

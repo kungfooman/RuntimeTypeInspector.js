@@ -294,6 +294,7 @@ function takeCamera(cam) {
   }
   return cam;
 }
+registerClass(takeCamera, 'takeCamera');
 
 /**
  * @param {Component} comp
@@ -310,6 +311,7 @@ function takeComponent(comp) {
   }
   return comp;
 }
+registerClass(takeComponent, 'takeComponent');
 
 /**
  * @param {CameraComponent[]} cams
@@ -325,6 +327,7 @@ function takeCameras(cams) {
   }
   return cams;
 }
+registerClass(takeCameras, 'takeCameras');
 const e = new Entity();
 takeCamera(e.findComponent('camera')); // ok: lookup resolves to the component
 

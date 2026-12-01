@@ -36,6 +36,7 @@ function indexAccess(arr, obj, i, j) {
   const m = inspectIndexedAccess(inspectIndexedAccess(arr, i, "indexAccess"), j, "indexAccess");
   return a + b + c + s;
 }
+registerClass(indexAccess, 'indexAccess');
 indexAccess([1, 2, 3], {
   val: 4
 }, 1, 1);
