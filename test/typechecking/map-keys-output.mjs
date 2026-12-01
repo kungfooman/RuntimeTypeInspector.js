@@ -34,7 +34,7 @@ function takeById(byId) {
     youCanAddABreakpointHere();
   }
   return byId;
-}
+}registerClass(takeById, 'takeById');
 takeById(new Map([[1, 'a']])); // ok
 
 // @ts-expect-error: string key for a number-keyed map
@@ -58,7 +58,7 @@ function takeUsage(usage) {
     youCanAddABreakpointHere();
   }
   return usage;
-}
+}registerClass(takeUsage, 'takeUsage');
 takeUsage(new Map([[new Texture(), 1]])); // ok
 
 // @ts-expect-error: plain object is no Texture
@@ -82,7 +82,7 @@ function takeScores(scores) {
     youCanAddABreakpointHere();
   }
   return scores;
-}
+}registerClass(takeScores, 'takeScores');
 takeScores(new Map([['a', 1]])); // ok
 
 // @ts-expect-error: string value for a number-valued map

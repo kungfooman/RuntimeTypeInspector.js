@@ -7,7 +7,7 @@
  */
 const RTI_INFO = {
   "version": "6.0.0",
-  "commit": "db8de31dc1fb78e75b59af8f4515917c2d432b5a",
-  "subject": "Merge main into fix-minified-bundle-identity (pick up #332 excess-property checking)",
+  "commit": "f651286b2f7296aea961ba20c1456ac86fd2517f",
+  "subject": "UI with version visibility and sortable error table, move Load/Save buttons out of settings (#334)",
 };
 export {RTI_INFO};

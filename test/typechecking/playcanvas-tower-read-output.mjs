@@ -293,7 +293,7 @@ function takeCamera(cam) {
     youCanAddABreakpointHere();
   }
   return cam;
-}
+}registerClass(takeCamera, 'takeCamera');
 
 /**
  * @param {Component} comp
@@ -309,7 +309,7 @@ function takeComponent(comp) {
     youCanAddABreakpointHere();
   }
   return comp;
-}
+}registerClass(takeComponent, 'takeComponent');
 
 /**
  * @param {CameraComponent[]} cams
@@ -324,7 +324,7 @@ function takeCameras(cams) {
     youCanAddABreakpointHere();
   }
   return cams;
-}
+}registerClass(takeCameras, 'takeCameras');
 const e = new Entity();
 takeCamera(e.findComponent('camera')); // ok: lookup resolves to the component
 

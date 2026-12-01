@@ -16,7 +16,7 @@ function square123(a) {
     youCanAddABreakpointHere();
   }
   return a * a;
-}
+}registerClass(square123, 'square123');
 // good
 
 square123(1);

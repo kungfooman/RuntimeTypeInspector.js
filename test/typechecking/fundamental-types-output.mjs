@@ -12,7 +12,7 @@ function takeUnknown(a) {
   if (!inspectType(a, "unknown", 'takeUnknown', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeUnknown, 'takeUnknown');
 
 /**
  * @param {never} a
@@ -22,7 +22,7 @@ function takeNever(a) {
   if (!inspectType(a, "never", 'takeNever', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeNever, 'takeNever');
 
 /**
  * @param {void} a
@@ -32,7 +32,7 @@ function takeVoid(a) {
   if (!inspectType(a, "void", 'takeVoid', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeVoid, 'takeVoid');
 
 /**
  * @param {symbol} a
@@ -42,7 +42,7 @@ function takeSymbol(a) {
   if (!inspectType(a, "symbol", 'takeSymbol', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeSymbol, 'takeSymbol');
 
 /**
  * @param {bigint} a
@@ -55,7 +55,7 @@ function takeBigint(a) {
   }, 'takeBigint', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeBigint, 'takeBigint');
 // -----------------------------------------------------------------------------
 
 // Intrinsic string mappings: Uppercase, Lowercase, Capitalize, Uncapitalize
@@ -84,7 +84,7 @@ function takeUpper(a) {
   }, 'takeUpper', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeUpper, 'takeUpper');
 
 /**
  * @param {Uppercase<"abc">} a
@@ -101,7 +101,7 @@ function takeUpperAbc(a) {
   }, 'takeUpperAbc', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeUpperAbc, 'takeUpperAbc');
 
 /**
  * @param {Lowercase<string>} a
@@ -118,7 +118,7 @@ function takeLower(a) {
   }, 'takeLower', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeLower, 'takeLower');
 
 /**
  * @param {Capitalize<"foo">} a
@@ -135,7 +135,7 @@ function takeCapitalized(a) {
   }, 'takeCapitalized', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeCapitalized, 'takeCapitalized');
 
 /**
  * @param {Uncapitalize<"Foo">} a
@@ -152,7 +152,7 @@ function takeUncapitalized(a) {
   }, 'takeUncapitalized', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeUncapitalized, 'takeUncapitalized');
 // -----------------------------------------------------------------------------
 
 // Object and union utilities: Required, Exclude, Awaited, NoInfer
@@ -190,7 +190,7 @@ function takeRequired(opts) {
   }, 'takeRequired', 'opts')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeRequired, 'takeRequired');
 
 /**
  * @param {Exclude<"a" | "b" | 1, string>} a
@@ -215,7 +215,7 @@ function takeExcluded(a) {
   }, 'takeExcluded', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeExcluded, 'takeExcluded');
 
 /**
  * @param {Awaited<Promise<number>>} a
@@ -235,7 +235,7 @@ function takeAwaited(a) {
   }, 'takeAwaited', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeAwaited, 'takeAwaited');
 
 /**
  * @param {NoInfer<number>} a
@@ -252,7 +252,7 @@ function takeNoInfer(a) {
   }, 'takeNoInfer', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeNoInfer, 'takeNoInfer');
 // -----------------------------------------------------------------------------
 
 // Already working: interfaces, builtins, functions
@@ -274,7 +274,7 @@ function takeStringObject(a) {
   if (!inspectType(a, "String", 'takeStringObject', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeStringObject, 'takeStringObject');
 
 /**
  * @param {Date} a
@@ -284,7 +284,7 @@ function takeDate(a) {
   if (!inspectType(a, "Date", 'takeDate', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeDate, 'takeDate');
 
 /**
  * @param {CallableFunction} a
@@ -294,7 +294,7 @@ function takeCallable(a) {
   if (!inspectType(a, "CallableFunction", 'takeCallable', 'a')) {
     youCanAddABreakpointHere();
   }
-}
+}registerClass(takeCallable, 'takeCallable');
 // -----------------------------------------------------------------------------
 
 // Positive calls: no warnings expected

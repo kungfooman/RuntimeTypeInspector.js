@@ -9,7 +9,7 @@ function newSet() {
   // e
 
   return /* f */ new Set();
-}
+}registerClass(newSet, 'newSet');
 function newSet2() {
 
   // a
@@ -17,4 +17,4 @@ function newSet2() {
 
   // b
   return /* 1 */ new /* 2 */ Set /* 3 */ ();
-}
+}registerClass(newSet2, 'newSet2');

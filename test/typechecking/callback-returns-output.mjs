@@ -29,7 +29,7 @@ function takeHandler(cb) {
     youCanAddABreakpointHere();
   }
   return cb;
-}
+}registerClass(takeHandler, 'takeHandler');
 takeHandler(() => {
   return undefined;
 }); // ok: any function satisfies the Function typedef
@@ -67,7 +67,7 @@ function takeReturning(cb) {
     youCanAddABreakpointHere();
   }
   return cb;
-}
+}registerClass(takeReturning, 'takeReturning');
 takeReturning((/** @type {number} */ x) => {
   return String(x);
 }); // ok
@@ -111,7 +111,7 @@ function takeOpts(cb) {
     youCanAddABreakpointHere();
   }
   return cb;
-}
+}registerClass(takeOpts, 'takeOpts');
 takeOpts((opts) => {
   return undefined;
 }); // ok
@@ -147,7 +147,7 @@ function takeEmpty(cb) {
     youCanAddABreakpointHere();
   }
   return cb;
-}
+}registerClass(takeEmpty, 'takeEmpty');
 takeEmpty(() => {
   return undefined;
 }); // ok

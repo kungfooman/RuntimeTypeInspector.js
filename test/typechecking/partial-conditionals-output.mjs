@@ -63,7 +63,7 @@ function takeTrueBranch(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeTrueBranch, 'takeTrueBranch');
 takeTrueBranch({}); // ok
 
 takeTrueBranch({
@@ -108,7 +108,7 @@ function takeFalseBranch(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeFalseBranch, 'takeFalseBranch');
 takeFalseBranch({}); // ok
 
 takeFalseBranch({
@@ -140,7 +140,7 @@ function takeReqCond(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeReqCond, 'takeReqCond');
 takeReqCond({
   radius: 1
 }); // ok

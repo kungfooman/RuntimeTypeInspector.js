@@ -41,7 +41,7 @@ function takeFresh(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}
+}registerClass(takeFresh, 'takeFresh');
 takeFresh({
   x: 1
 }); /* ok: exact fresh literal */ 
@@ -58,7 +58,7 @@ function outer() {
     x: 1,
     extra: 2
   });
-}
+}registerClass(outer, 'outer');
 outer();
 function* producer() {
 
@@ -96,7 +96,7 @@ o = {
     youCanAddABreakpointHere();
   }
   return o;
-}
+}registerClass(takeDefault, 'takeDefault');
 /* default value flows in and fails at runtime */
 
 takeDefault();
@@ -139,7 +139,7 @@ function takeWeak(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeWeak, 'takeWeak');
 const unknownBag = {
   zzz: 9
 };
@@ -197,7 +197,7 @@ const made = new FreshBox({
 });
 function flag() {
   return true;
-}
+}registerClass(flag, 'flag');
 /* @ts-expect-error: sequence tails are fresh at the call site */
 
 takeFresh((flag(), {
@@ -236,7 +236,7 @@ function takeMap(m) {
     youCanAddABreakpointHere();
   }
   return m;
-}
+}registerClass(takeMap, 'takeMap');
 takeMap({
   x: 1
 }); /* ok: values match the index signature */ 
@@ -276,7 +276,7 @@ function takeUnion(u) {
     youCanAddABreakpointHere();
   }
   return u;
-}
+}registerClass(takeUnion, 'takeUnion');
 takeUnion({
   a: 1
 }); /* ok: one member matches */ 

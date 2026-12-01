@@ -26,7 +26,7 @@ function countWords(words) {
     youCanAddABreakpointHere();
   }
   return words.length;
-}
+}registerClass(countWords, 'countWords');
 countWords({
   0: 'Hello',
   1: ' ',

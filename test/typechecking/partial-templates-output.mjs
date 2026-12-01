@@ -40,7 +40,7 @@ function takePartialEvent(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takePartialEvent, 'takePartialEvent');
 takePartialEvent('onclick'); // ok
 
 takePartialEvent('onhover'); // ok
@@ -86,7 +86,7 @@ function takeReqEvent(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeReqEvent, 'takeReqEvent');
 takeReqEvent('onclick'); // ok
 
 // @ts-expect-error: not a member of the event union
@@ -132,7 +132,7 @@ function takePartialKey(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takePartialKey, 'takePartialKey');
 takePartialKey('a'); // ok
 
 // @ts-expect-error: not a key of Keys
@@ -161,7 +161,7 @@ function takeReqKey(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeReqKey, 'takeReqKey');
 takeReqKey('b'); // ok
 
 // @ts-expect-error: number is not a key

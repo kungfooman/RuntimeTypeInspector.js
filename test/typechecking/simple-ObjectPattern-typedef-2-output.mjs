@@ -13,6 +13,6 @@ function test({
     youCanAddABreakpointHere();
   }
   return revision;
-}
+}registerClass(test, 'test');
 const ret = test();
 console.log('ret', ret);

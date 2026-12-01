@@ -24,7 +24,7 @@ function takePartialTuple(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takePartialTuple, 'takePartialTuple');
 takePartialTuple([1, 's']); // ok
 
 takePartialTuple([1, undefined]); // ok: members turn undefined-able
@@ -63,7 +63,7 @@ function takeReqTuple(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeReqTuple, 'takeReqTuple');
 takeReqTuple([1, 's']); // ok
 
 // @ts-expect-error: string is not assignable to number

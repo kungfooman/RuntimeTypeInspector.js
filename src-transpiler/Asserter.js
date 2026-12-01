@@ -381,6 +381,27 @@ class Asserter extends Stringifier {
   }
   /**
    * @override
+   * @param {import("@babel/types").FunctionDeclaration} node - The Babel AST node.
+   * @returns {string} Stringification of the node.
+   */
+  FunctionDeclaration(node) {
+    const {async, generator, id} = node;
+    const out = super.FunctionDeclaration(node);
+    // Every named function is a potential constructor (cannon.js builds its
+    // whole hierarchy from `function World()` plus prototype writes): without
+    // registration a bundled rename (`World` to `World$1`) breaks every
+    // name-based check in modules that never required the class, because the
+    // identity fast path (`ref`) only fires when the binding is in scope.
+    // Async and generator functions cannot be constructed, so they stay out:
+    // their missing `prototype` would throw inside the `instanceof` checks.
+    if (id && id.name && !async && !generator) {
+      const id_ = this.toSource(id);
+      return `${out}${this.spaces}registerClass(${id_}, '${id.name}');`;
+    }
+    return out;
+  }
+  /**
+   * @override
    * @param {import("@babel/types").ClassDeclaration} node - The Babel AST node.
    * @returns {string} Stringification of the node.
    */

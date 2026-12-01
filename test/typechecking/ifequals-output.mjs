@@ -56,7 +56,7 @@ function takeYes(result) {
     youCanAddABreakpointHere();
   }
   return result;
-}
+}registerClass(takeYes, 'takeYes');
 takeYes('yes'); // ok
 
 takeYes('no'); // warns: A branch wants 'yes'
@@ -85,7 +85,7 @@ function takeNo(result) {
     youCanAddABreakpointHere();
   }
   return result;
-}
+}registerClass(takeNo, 'takeNo');
 takeNo('no'); // ok
 
 takeNo('yes'); // warns: B branch wants 'no'
@@ -112,7 +112,7 @@ function takeDefaultA(a) {
     youCanAddABreakpointHere();
   }
   return a;
-}
+}registerClass(takeDefaultA, 'takeDefaultA');
 takeDefaultA('anything'); // ok
 
 takeDefaultA(1); // warns: A defaults to string
@@ -135,7 +135,7 @@ function takeNever(n) {
     youCanAddABreakpointHere();
   }
   return n;
-}
+}registerClass(takeNever, 'takeNever');
 takeNever('x'); // warns: B defaults to never
 
 takeNever(1); // warns: B defaults to never
@@ -172,7 +172,7 @@ function takeSameShape(result) {
     youCanAddABreakpointHere();
   }
   return result;
-}
+}registerClass(takeSameShape, 'takeSameShape');
 takeSameShape('yes'); // ok
 
 takeSameShape('no'); // warns: identical shapes take A
@@ -207,7 +207,7 @@ function takeDiffShape(result) {
     youCanAddABreakpointHere();
   }
   return result;
-}
+}registerClass(takeDiffShape, 'takeDiffShape');
 takeDiffShape('no'); // ok
 
 takeDiffShape('yes'); // warns: different shapes take B
@@ -231,6 +231,6 @@ function takeBroken(broken) {
     youCanAddABreakpointHere();
   }
   return broken;
-}
+}registerClass(takeBroken, 'takeBroken');
 takeBroken('x'); // warns: IfEquals needs two type arguments
 

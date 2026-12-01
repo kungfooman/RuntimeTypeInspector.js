@@ -22,7 +22,7 @@ function takePartialRecord(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takePartialRecord, 'takePartialRecord');
 takePartialRecord({}); // ok
 
 takePartialRecord({
@@ -58,7 +58,7 @@ function takeReqRecord(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeReqRecord, 'takeReqRecord');
 takeReqRecord({}); // ok
 
 takeReqRecord({
@@ -100,7 +100,7 @@ function takeLiteralKeys(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}
+}registerClass(takeLiteralKeys, 'takeLiteralKeys');
 takeLiteralKeys({}); // ok
 
 takeLiteralKeys({

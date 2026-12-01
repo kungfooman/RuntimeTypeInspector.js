@@ -54,4 +54,4 @@ function add2(a) {
       return a + b;
     }
   );
-}
+}registerClass(add2, 'add2');

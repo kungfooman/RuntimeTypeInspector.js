@@ -40,7 +40,7 @@ function takeAwaited(n) {
     youCanAddABreakpointHere();
   }
   return n;
-}
+}registerClass(takeAwaited, 'takeAwaited');
 takeAwaited(1); // ok: the fulfillment type is number
 
 // @ts-expect-error: a Promise is not its own awaited type
@@ -69,7 +69,7 @@ function takeAwaitedPlain(n) {
     youCanAddABreakpointHere();
   }
   return n;
-}
+}registerClass(takeAwaitedPlain, 'takeAwaitedPlain');
 takeAwaitedPlain(1); // ok: non-promises are their own awaited type
 
 // @ts-expect-error: strings are no numbers
@@ -99,7 +99,7 @@ function takeReturned(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeReturned, 'takeReturned');
 takeReturned('x'); // ok: the declared return is string
 
 // @ts-expect-error: numbers are no strings
@@ -135,7 +135,7 @@ function takeArity(n) {
     youCanAddABreakpointHere();
   }
   return n;
-}
+}registerClass(takeArity, 'takeArity');
 takeArity(1); // ok: parameters do not affect the return check
 
 // @ts-expect-error: strings are no numbers
@@ -161,7 +161,7 @@ function takeUpper(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeUpper, 'takeUpper');
 takeUpper('ABC'); // ok
 
 // @ts-expect-error: lowercase is no uppercase
@@ -190,7 +190,7 @@ function takeLower(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeLower, 'takeLower');
 takeLower('abc'); // ok
 
 // @ts-expect-error: uppercase is no lowercase
@@ -216,7 +216,7 @@ function takeCapital(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeCapital, 'takeCapital');
 takeCapital('Abc'); // ok
 
 // @ts-expect-error: uncapitalized is no capitalized
@@ -242,7 +242,7 @@ function takeUncapital(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeUncapital, 'takeUncapital');
 takeUncapital('aBC'); // ok
 
 // @ts-expect-error: capitalized is no uncapitalized
@@ -274,7 +274,7 @@ function takeUpperUnion(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeUpperUnion, 'takeUpperUnion');
 takeUpperUnion('AB'); // ok: intrinsics distribute over unions
 
 takeUpperUnion('CD'); // ok
@@ -303,7 +303,7 @@ function takeReadonlyMap(m) {
     youCanAddABreakpointHere();
   }
   return m;
-}
+}registerClass(takeReadonlyMap, 'takeReadonlyMap');
 takeReadonlyMap(new Map([['a', 1]])); // ok: same shape as Map
 
 // @ts-expect-error: element checks still apply through readonly
@@ -332,7 +332,7 @@ function takeReadonlySet(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeReadonlySet, 'takeReadonlySet');
 takeReadonlySet(new Set([1])); // ok: same shape as Set
 
 // @ts-expect-error: element checks still apply through readonly

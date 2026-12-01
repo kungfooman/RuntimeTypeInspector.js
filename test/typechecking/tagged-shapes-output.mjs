@@ -141,7 +141,7 @@ export function taggedShapes(bare, inArray, inObject, inFn, inNew, inIndex, inTu
     youCanAddABreakpointHere();
   }
   return bare;
-}
+}registerClass(taggedShapes, 'taggedShapes');
 class TakesString {
   
   /**
@@ -165,7 +165,7 @@ function takeString(s) {
     youCanAddABreakpointHere();
   }
   return s;
-}
+}registerClass(takeString, 'takeString');
 taggedShapes('ok', ['ok'], {
   v: 'ok'
 }, (x) => {

@@ -49,7 +49,7 @@ function fetchSomething(url, {
     json,
     headers,
   });
-}
+}registerClass(fetchSomething, 'fetchSomething');
 const ret = fetchSomething("test.gltf", {
   maxRetries: 2
 });

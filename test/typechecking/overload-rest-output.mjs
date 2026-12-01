@@ -47,7 +47,7 @@ function documented(label, ...values) {
     youCanAddABreakpointHere();
   }
   return values.length;
-}
+}registerClass(documented, 'documented');
 documented('x'); // ok
 
 documented('x', 1, 2); // ok
@@ -107,7 +107,7 @@ function bare(label, ...values) {
     youCanAddABreakpointHere();
   }
   return values.length;
-}
+}registerClass(bare, 'bare');
 // tsc rejects the gathered shape ([number] vs number), so no ok call here:
 
 // the marker gathers the values into one element checked against number.
@@ -162,7 +162,7 @@ function optionalRest(values) {
     youCanAddABreakpointHere();
   }
   return 0;
-}
+}registerClass(optionalRest, 'optionalRest');
 // tsc TS2370: optional rest matches no call shape, so every call warns.
 
 optionalRest(); // ok: empty call still satisfies the optional member.
@@ -206,7 +206,7 @@ function misplaced(values) {
     youCanAddABreakpointHere();
   }
   return 0;
-}
+}registerClass(misplaced, 'misplaced');
 // tsc TS1003: identifier expected at `...values`; the overload drops it.
 
 misplaced(1); // warns: misspelled overload matches no call.

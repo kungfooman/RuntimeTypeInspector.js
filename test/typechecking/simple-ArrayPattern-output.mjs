@@ -19,6 +19,6 @@ function center_to_corners_format([centerX, centerY, width, height]) {
     centerX + validateDivision(width, 2, "center_to_corners_format"),
     centerY + validateDivision(height, 2, "center_to_corners_format")
   ];
-}
+}registerClass(center_to_corners_format, 'center_to_corners_format');
 const corners = center_to_corners_format([13, 14, 100, 200]);
 console.log('corners', corners);
