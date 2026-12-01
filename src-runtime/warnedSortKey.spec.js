@@ -1,4 +1,4 @@
-import {warnedMessageKey, warnedSortKey} from './warnedSortKey.js';
+import {warnedSortKey} from './warnedSortKey.js';
 // Hits compares as a number, so 10 sinks below 9 instead of sorting as text beside 1.
 /**
  * Hits sorts numerically, not as strings.
@@ -75,34 +75,9 @@ function testWarnedSortKeyReadsDisplayText() {
     unknownKey === ''
   );
 }
-// Message sorts by the validator detail, not the composed row text: rows
-// store `loc> ...` in `msg`, so `msg` alone would sort by loc prefix.
-/**
- * Message prefers the first detail string over the composed row text.
- * @returns {boolean} True when details win and an empty list falls back to the message.
- */
-function testWarnedMessageKeyPrefersDetail() {
-  const detailed = warnedMessageKey({
-    msg: 'L> The \'a\' argument has an invalid type. Zebra',
-    detailStrings: ['Zebra'],
-  });
-  const composed = warnedMessageKey({
-    msg: 'L> The \'a\' argument has an invalid type. Apple',
-    detailStrings: [],
-  });
-  const missing = warnedMessageKey({
-    msg: 'Solo',
-  });
-  return (
-    detailed === 'zebra' &&
-    composed === 'l> the \'a\' argument has an invalid type. apple' &&
-    missing === 'solo'
-  );
-}
 const tests = [
   testWarnedSortKeyHitsNumeric,
   testWarnedSortKeyFoldsCase,
   testWarnedSortKeyReadsDisplayText,
-  testWarnedMessageKeyPrefersDetail,
 ];
 export {tests};

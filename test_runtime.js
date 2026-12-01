@@ -210,6 +210,7 @@ const tests = [
   ...(await import('./src-runtime/typeDisplay.spec.js'            )).tests,
   ...(await import('./src-runtime/commitLabel.spec.js'            )).tests,
   ...(await import('./src-runtime/warnedSortKey.spec.js'          )).tests,
+  ...(await import('./src-runtime/warnedMessageKey.spec.js'       )).tests,
   ...(await import('./src-runtime/humanizeExpect.spec.js'        )).tests,
   ...(await import('./src-runtime/explainMismatch.spec.js'       )).tests,
   ...(await import('./src-runtime/typeTree.spec.js'              )).tests,

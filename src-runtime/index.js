@@ -39,6 +39,7 @@ export * from './templateCandidates.js';
 export * from './createTableHead.js';
 export * from './commitLabel.js';
 export * from './warnedSortKey.js';
+export * from './warnedMessageKey.js';
 export * from './validateDivisionAddWarning.js';
 export * from './validateNumberInObject.js';
 export * from './snapshotTag.js';
