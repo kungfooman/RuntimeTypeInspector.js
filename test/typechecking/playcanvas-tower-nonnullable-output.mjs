@@ -189,7 +189,8 @@ function takeCameraProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeCameraProp, 'takeCameraProp');
+}
+registerClass(takeCameraProp, 'takeCameraProp');
 takeCameraProp('clearColor'); // Expected: no issue
 
 takeCameraProp('fov'); // Expected: no issue
@@ -234,7 +235,8 @@ function takeDeepProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeDeepProp, 'takeDeepProp');
+}
+registerClass(takeDeepProp, 'takeDeepProp');
 takeDeepProp('fov'); // Expected: no issue
 
 
@@ -279,7 +281,8 @@ function takeNullName(name) {
     youCanAddABreakpointHere();
   }
   return name;
-}registerClass(takeNullName, 'takeNullName');
+}
+registerClass(takeNullName, 'takeNullName');
 takeNullName('camera'); // Expected: no issue
 
 takeNullName('name'); // Expected: error — not a component name
@@ -302,6 +305,7 @@ function takeNullProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeNullProp, 'takeNullProp');
+}
+registerClass(takeNullProp, 'takeNullProp');
 takeNullProp('fov'); // Expected: no issue
 

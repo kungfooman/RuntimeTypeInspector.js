@@ -6,7 +6,8 @@ function add(/** @type {number} */ a, /** @type {number} */ b) {
     youCanAddABreakpointHere();
   }
   return a + b;
-}registerClass(add, 'add');
+}
+registerClass(add, 'add');
 
 /**
  * @param {string} a - Keeps JSDoc, inline ignored.
@@ -24,4 +25,5 @@ function keep(a, /** @type {number} */ b = 1) {
     youCanAddABreakpointHere();
   }
   return [a, b];
-}registerClass(keep, 'keep');
+}
+registerClass(keep, 'keep');

@@ -217,7 +217,8 @@ export function choose(value, other) {
     youCanAddABreakpointHere();
   }
   return typeof value === 'number' ? value + (other || 0) : value;
-}registerClass(choose, 'choose');
+}
+registerClass(choose, 'choose');
 choose('yes'); // ok
 
 choose(1, 2); // ok
@@ -381,7 +382,8 @@ function sum(label, ...values) {
     youCanAddABreakpointHere();
   }
   return typeof label === 'number' ? label : values.length;
-}registerClass(sum, 'sum');
+}
+registerClass(sum, 'sum');
 sum('x'); // ok
 
 sum('x', 1, 2); // ok
@@ -504,7 +506,8 @@ function pair(first, second) {
     youCanAddABreakpointHere();
   }
   return second;
-}registerClass(pair, 'pair');
+}
+registerClass(pair, 'pair');
 pair('a', 'a'); // ok
 
 pair(1, 2); // ok: the failed string trial must not pin the number trial
@@ -865,7 +868,8 @@ function chainSize(value) {
     youCanAddABreakpointHere();
   }
   return typeof value === 'string' ? value.length : value.value;
-}registerClass(chainSize, 'chainSize');
+}
+registerClass(chainSize, 'chainSize');
 chainSize({
   value: 1,
   next: {
@@ -915,7 +919,8 @@ function onlyText(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(onlyText, 'onlyText');
+}
+registerClass(onlyText, 'onlyText');
 onlyText('ok'); // ok
 
 // @ts-expect-error The implementation tail is not an overload.
@@ -950,7 +955,8 @@ function format(value) {
     youCanAddABreakpointHere();
   }
   return String(value);
-}registerClass(format, 'format');
+}
+registerClass(format, 'format');
 format('hello'); // ok
 
 // @ts-expect-error The implementation accepts numbers, but its overload does not.

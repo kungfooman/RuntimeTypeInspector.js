@@ -32,7 +32,8 @@ function h(name, opts) {
     youCanAddABreakpointHere();
   }
   return opts.sub;
-}registerClass(h, 'h');
+}
+registerClass(h, 'h');
 h('a', {
   sub: 'a'
 }); // ok
@@ -73,7 +74,8 @@ function f(name, opts) {
     youCanAddABreakpointHere();
   }
   return opts.sub;
-}registerClass(f, 'f');
+}
+registerClass(f, 'f');
 f('a', {
   sub: 'b'
 }); // ok: K widens to string
@@ -117,7 +119,8 @@ function takeBlocked(a, b) {
     youCanAddABreakpointHere();
   }
   return a;
-}registerClass(takeBlocked, 'takeBlocked');
+}
+registerClass(takeBlocked, 'takeBlocked');
 takeBlocked('x', 1); // ok: T stays any, both satisfy it
 
 
@@ -152,7 +155,8 @@ function takeBlockedString(a, b) {
     youCanAddABreakpointHere();
   }
   return a;
-}registerClass(takeBlockedString, 'takeBlockedString');
+}
+registerClass(takeBlockedString, 'takeBlockedString');
 takeBlockedString('x', 'y'); // ok: both satisfy string
 
 takeBlockedString('x', 1); // warns: 1 is not a string, T never widens

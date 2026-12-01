@@ -29,7 +29,8 @@ function takeIndexed(byIndex) {
     youCanAddABreakpointHere();
   }
   return byIndex;
-}registerClass(takeIndexed, 'takeIndexed');
+}
+registerClass(takeIndexed, 'takeIndexed');
 takeIndexed({
   0: 'a'
 }); // ok
@@ -62,7 +63,8 @@ function takeNamed(byName) {
     youCanAddABreakpointHere();
   }
   return byName;
-}registerClass(takeNamed, 'takeNamed');
+}
+registerClass(takeNamed, 'takeNamed');
 takeNamed({
   a: 1
 }); // ok
@@ -103,7 +105,8 @@ function takeRoles(permissions) {
     youCanAddABreakpointHere();
   }
   return permissions;
-}registerClass(takeRoles, 'takeRoles');
+}
+registerClass(takeRoles, 'takeRoles');
 takeRoles({
   admin: true,
   user: true,

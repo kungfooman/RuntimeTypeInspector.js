@@ -50,7 +50,8 @@ function takeKey(key) {
     youCanAddABreakpointHere();
   }
   return String(key);
-}registerClass(takeKey, 'takeKey');
+}
+registerClass(takeKey, 'takeKey');
 const okDirect = takeKey('getTime'); // ok
 
 // @ts-expect-error: no such key

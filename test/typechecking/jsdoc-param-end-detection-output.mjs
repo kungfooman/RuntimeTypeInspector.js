@@ -11,6 +11,7 @@ function test(nodes = []) {
     youCanAddABreakpointHere();
   }
   return nodes;
-}registerClass(test, 'test');
+}
+registerClass(test, 'test');
 const ret = test([1, 2, 3]);
 console.log('ret', ret);

@@ -43,7 +43,8 @@ function takeArrayish(arrayish) {
   if (!inspectType(arrayish, "Arrayish", 'takeArrayish', 'arrayish')) {
     youCanAddABreakpointHere();
   }
-}registerClass(takeArrayish, 'takeArrayish');
+}
+registerClass(takeArrayish, 'takeArrayish');
 
 /**
  * @param {Mapish} mapish - Mapish.
@@ -53,7 +54,8 @@ function takeMapish(mapish) {
   if (!inspectType(mapish, "Mapish", 'takeMapish', 'mapish')) {
     youCanAddABreakpointHere();
   }
-}registerClass(takeMapish, 'takeMapish');
+}
+registerClass(takeMapish, 'takeMapish');
 takeArrayish({
   0: true,
   1: false,

@@ -7,4 +7,5 @@ function test(bool = false) {
     youCanAddABreakpointHere();
   }
   return /** @type {number} */ (bool ? 1 : 2);
-}registerClass(test, 'test');
+}
+registerClass(test, 'test');

@@ -19,6 +19,7 @@ function VecAxis(axis = 'x', value = 0) {
     z: 0,
     [axis]: value
   };
-}registerClass(VecAxis, 'VecAxis');
+}
+registerClass(VecAxis, 'VecAxis');
 const vec = VecAxis('y', 10);
 console.log('vec', vec);

@@ -38,7 +38,8 @@ function takePartialScores(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialScores, 'takePartialScores');
+}
+registerClass(takePartialScores, 'takePartialScores');
 takePartialScores({}); // ok
 
 takePartialScores({
@@ -62,7 +63,8 @@ function takeReqScores(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqScores, 'takeReqScores');
+}
+registerClass(takeReqScores, 'takeReqScores');
 takeReqScores({}); // ok
 
 takeReqScores({
@@ -87,7 +89,8 @@ function takePickScores(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePickScores, 'takePickScores');
+}
+registerClass(takePickScores, 'takePickScores');
 takePickScores({
   k: 1
 }); // ok
@@ -132,7 +135,8 @@ function takePartialNums(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialNums, 'takePartialNums');
+}
+registerClass(takePartialNums, 'takePartialNums');
 takePartialNums({}); // ok
 
 takePartialNums({

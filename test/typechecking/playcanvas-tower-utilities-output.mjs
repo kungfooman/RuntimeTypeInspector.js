@@ -72,7 +72,8 @@ function takePartial(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takePartial, 'takePartial');
+}
+registerClass(takePartial, 'takePartial');
 takePartial({}); // Expected: no issue — all props optional
 
 takePartial({
@@ -106,7 +107,8 @@ function takeDeep(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takeDeep, 'takeDeep');
+}
+registerClass(takeDeep, 'takeDeep');
 takeDeep({}); // Expected: no issue
 
 takeDeep({
@@ -140,7 +142,8 @@ function takeRequired(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takeRequired, 'takeRequired');
+}
+registerClass(takeRequired, 'takeRequired');
 takeRequired({
   a: 1,
   b: 's'
@@ -172,7 +175,8 @@ function takeOmit(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takeOmit, 'takeOmit');
+}
+registerClass(takeOmit, 'takeOmit');
 takeOmit({
   b: 's'
 }); // Expected: no issue
@@ -214,7 +218,8 @@ function takeRequiredUnion(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takeRequiredUnion, 'takeRequiredUnion');
+}
+registerClass(takeRequiredUnion, 'takeRequiredUnion');
 takeRequiredUnion({
   a: 1,
   b: 's'
@@ -259,7 +264,8 @@ function takeGeneric(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takeGeneric, 'takeGeneric');
+}
+registerClass(takeGeneric, 'takeGeneric');
 takeGeneric({
   a: 1
 }); // Expected: no issue

@@ -54,7 +54,8 @@ function takePartialAnimal(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialAnimal, 'takePartialAnimal');
+}
+registerClass(takePartialAnimal, 'takePartialAnimal');
 takePartialAnimal(new Animal()); // ok
 
 takePartialAnimal(new Dog()); // ok: subclass instances count nominally
@@ -86,7 +87,8 @@ function takeReqAnimal(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqAnimal, 'takeReqAnimal');
+}
+registerClass(takeReqAnimal, 'takeReqAnimal');
 takeReqAnimal(new Animal()); // ok
 
 takeReqAnimal(new Dog()); // ok
@@ -129,7 +131,8 @@ function takeStar(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeStar, 'takeStar');
+}
+registerClass(takeStar, 'takeStar');
 takeStar(new Animal()); // ok
 
 takeStar(new Dog()); // ok: nominal through indexed access
@@ -162,7 +165,8 @@ function takePickDog(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePickDog, 'takePickDog');
+}
+registerClass(takePickDog, 'takePickDog');
 takePickDog(new Dog()); // ok
 
 takePickDog({
@@ -193,7 +197,8 @@ function takeOmitDog(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeOmitDog, 'takeOmitDog');
+}
+registerClass(takeOmitDog, 'takeOmitDog');
 takeOmitDog(new Dog()); // ok: instances satisfy Omit nominally
 
 takeOmitDog({

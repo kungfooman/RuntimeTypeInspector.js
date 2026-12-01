@@ -104,7 +104,8 @@ function takeExclude(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeExclude, 'takeExclude');
+}
+registerClass(takeExclude, 'takeExclude');
 takeExclude({}); // ok
 
 takeExclude({
@@ -155,7 +156,8 @@ function takeFalsePolarity(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeFalsePolarity, 'takeFalsePolarity');
+}
+registerClass(takeFalsePolarity, 'takeFalsePolarity');
 takeFalsePolarity({}); // ok: true-never polarity drops the same way
 
 takeFalsePolarity({
@@ -193,7 +195,8 @@ function takeBaseRemap(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeBaseRemap, 'takeBaseRemap');
+}
+registerClass(takeBaseRemap, 'takeBaseRemap');
 takeBaseRemap({
   keep: 1,
   flag: true

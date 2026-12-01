@@ -15,7 +15,8 @@ function takeAnyNonNull(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeAnyNonNull, 'takeAnyNonNull');
+}
+registerClass(takeAnyNonNull, 'takeAnyNonNull');
 takeAnyNonNull('custom'); // ok: strings extend {}
 
 takeAnyNonNull(1); // ok: numbers extend {}
@@ -42,7 +43,8 @@ function takeObject(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeObject, 'takeObject');
+}
+registerClass(takeObject, 'takeObject');
 takeObject({
   a: 1
 }); // ok
@@ -72,7 +74,8 @@ function takeStringNonNull(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeStringNonNull, 'takeStringNonNull');
+}
+registerClass(takeStringNonNull, 'takeStringNonNull');
 takeStringNonNull('custom'); // ok
 
 takeStringNonNull(1); // warns: 1 is not a string

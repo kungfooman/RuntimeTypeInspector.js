@@ -96,7 +96,8 @@ function updateUser(id, updates) {
   }, 'updateUser', 'updates')) {
     youCanAddABreakpointHere();
   }
-}registerClass(updateUser, 'updateUser');
+}
+registerClass(updateUser, 'updateUser');
 // -----------------------------------------------------------------------------
 
 // 2. Pick: Selects only a specific set of properties from a type
@@ -136,7 +137,8 @@ function displayPreview(preview) {
     youCanAddABreakpointHere();
   }
   console.log(preview.name, preview.email);
-}registerClass(displayPreview, 'displayPreview');
+}
+registerClass(displayPreview, 'displayPreview');
 // -----------------------------------------------------------------------------
 
 // 3. Omit: Constructs a type by picking all properties and then removing keys
@@ -175,7 +177,8 @@ function createUser(payload) {
   if (!inspectType(payload, "CreateUserPayload", 'createUser', 'payload')) {
     youCanAddABreakpointHere();
   }
-}registerClass(createUser, 'createUser');
+}
+registerClass(createUser, 'createUser');
 // -----------------------------------------------------------------------------
 
 // 4. Extract: Extracts types from a union that are assignable to another type
@@ -224,7 +227,8 @@ function handleMouseEvent(event) {
     youCanAddABreakpointHere();
   }
   console.log('Mouse event triggered:', event);
-}registerClass(handleMouseEvent, 'handleMouseEvent');
+}
+registerClass(handleMouseEvent, 'handleMouseEvent');
 // -----------------------------------------------------------------------------
 
 // Positive calls: no warnings expected

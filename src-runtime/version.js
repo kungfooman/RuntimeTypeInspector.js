@@ -7,7 +7,7 @@
  */
 const RTI_INFO = {
   "version": "6.0.0",
-  "commit": "f651286b2f7296aea961ba20c1456ac86fd2517f",
-  "subject": "UI with version visibility and sortable error table, move Load/Save buttons out of settings (#334)",
+  "commit": "44b28a0728407faa172e850d25eb400bd0f7faea",
+  "subject": "Register function declarations as classes so bundled renames keep validating",
 };
 export {RTI_INFO};

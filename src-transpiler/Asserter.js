@@ -396,7 +396,10 @@ class Asserter extends Stringifier {
     // their missing `prototype` would throw inside the `instanceof` checks.
     if (id && id.name && !async && !generator) {
       const id_ = this.toSource(id);
-      return `${out}${this.spaces}registerClass(${id_}, '${id.name}');`;
+      // Own line like the class form: `Stringifier.ClassDeclaration`
+      // ends its output with a newline, but the function form ends at
+      // the closing brace, so the call needs its own line prefix.
+      return `${out}\n${this.spaces}registerClass(${id_}, '${id.name}');`;
     }
     return out;
   }

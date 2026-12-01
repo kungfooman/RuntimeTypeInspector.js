@@ -163,7 +163,8 @@ function takeOptions(data) {
     youCanAddABreakpointHere();
   }
   return data;
-}registerClass(takeOptions, 'takeOptions');
+}
+registerClass(takeOptions, 'takeOptions');
 takeOptions({}); // ok: everything optional through Partial
 
 takeOptions({
@@ -197,7 +198,8 @@ function takeMerged(data) {
     youCanAddABreakpointHere();
   }
   return data;
-}registerClass(takeMerged, 'takeMerged');
+}
+registerClass(takeMerged, 'takeMerged');
 takeMerged({}); // ok
 
 // @ts-expect-error: string is neither Vec3 nor number[]
@@ -240,7 +242,8 @@ function takeStrict(data) {
     youCanAddABreakpointHere();
   }
   return data;
-}registerClass(takeStrict, 'takeStrict');
+}
+registerClass(takeStrict, 'takeStrict');
 takeStrict({
   count: 1
 }); // ok: pos stays optional through the override
@@ -272,7 +275,8 @@ function takePos(pos) {
     youCanAddABreakpointHere();
   }
   return pos;
-}registerClass(takePos, 'takePos');
+}
+registerClass(takePos, 'takePos');
 takePos([1, 2, 3]); // ok
 
 takePos(new Vec3()); // ok

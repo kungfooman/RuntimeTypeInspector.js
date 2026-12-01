@@ -46,7 +46,8 @@ function takePartialIntersect(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialIntersect, 'takePartialIntersect');
+}
+registerClass(takePartialIntersect, 'takePartialIntersect');
 takePartialIntersect({}); // ok
 
 takePartialIntersect({
@@ -86,7 +87,8 @@ function takeReqIntersect(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqIntersect, 'takeReqIntersect');
+}
+registerClass(takeReqIntersect, 'takeReqIntersect');
 takeReqIntersect({
   a: 1,
   b: 's'
@@ -128,7 +130,8 @@ function takePickIntersect(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePickIntersect, 'takePickIntersect');
+}
+registerClass(takePickIntersect, 'takePickIntersect');
 takePickIntersect({
   a: 1
 }); // ok
@@ -165,7 +168,8 @@ function takeOmitIntersect(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeOmitIntersect, 'takeOmitIntersect');
+}
+registerClass(takeOmitIntersect, 'takeOmitIntersect');
 takeOmitIntersect({
   b: 's'
 }); // ok

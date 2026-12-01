@@ -231,7 +231,8 @@ function acceptDirectMaybeCameraResult(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptDirectMaybeCameraResult, 'acceptDirectMaybeCameraResult');
+}
+registerClass(acceptDirectMaybeCameraResult, 'acceptDirectMaybeCameraResult');
 // @ts-expect-error
 
 acceptDirectMaybeCameraResult('component');
@@ -270,7 +271,8 @@ function acceptNullComponentTest(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptNullComponentTest, 'acceptNullComponentTest');
+}
+registerClass(acceptNullComponentTest, 'acceptNullComponentTest');
 acceptNullComponentTest('no');
 // 3. Explicit undefined in a conditional type: same split as case 2.
 
@@ -297,7 +299,8 @@ function acceptUndefinedComponentTest(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptUndefinedComponentTest, 'acceptUndefinedComponentTest');
+}
+registerClass(acceptUndefinedComponentTest, 'acceptUndefinedComponentTest');
 acceptUndefinedComponentTest('no');
 // 17. Optional property through a mapped conditional WITHOUT NonNullable:
 
@@ -369,7 +372,8 @@ function takeOptionalCameraName(name) {
     youCanAddABreakpointHere();
   }
   return name;
-}registerClass(takeOptionalCameraName, 'takeOptionalCameraName');
+}
+registerClass(takeOptionalCameraName, 'takeOptionalCameraName');
 takeOptionalCameraName('camera');
 // 23. Null re-added after NonNullable: the union is whole again, so
 
@@ -411,7 +415,8 @@ function acceptReNullableTest(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptReNullableTest, 'acceptReNullableTest');
+}
+registerClass(acceptReNullableTest, 'acceptReNullableTest');
 acceptReNullableTest('no');
 // 8. Naked-parameter conditionals distribute member-wise in tsc but RTI
 
@@ -463,5 +468,6 @@ function takeIsComp(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(takeIsComp, 'takeIsComp');
+}
+registerClass(takeIsComp, 'takeIsComp');
 takeIsComp('no');

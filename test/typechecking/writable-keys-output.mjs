@@ -123,7 +123,8 @@ function takeWritable(keys) {
     youCanAddABreakpointHere();
   }
   return keys;
-}registerClass(takeWritable, 'takeWritable');
+}
+registerClass(takeWritable, 'takeWritable');
 takeWritable("enabled"); // ok
 
 takeWritable("id"); // warns: readonly dropped

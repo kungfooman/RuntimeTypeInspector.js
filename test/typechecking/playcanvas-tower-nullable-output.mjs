@@ -792,7 +792,8 @@ function acceptNonNullableMaybeCameraResult(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptNonNullableMaybeCameraResult, 'acceptNonNullableMaybeCameraResult');
+}
+registerClass(acceptNonNullableMaybeCameraResult, 'acceptNonNullableMaybeCameraResult');
 acceptNonNullableMaybeCameraResult('component');
 // 4. Double NonNullable is idempotent.
 
@@ -823,7 +824,8 @@ function takeDoubleNonNullableProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeDoubleNonNullableProp, 'takeDoubleNonNullableProp');
+}
+registerClass(takeDoubleNonNullableProp, 'takeDoubleNonNullableProp');
 takeDoubleNonNullableProp('clearColor');
 takeDoubleNonNullableProp('fov');
 // 'name' is not a camera key.
@@ -873,7 +875,8 @@ function takeTripleNullableProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeTripleNullableProp, 'takeTripleNullableProp');
+}
+registerClass(takeTripleNullableProp, 'takeTripleNullableProp');
 takeTripleNullableProp('clearColor');
 takeTripleNullableProp('fov');
 // 'name' is not a camera key.
@@ -932,7 +935,8 @@ function acceptMixedUnionResult(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptMixedUnionResult, 'acceptMixedUnionResult');
+}
+registerClass(acceptMixedUnionResult, 'acceptMixedUnionResult');
 acceptMixedUnionResult('no');
 // 7. A union where only one branch is a Component is not one: catches
 
@@ -974,7 +978,8 @@ function acceptComponentUnionTest(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptComponentUnionTest, 'acceptComponentUnionTest');
+}
+registerClass(acceptComponentUnionTest, 'acceptComponentUnionTest');
 acceptComponentUnionTest('no');
 // 10. Nullable property extraction followed by NonNullable.
 
@@ -1025,7 +1030,8 @@ function takeCameraSlotProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeCameraSlotProp, 'takeCameraSlotProp');
+}
+registerClass(takeCameraSlotProp, 'takeCameraSlotProp');
 takeCameraSlotProp('clearColor');
 takeCameraSlotProp('fov');
 // 'name' is not a camera key.
@@ -1081,7 +1087,8 @@ function takeRemovedEverything(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeRemovedEverything, 'takeRemovedEverything');
+}
+registerClass(takeRemovedEverything, 'takeRemovedEverything');
 // 12. Same for a definitely-undefined property.
 
 
@@ -1120,7 +1127,8 @@ function takeRemovedUndefined(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeRemovedUndefined, 'takeRemovedUndefined');
+}
+registerClass(takeRemovedUndefined, 'takeRemovedUndefined');
 // 13. Nested nullable object property, stripped level by level.
 
 
@@ -1176,7 +1184,8 @@ function takeNestedComponentProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeNestedComponentProp, 'takeNestedComponentProp');
+}
+registerClass(takeNestedComponentProp, 'takeNestedComponentProp');
 takeNestedComponentProp('clearColor');
 takeNestedComponentProp('fov');
 // 'name' is not a camera key.
@@ -1242,7 +1251,8 @@ function takeDeepCameraProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeDeepCameraProp, 'takeDeepCameraProp');
+}
+registerClass(takeDeepCameraProp, 'takeDeepCameraProp');
 takeDeepCameraProp('clearColor');
 takeDeepCameraProp('fov');
 // 'name' is not a camera key.
@@ -1314,7 +1324,8 @@ function takeOptionalNullName(name) {
     youCanAddABreakpointHere();
   }
   return name;
-}registerClass(takeOptionalNullName, 'takeOptionalNullName');
+}
+registerClass(takeOptionalNullName, 'takeOptionalNullName');
 takeOptionalNullName('camera');
 takeOptionalNullName('optionalCamera');
 // 'name' is a string slot, not a component.
@@ -1377,7 +1388,8 @@ function takeOptionalCameraProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeOptionalCameraProp, 'takeOptionalCameraProp');
+}
+registerClass(takeOptionalCameraProp, 'takeOptionalCameraProp');
 takeOptionalCameraProp('clearColor');
 takeOptionalCameraProp('fov');
 // 18. Required nullable and optional component slots both survive.
@@ -1438,7 +1450,8 @@ function takeRequiredOptionalName(name) {
     youCanAddABreakpointHere();
   }
   return name;
-}registerClass(takeRequiredOptionalName, 'takeRequiredOptionalName');
+}
+registerClass(takeRequiredOptionalName, 'takeRequiredOptionalName');
 takeRequiredOptionalName('required');
 takeRequiredOptionalName('optional');
 // 19. keyof after NonNullable exposes instance members only.
@@ -1470,7 +1483,8 @@ function takeInstanceKey(key) {
     youCanAddABreakpointHere();
   }
   return key;
-}registerClass(takeInstanceKey, 'takeInstanceKey');
+}
+registerClass(takeInstanceKey, 'takeInstanceKey');
 takeInstanceKey('clearColor');
 takeInstanceKey('fov');
 // A type name is not a key.
@@ -1529,7 +1543,8 @@ function takeIntersectedProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeIntersectedProp, 'takeIntersectedProp');
+}
+registerClass(takeIntersectedProp, 'takeIntersectedProp');
 takeIntersectedProp('clearColor');
 takeIntersectedProp('fov');
 // 22. Parenthesization of nullable unions is transparent.
@@ -1570,7 +1585,8 @@ function takeParenthesizedProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeParenthesizedProp, 'takeParenthesizedProp');
+}
+registerClass(takeParenthesizedProp, 'takeParenthesizedProp');
 takeParenthesizedProp('clearColor');
 takeParenthesizedProp('fov');
 // 24. NonNullable stays idempotent after a mapped type.
@@ -1624,7 +1640,8 @@ function takeSecondStripProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeSecondStripProp, 'takeSecondStripProp');
+}
+registerClass(takeSecondStripProp, 'takeSecondStripProp');
 takeSecondStripProp('clearColor');
 takeSecondStripProp('fov');
 // 25. Union of nullable component slots, including a base-class slot.
@@ -1685,7 +1702,8 @@ function takeMultipleComponentName(name) {
     youCanAddABreakpointHere();
   }
   return name;
-}registerClass(takeMultipleComponentName, 'takeMultipleComponentName');
+}
+registerClass(takeMultipleComponentName, 'takeMultipleComponentName');
 takeMultipleComponentName('camera');
 takeMultipleComponentName('other');
 // Unknown slot.
@@ -1731,7 +1749,8 @@ function acceptMixedComponentStringTest(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptMixedComponentStringTest, 'acceptMixedComponentStringTest');
+}
+registerClass(acceptMixedComponentStringTest, 'acceptMixedComponentStringTest');
 acceptMixedComponentStringTest('no');
 // 27. Manual null/undefined union check agrees with NonNullable.
 
@@ -1776,7 +1795,8 @@ function acceptManualNullCheck(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptManualNullCheck, 'acceptManualNullCheck');
+}
+registerClass(acceptManualNullCheck, 'acceptManualNullCheck');
 
 /**
  * @param {EquivalentNonNullCheck} value
@@ -1787,7 +1807,8 @@ function acceptEquivalentNonNullCheck(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(acceptEquivalentNonNullCheck, 'acceptEquivalentNonNullCheck');
+}
+registerClass(acceptEquivalentNonNullCheck, 'acceptEquivalentNonNullCheck');
 acceptManualNullCheck('nonempty');
 acceptEquivalentNonNullCheck('camera');
 // 29. Property access through a nullable indexed access.
@@ -1841,7 +1862,8 @@ function takeWrappedCameraProp(prop) {
     youCanAddABreakpointHere();
   }
   return prop;
-}registerClass(takeWrappedCameraProp, 'takeWrappedCameraProp');
+}
+registerClass(takeWrappedCameraProp, 'takeWrappedCameraProp');
 takeWrappedCameraProp('clearColor');
 takeWrappedCameraProp('fov');
 // 30. Class name, property name and instance property stay distinct.
@@ -1860,7 +1882,8 @@ function takeOnlyActualCameraKeys(key) {
     youCanAddABreakpointHere();
   }
   return key;
-}registerClass(takeOnlyActualCameraKeys, 'takeOnlyActualCameraKeys');
+}
+registerClass(takeOnlyActualCameraKeys, 'takeOnlyActualCameraKeys');
 takeOnlyActualCameraKeys('clearColor');
 takeOnlyActualCameraKeys('fov');
 // A type name is not a key.
@@ -1943,6 +1966,7 @@ function takeEmptyComponentKey(key) {
     youCanAddABreakpointHere();
   }
   return key;
-}registerClass(takeEmptyComponentKey, 'takeEmptyComponentKey');
+}
+registerClass(takeEmptyComponentKey, 'takeEmptyComponentKey');
 takeEmptyComponentKey('value');
 takeEmptyComponentKey('other');

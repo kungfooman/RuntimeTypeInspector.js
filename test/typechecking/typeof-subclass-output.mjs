@@ -70,7 +70,8 @@ registerTypedef('Unrelated', {
 });
 // Legacy `createScript` shape: prototype-linked without `extends`.
 
-function LegacyScript() {}registerClass(LegacyScript, 'LegacyScript');
+function LegacyScript() {}
+registerClass(LegacyScript, 'LegacyScript');
 LegacyScript.prototype = Object.create(Script.prototype);
 LegacyScript.prototype.constructor = LegacyScript;
 // Newer `createScript` shape: prototype-linked like above, with the static
@@ -81,7 +82,8 @@ LegacyScript.prototype.constructor = LegacyScript;
 // Newer `createScript` shape: prototype-linked like above, with the static
 
 // side inheriting too, mirroring `extends`.
-function ModernScript() {}registerClass(ModernScript, 'ModernScript');
+function ModernScript() {}
+registerClass(ModernScript, 'ModernScript');
 ModernScript.prototype = Object.create(Script.prototype);
 ModernScript.prototype.constructor = ModernScript;
 Object.setPrototypeOf(ModernScript, Script);
@@ -99,7 +101,8 @@ function registerScript(script) {
     youCanAddABreakpointHere();
   }
   return script;
-}registerClass(registerScript, 'registerScript');
+}
+registerClass(registerScript, 'registerScript');
 registerScript(Script); // ok: identity still passes
 
 registerScript(PlayerController); // ok: direct subclass
@@ -166,7 +169,8 @@ function create(nameOrType) {
     youCanAddABreakpointHere();
   }
   return nameOrType;
-}registerClass(create, 'create');
+}
+registerClass(create, 'create');
 create('player'); // ok
 
 create(PlayerController); // ok: subclass through a union

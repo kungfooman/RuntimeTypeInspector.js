@@ -99,7 +99,8 @@ export function permute_data(array, dims, axes) {
     permutedData[newIndex] = inspectIndexedAccess(array, i, "permute_data");
   }
   return [permutedData, shape];
-}registerClass(permute_data, 'permute_data');
+}
+registerClass(permute_data, 'permute_data');
 const arr = new Float32Array([1, 2, 3, 4]);
 //const arr = [1, 2, 3, 4]; // Should fail, since it's no typed array.
 

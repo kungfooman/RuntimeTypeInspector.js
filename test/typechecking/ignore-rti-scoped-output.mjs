@@ -20,7 +20,8 @@ function compute(vertices, used) {
     youCanAddABreakpointHere();
   }
   return used;
-}registerClass(compute, 'compute');
+}
+registerClass(compute, 'compute');
 compute(sparse, 3); // ok: suppressed
 
 // @ts-expect-error: used is no number (vertices stays suppressed)
@@ -50,7 +51,8 @@ function computeStrict(vertices, used) {
     youCanAddABreakpointHere();
   }
   return used;
-}registerClass(computeStrict, 'computeStrict');
+}
+registerClass(computeStrict, 'computeStrict');
 // RTI throws here (holes fail): tsc accepts sparse arrays as number[], so
 
 // no directive can express it — deliberate divergence, documented.
@@ -69,7 +71,8 @@ computeStrict(sparse, 3);
 
 function computeBare(vertices, used) {
   return used;
-}registerClass(computeBare, 'computeBare');
+}
+registerClass(computeBare, 'computeBare');
 // @ts-expect-error: bare ignore silences everything
 
 computeBare(sparse, 'x');

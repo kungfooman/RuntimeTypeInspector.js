@@ -19,7 +19,8 @@ function takeBuilt(ctor) {
     youCanAddABreakpointHere();
   }
   return ctor;
-}registerClass(takeBuilt, 'takeBuilt');
+}
+registerClass(takeBuilt, 'takeBuilt');
 takeBuilt(Object); // ok
 
 // @ts-expect-error: null is not constructed

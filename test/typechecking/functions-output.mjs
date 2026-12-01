@@ -43,18 +43,24 @@ function fetchSomething(url, {
   }, 'fetchSomething', 'options')) {
     youCanAddABreakpointHere();
   }
-  function inner() {}  registerClass(inner, 'inner');
-}registerClass(fetchSomething, 'fetchSomething');
+  function inner() {}
+  registerClass(inner, 'inner');
+}
+registerClass(fetchSomething, 'fetchSomething');
 if (true) {
-  function inIf() {}  registerClass(inIf, 'inIf');
+  function inIf() {}
+  registerClass(inIf, 'inIf');
   function inIf2() {
     return 123;
-  }  registerClass(inIf2, 'inIf2');
+  }
+  registerClass(inIf2, 'inIf2');
 }
 function a() {
   "use strict";
-}registerClass(a, 'a');
-function b() {}registerClass(b, 'b');
+}
+registerClass(a, 'a');
+function b() {}
+registerClass(b, 'b');
 if (true) {}
 if (true) {
   "use strict";

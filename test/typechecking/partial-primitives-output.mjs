@@ -23,7 +23,8 @@ function takeAlias(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeAlias, 'takeAlias');
+}
+registerClass(takeAlias, 'takeAlias');
 takeAlias(5); // ok: aliases resolve before passthrough
 
 // @ts-expect-error: string is not assignable to number
@@ -49,7 +50,8 @@ function takeString(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeString, 'takeString');
+}
+registerClass(takeString, 'takeString');
 takeString('hi'); // ok
 
 // @ts-expect-error: number is not assignable to string
@@ -75,7 +77,8 @@ function takeBoolean(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeBoolean, 'takeBoolean');
+}
+registerClass(takeBoolean, 'takeBoolean');
 takeBoolean(true); // ok
 
 // @ts-expect-error: string is not assignable to boolean
@@ -107,7 +110,8 @@ function takeLiterals(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeLiterals, 'takeLiterals');
+}
+registerClass(takeLiterals, 'takeLiterals');
 takeLiterals('a'); // ok
 
 takeLiterals('b'); // ok
@@ -135,7 +139,8 @@ function takeReqNumber(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqNumber, 'takeReqNumber');
+}
+registerClass(takeReqNumber, 'takeReqNumber');
 takeReqNumber(1); // ok
 
 // @ts-expect-error: empty object is not a number
@@ -161,7 +166,8 @@ function takePartialAny(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialAny, 'takePartialAny');
+}
+registerClass(takePartialAny, 'takePartialAny');
 takePartialAny({}); // ok: signature bag admits objects
 
 takePartialAny([1]); // ok
@@ -192,7 +198,8 @@ function takePartialUnknown(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialUnknown, 'takePartialUnknown');
+}
+registerClass(takePartialUnknown, 'takePartialUnknown');
 takePartialUnknown(1); // ok: unknown maps over never keys, like {}
 
 takePartialUnknown({}); // ok
@@ -224,7 +231,8 @@ function takeFn(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeFn, 'takeFn');
+}
+registerClass(takeFn, 'takeFn');
 takeFn(() => {}); // ok
 
 takeFn(1); // ok: signatures collapse to {} (every non-nullish value passes)
@@ -256,7 +264,8 @@ function takeReqFn(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqFn, 'takeReqFn');
+}
+registerClass(takeReqFn, 'takeReqFn');
 takeReqFn(() => {}); // ok
 
 takeReqFn({}); // ok: same collapse

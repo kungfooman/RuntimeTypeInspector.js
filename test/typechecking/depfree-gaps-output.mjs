@@ -25,7 +25,8 @@ function takeFn(f) {
     youCanAddABreakpointHere();
   }
   return f;
-}registerClass(takeFn, 'takeFn');
+}
+registerClass(takeFn, 'takeFn');
 
 /**
  * @param {number} a
@@ -37,7 +38,8 @@ function numToString(a) {
     youCanAddABreakpointHere();
   }
   return String(a);
-}registerClass(numToString, 'numToString');
+}
+registerClass(numToString, 'numToString');
 takeFn(numToString); // ok
 
 // @ts-expect-error: number is not assignable to string
@@ -67,7 +69,8 @@ function takeNew(C) {
     youCanAddABreakpointHere();
   }
   return C;
-}registerClass(takeNew, 'takeNew');
+}
+registerClass(takeNew, 'takeNew');
 takeNew(class Box {
 
 /**
@@ -111,7 +114,8 @@ function takeFlags(o) {
     youCanAddABreakpointHere();
   }
   return o;
-}registerClass(takeFlags, 'takeFlags');
+}
+registerClass(takeFlags, 'takeFlags');
 takeFlags({
   b: 1
 }); // ok: a is optional
@@ -155,7 +159,8 @@ function takeIndex(m) {
     youCanAddABreakpointHere();
   }
   return m;
-}registerClass(takeIndex, 'takeIndex');
+}
+registerClass(takeIndex, 'takeIndex');
 takeIndex({
   0: 'a'
 }); // ok
@@ -182,7 +187,8 @@ function takeBigint(b) {
     youCanAddABreakpointHere();
   }
   return b;
-}registerClass(takeBigint, 'takeBigint');
+}
+registerClass(takeBigint, 'takeBigint');
 takeBigint(123n); // ok
 
 // @ts-expect-error: number is not a bigint literal
@@ -208,7 +214,8 @@ function takeTemplate(t) {
     youCanAddABreakpointHere();
   }
   return t;
-}registerClass(takeTemplate, 'takeTemplate');
+}
+registerClass(takeTemplate, 'takeTemplate');
 takeTemplate('id'); // ok
 
 // @ts-expect-error: wrong literal
@@ -246,7 +253,8 @@ function takeNamedTuple(t) {
     youCanAddABreakpointHere();
   }
   return t;
-}registerClass(takeNamedTuple, 'takeNamedTuple');
+}
+registerClass(takeNamedTuple, 'takeNamedTuple');
 takeNamedTuple(['a', 1, 2]); // ok
 
 takeNamedTuple(['a']); // ok: rest may be empty

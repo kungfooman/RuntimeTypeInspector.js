@@ -32,7 +32,8 @@ function takeIntersection(value) {
     youCanAddABreakpointHere();
   }
   return value;
-}registerClass(takeIntersection, 'takeIntersection');
+}
+registerClass(takeIntersection, 'takeIntersection');
 takeIntersection('ok-string');
 // 1 is not a string.
 

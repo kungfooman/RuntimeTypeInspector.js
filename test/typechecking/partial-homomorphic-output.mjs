@@ -188,7 +188,8 @@ function setTheme(partial) {
     youCanAddABreakpointHere();
   }
   return partial;
-}registerClass(setTheme, 'setTheme');
+}
+registerClass(setTheme, 'setTheme');
 setTheme({}); // ok: outer mapping is optional
 
 setTheme({
@@ -259,7 +260,8 @@ function takeNumber(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeNumber, 'takeNumber');
+}
+registerClass(takeNumber, 'takeNumber');
 takeNumber(1); // ok
 
 // @ts-expect-error: empty object is not a number
@@ -291,7 +293,8 @@ function takeUnion(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeUnion, 'takeUnion');
+}
+registerClass(takeUnion, 'takeUnion');
 takeUnion(1); // ok: primitive member survives
 
 takeUnion({
@@ -334,7 +337,8 @@ function takeRequired(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeRequired, 'takeRequired');
+}
+registerClass(takeRequired, 'takeRequired');
 takeRequired({
   a: 1,
   b: 's'
@@ -366,7 +370,8 @@ function takeArray(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeArray, 'takeArray');
+}
+registerClass(takeArray, 'takeArray');
 takeArray(['a']); // ok
 
 takeArray(['a', undefined]); // ok: elements turn optional
@@ -394,7 +399,8 @@ function takeClass(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeClass, 'takeClass');
+}
+registerClass(takeClass, 'takeClass');
 takeClass(new Color()); // ok
 
 takeClass({}); // ok
@@ -434,7 +440,8 @@ function takeDouble(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeDouble, 'takeDouble');
+}
+registerClass(takeDouble, 'takeDouble');
 takeDouble({}); // ok
 
 takeDouble({
@@ -478,7 +485,8 @@ function takeTriple(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeTriple, 'takeTriple');
+}
+registerClass(takeTriple, 'takeTriple');
 takeTriple({}); // ok
 
 takeTriple({
@@ -517,7 +525,8 @@ function takePartialPick(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialPick, 'takePartialPick');
+}
+registerClass(takePartialPick, 'takePartialPick');
 takePartialPick({}); // ok
 
 takePartialPick({
@@ -561,7 +570,8 @@ function takePartialOmit(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialOmit, 'takePartialOmit');
+}
+registerClass(takePartialOmit, 'takePartialOmit');
 takePartialOmit({}); // ok
 
 takePartialOmit({
@@ -619,7 +629,8 @@ function takeMixedUnion(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeMixedUnion, 'takeMixedUnion');
+}
+registerClass(takeMixedUnion, 'takeMixedUnion');
 takeMixedUnion({}); // ok
 
 takeMixedUnion({
@@ -663,7 +674,8 @@ function takeNullable(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeNullable, 'takeNullable');
+}
+registerClass(takeNullable, 'takeNullable');
 takeNullable(null); // ok
 
 takeNullable({}); // ok
@@ -701,7 +713,8 @@ function takeTuple(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeTuple, 'takeTuple');
+}
+registerClass(takeTuple, 'takeTuple');
 takeTuple([1, 's']); // ok
 
 takeTuple([1, undefined]); // ok: members turn undefined-able
@@ -735,7 +748,8 @@ function takeReqTuple(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqTuple, 'takeReqTuple');
+}
+registerClass(takeReqTuple, 'takeReqTuple');
 takeReqTuple([1, 's']); // ok
 
 // @ts-expect-error: string is not assignable to number
@@ -765,7 +779,8 @@ function takeFn(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeFn, 'takeFn');
+}
+registerClass(takeFn, 'takeFn');
 takeFn(() => {}); // ok: functions are homomorphic identities
 
 
@@ -798,7 +813,8 @@ function takeAliasPrim(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeAliasPrim, 'takeAliasPrim');
+}
+registerClass(takeAliasPrim, 'takeAliasPrim');
 takeAliasPrim(5); // ok: typedef aliases resolve before passthrough
 
 // @ts-expect-error: string is not assignable to number
@@ -836,7 +852,8 @@ function takeWrapNonNull(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeWrapNonNull, 'takeWrapNonNull');
+}
+registerClass(takeWrapNonNull, 'takeWrapNonNull');
 takeWrapNonNull({}); // ok
 
 takeWrapNonNull({
@@ -874,7 +891,8 @@ function takeWrapReadonly(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeWrapReadonly, 'takeWrapReadonly');
+}
+registerClass(takeWrapReadonly, 'takeWrapReadonly');
 takeWrapReadonly({}); // ok
 
 takeWrapReadonly({
@@ -921,7 +939,8 @@ function takeGenericAlias(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeGenericAlias, 'takeGenericAlias');
+}
+registerClass(takeGenericAlias, 'takeGenericAlias');
 takeGenericAlias({}); // ok
 
 takeGenericAlias({
@@ -1002,7 +1021,8 @@ function takeStar(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeStar, 'takeStar');
+}
+registerClass(takeStar, 'takeStar');
 takeStar(new Animal()); // ok
 
 takeStar(new Dog()); // ok: subclass instances satisfy Partial nominally
@@ -1035,7 +1055,8 @@ function takeOmitAnimal(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeOmitAnimal, 'takeOmitAnimal');
+}
+registerClass(takeOmitAnimal, 'takeOmitAnimal');
 takeOmitAnimal(new Dog()); // ok: instances satisfy Omit nominally
 
 takeOmitAnimal({}); // ok
@@ -1062,7 +1083,8 @@ function takePickDog(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePickDog, 'takePickDog');
+}
+registerClass(takePickDog, 'takePickDog');
 takePickDog(new Dog()); // ok
 
 takePickDog({
@@ -1124,7 +1146,8 @@ function takeIntersect(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeIntersect, 'takeIntersect');
+}
+registerClass(takeIntersect, 'takeIntersect');
 takeIntersect({}); // ok
 
 takeIntersect({
@@ -1164,7 +1187,8 @@ function takeReqIntersect(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqIntersect, 'takeReqIntersect');
+}
+registerClass(takeReqIntersect, 'takeReqIntersect');
 takeReqIntersect({
   a: 1,
   b: 's'
@@ -1215,7 +1239,8 @@ function takeCond(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeCond, 'takeCond');
+}
+registerClass(takeCond, 'takeCond');
 takeCond({}); // ok: decidable conditions resolve to a branch first
 
 takeCond({
@@ -1251,7 +1276,8 @@ function takePartialRecord(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takePartialRecord, 'takePartialRecord');
+}
+registerClass(takePartialRecord, 'takePartialRecord');
 takePartialRecord({}); // ok
 
 takePartialRecord({
@@ -1287,7 +1313,8 @@ function takeReqRecord(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeReqRecord, 'takeReqRecord');
+}
+registerClass(takeReqRecord, 'takeReqRecord');
 takeReqRecord({}); // ok
 
 takeReqRecord({
@@ -1327,7 +1354,8 @@ function takeDoubleIndex(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeDoubleIndex, 'takeDoubleIndex');
+}
+registerClass(takeDoubleIndex, 'takeDoubleIndex');
 
 /**
  * @typedef {object} Mid
@@ -1435,7 +1463,8 @@ function takeDeepTen(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeDeepTen, 'takeDeepTen');
+}
+registerClass(takeDeepTen, 'takeDeepTen');
 takeDeepTen({}); // ok: same-name nesting collapses instead of blowing the depth budget
 
 takeDeepTen({
@@ -1474,7 +1503,8 @@ function takeTripleUnion(x) {
     youCanAddABreakpointHere();
   }
   return x;
-}registerClass(takeTripleUnion, 'takeTripleUnion');
+}
+registerClass(takeTripleUnion, 'takeTripleUnion');
 takeTripleUnion(5); // ok
 
 takeTripleUnion(null); // ok

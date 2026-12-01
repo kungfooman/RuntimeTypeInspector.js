@@ -123,7 +123,8 @@ function mapStuff(numbers) {
     }
     return n * n;
   });
-}registerClass(mapStuff, 'mapStuff');
+}
+registerClass(mapStuff, 'mapStuff');
 // 7. Shorthand object method syntax: { add(a, b) { ... } }
 
 var x = {
