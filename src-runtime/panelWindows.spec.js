@@ -1,4 +1,6 @@
 import {TypePanel, storedMapCheckWindowCap, storedMapCheckWindowMinTotalMs, storedMaxEventLogSize} from './TypePanel.js';
+import {RTI_INFO   } from './version.js';
+import {commitLabel} from './commitLabel.js';
 import {options    } from './options.js';
 import {breakpoints} from './inspectType.js';
 import {recordCheck, recordMapRide, recordSkip, recordMapScan, recordSetScan, recordArrayScan, recordObjectScan, getCheckStats, resetCheckStats} from './checkStats.js';
@@ -454,7 +456,8 @@ function testCompareWindowAllowsOutsideResizers() {
  * @returns {string[]} Button labels.
  */
 function captionLabels(titlebar) {
-  return titlebar.children[1].children.map((_) => _.textContent);
+  const caption = titlebar.children.find((_) => _.className === 'rti-caption');
+  return caption.children.map((_) => _.textContent);
 }
 /**
  * The panel carries desktop window buttons (`_` minimize, `□` maximize,
@@ -1777,7 +1780,7 @@ function testClearResetsErrorCount() {
       panel.updateErrorCount();
       const again = new TypePanel();
       const zeroed = options.count === 0 && panel.spanErrors.innerText === 'Type validation errors: 0';
-      const badge = panel.taskbarRti.textContent === 'RTI' && panel.titleText.textContent === 'Runtime Type Inspector';
+      const badge = panel.taskbarRti.textContent === 'RTI' && panel.titleText.textContent.startsWith('Runtime Type Inspector v');
       return (
         again === panel &&
         zeroed &&
@@ -3062,19 +3065,100 @@ function testResetStorageForgetsPanelSettings() {
   });
 }
 function testStateButtonsAreShortVerbsWithReset() {
-  // The menu row carries Load, Save and RESET: labels are short verbs,
-  // and RESET sits next to them so a stale tuning is one click away.
+  // Load/Save live in the toolbar next to Clear (they save breakpoints for
+  // the next restart); only RESET stays in the settings menu, so a stale
+  // tuning is one click away.
   return withPanel((panel) => {
-    const labels = panel.menu.children
+    const toolbar = panel.toolbar.children
+      .filter((_) => _.tag === 'button')
+      .map((_) => _.textContent);
+    const inToolbar = toolbar.includes('Load') && toolbar.includes('Save');
+    const menuLabels = panel.menu.children
       .filter((_) => _.tag === 'div')
       .flatMap((_) => _.children)
       .filter((_) => _.tag === 'button')
       .map((_) => _.textContent);
     return (
-      labels.includes('Load') &&
-      labels.includes('Save') &&
-      labels.includes('RESET')
+      inToolbar &&
+      menuLabels.includes('RESET') &&
+      !menuLabels.includes('Load') &&
+      !menuLabels.includes('Save')
     );
+  });
+}
+/**
+ * The title stays short (version only) while the settings menu opens with
+ * the full build line: version plus the last stamped commit, so the
+ * running build stays attributable without crowding the titlebar.
+ * @returns {boolean} True when the title is short and the menu names the commit.
+ */
+function testPanelTitleShortMenuShowsCommit() {
+  return withPanel((panel) => {
+    const {version} = RTI_INFO;
+    const titleShort = panel.titleText.textContent === `Runtime Type Inspector v${version}`;
+    const titleTip = panel.titleText.title === `RTI v${version}`;
+    const [buildRow] = panel.menu.children;
+    const buildText = textOf(buildRow);
+    const buildShown = buildText.includes(`RTI v${version}`) && buildText.includes(commitLabel(RTI_INFO));
+    const prev = options.count;
+    try {
+      options.count = 3;
+      panel.updateErrorCount();
+      const counted = panel.titleText.textContent === `Runtime Type Inspector v${version} (3)`;
+      return titleShort && titleTip && buildShown && counted;
+    } finally {
+      options.count = prev;
+      panel.updateErrorCount();
+    }
+  });
+}
+/**
+ * Sort header clicks reorder the error rows: one click sorts by the
+ * column, a second click flips it. The active header carries an arrow.
+ * @returns {boolean} True when loc sorts ascending, then descending on re-click.
+ */
+function testWarnedHeadersSortOnClick() {
+  return withPanel((panel) => {
+    const prevMode = options.mode;
+    options.mode = 'never';
+    try {
+      panel.addError(fullAddError('Zzz', 'a', 1, '1', ['boom']));
+      panel.addError(fullAddError('Aaa', 'b', 2, '2', ['boom']));
+      const locHead = () => panel.warnedTable.children[0].children.find((_) => _.dataset?.sort === 'loc');
+      const rowLocs = () => panel.warnedTable.children.slice(1).map((_) => textOf(_.children[3]));
+      const arrival = rowLocs().join();
+      if (arrival !== 'Zzz,Aaa') {
+        return false;
+      }
+      locHead().onclick();
+      const asc = rowLocs().join() === 'Aaa,Zzz' && locHead().textContent.includes('▲');
+      locHead().onclick();
+      const desc = rowLocs().join() === 'Zzz,Aaa' && locHead().textContent.includes('▼');
+      return asc && desc;
+    } finally {
+      options.mode = prevMode;
+    }
+  });
+}
+/**
+ * A later error settles into the active sort instead of appending out of
+ * order behind it.
+ * @returns {boolean} True when a new row lands sorted.
+ */
+function testWarnedSortSurvivesNewErrors() {
+  return withPanel((panel) => {
+    const prevMode = options.mode;
+    options.mode = 'never';
+    try {
+      panel.addError(fullAddError('Zzz', 'a', 1, '1', ['boom']));
+      panel.addError(fullAddError('Aaa', 'b', 2, '2', ['boom']));
+      panel.warnedTable.children[0].children.find((_) => _.dataset?.sort === 'loc').onclick();
+      panel.addError(fullAddError('Mmm', 'c', 3, '3', ['boom']));
+      const got = panel.warnedTable.children.slice(1).map((_) => textOf(_.children[3])).join();
+      return got === 'Aaa,Mmm,Zzz';
+    } finally {
+      options.mode = prevMode;
+    }
   });
 }
 function testCheckStatsCheckboxWiresOptionStorageAndWorker() {
@@ -3708,7 +3792,8 @@ function testStatsWinCaptionHasMinMaxClose() {
   return withPanel((panel) => {
     panel.showStatsWin();
     try {
-      const [, caption] = panel.statsWin.children[0].children;
+      const [titlebar] = panel.statsWin.children;
+      const caption = titlebar.children.find((_) => _.className === 'rti-caption');
       const labels = caption.children.map(_ => _.textContent);
       return labels.join(',') === '_,□,×';
     } finally {
@@ -3901,6 +3986,9 @@ const tests = [
   testStoredTweakSurvivesReloadStaleHealsCodeWins,
   testResetStorageForgetsPanelSettings,
   testStateButtonsAreShortVerbsWithReset,
+  testPanelTitleShortMenuShowsCommit,
+  testWarnedHeadersSortOnClick,
+  testWarnedSortSurvivesNewErrors,
   testCheckStatsTableRendersHotspotsSorted,
   testCheckStatsHiddenSkipsRebuild,
   testCheckStatsResetButtonEmptiesTable,
