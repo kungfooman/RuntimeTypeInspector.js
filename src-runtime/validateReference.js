@@ -15,6 +15,7 @@ import {atomStripOptional} from "./atomStripOptional.js";
 import {snapshotMatches  } from "./snapshotMatches.js";
 import {snapshotTag      } from "./snapshotTag.js";
 import {isArrayValue     } from "./isArrayValue.js";
+import {typeofObjectShape} from "./typeofObjectShape.js";
 /**
  * Follows strings through typedefs (and materializes mappings) to object
  * shapes, distributing over unions like homomorphic mapped types do.
@@ -58,6 +59,17 @@ function resolveObjectArgs(type, warn) {
     if (current && current.type === 'mapping') {
       current = createTypeFromMapping(current, warn);
       continue;
+    }
+    if (current && current.type === 'typeof') {
+      // `typeof someValue` over a registered object proves an object
+      // lives there (members stay declaration-side knowledge): resolve to
+      // the bare shape directly, since the loop's object gate below
+      // demands declared properties and would fail closed like before.
+      const shape = typeofObjectShape(current);
+      if (!shape) {
+        return [];
+      }
+      return [shape];
     }
     if (current && current.type === 'intersection' && Array.isArray(current.members)) {
       // Intersections merge member shapes (mirroring resolveObject): every

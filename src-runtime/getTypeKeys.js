@@ -7,6 +7,7 @@ import {substituteType      } from "./substituteType.js";
 import {instantiateReference} from "./instantiateReference.js";
 import {validators          } from "./validators.js";
 import {stringifyType       } from "./stringifyType.js";
+import {typeofObjectShape   } from "./typeofObjectShape.js";
 /**
  * Key-resolution split, documented per #256 (consolidation pass deferred):
  * - `resolveKeys(target)` -> string[] names (for `keyof`-style reads; unions
@@ -57,6 +58,19 @@ function resolveKeys(target, warn, depth) {
   }
   if (target.type === 'object') {
     return Object.keys(target.properties ?? {});
+  }
+  if (target.type === 'typeof') {
+    // Same read as key queries: a registered value's keys are its key
+    // names, so `keyof` over `typeof` defaults keeps working inside
+    // utilities like `Omit`.
+    const variable = variables[target.argument];
+    if (variable === undefined || variable === null) {
+      return;
+    }
+    if (typeof variable !== 'object' && typeof variable !== 'function') {
+      return;
+    }
+    return Object.keys(variable);
   }
   if (target.type === 'mapping') {
     return getTypeKeys(target, warn, depth + 1);
@@ -244,7 +258,20 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
       return;
     }
     const shape = resolveObject(type, warn, depth + 1);
-    if (shape && shape.type === 'object' && shape.properties) {
+    // Signature bags (e.g. from `typeof` over a registered value) carry
+    // no declared members: Partial/Required/Omit ride them through with
+    // their signatures, while Pick stays unresolvable (picked keys need
+    // known member types).
+    const isPick = name === 'Pick';
+    const hasDeclared = shape && shape.type === 'object' && shape.properties &&
+      Object.keys(shape.properties).length;
+    if (isPick) {
+      if (hasDeclared) {
+        shapes.push(shape);
+      }
+      return;
+    }
+    if (shape && shape.type === 'object') {
       shapes.push(shape);
     }
   };
@@ -252,16 +279,29 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
   if (!shapes.length) {
     return;
   }
-  if (name === 'Partial') {
-    const members = shapes.map((shape) => {
-      const properties = {};
-      for (const key of Object.keys(shape.properties)) {
-        properties[key] = asOptionalProp(shape.properties[key]);
-      }
+  // Index signatures ride through every utility untouched, exactly like
+  // the direct validation paths do: `Omit` removes named members, never
+  // the open bag behind them.
+  const withSignatures = (shape, properties) => {
+    if (!Array.isArray(shape.indexSignatures)) {
       return {
         type: 'object',
         properties,
       };
+    }
+    return {
+      type: 'object',
+      properties,
+      indexSignatures: shape.indexSignatures,
+    };
+  };
+  if (name === 'Partial') {
+    const members = shapes.map((shape) => {
+      const properties = {};
+      for (const key of Object.keys(shape.properties ?? {})) {
+        properties[key] = asOptionalProp(shape.properties[key]);
+      }
+      return withSignatures(shape, properties);
     });
     return members.length === 1 ? members[0] : {
       type: 'union',
@@ -272,17 +312,14 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
     // Shallow like validation: only top-level optionality is stripped.
     const members = shapes.map((shape) => {
       const properties = {};
-      for (const key of Object.keys(shape.properties)) {
+      for (const key of Object.keys(shape.properties ?? {})) {
         const prop = shape.properties[key];
         properties[key] = prop && typeof prop === 'object' ? {
           ...prop,
           optional: false,
         } : prop;
       }
-      return {
-        type: 'object',
-        properties,
-      };
+      return withSignatures(shape, properties);
     });
     return members.length === 1 ? members[0] : {
       type: 'union',
@@ -298,16 +335,15 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
   }
   const wanted = new Set(names);
   const members = shapes.map((shape) => {
+    // Omit over a signature bag stays a bag: named members filter out,
+    // the open bag behind them survives.
     const properties = {};
-    for (const key of Object.keys(shape.properties)) {
+    for (const key of Object.keys(shape.properties ?? {})) {
       if (wanted.has(key) === (name === 'Pick')) {
         properties[key] = shape.properties[key];
       }
     }
-    return {
-      type: 'object',
-      properties,
-    };
+    return withSignatures(shape, properties);
   });
   const out = members.length === 1 ? members[0] : {
     type: 'union',
@@ -385,6 +421,12 @@ function resolveObject(type, warn, depth) {
       return;
     }
     return materialize(type, warn) ?? undefined;
+  }
+  if (type.type === 'typeof') {
+    // Same leniency as validation: a registered object value behind
+    // `typeof` reads as the bare shape, so utilities over `typeof`
+    // defaults keep every object instead of failing closed.
+    return typeofObjectShape(type);
   }
   if (type.type === 'indexedAccess') {
     const {index} = type;

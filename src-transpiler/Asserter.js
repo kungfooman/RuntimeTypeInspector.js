@@ -13,7 +13,9 @@ import {splitOverloadSections } from './jsdoc-parsing-depfree/splitOverloadSecti
 import {requiredTypeofs       } from './expandType.js';
 import {expandTypeDepFree     } from './expandTypeDepFree.js';
 import {harvestClassShape     } from './harvestClassShape.js';
+import {harvestTsTypedefs     } from './harvestTsTypedefs.js';
 import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
+import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
 import {escapeName            } from './escapeName.js';
 import {nodeIsFunctionLike    } from './nodeIsFunctionLike.js';
@@ -1804,6 +1806,31 @@ class Asserter extends Stringifier {
         const warn = this.warn.bind(this);
         parseJSDocTypedef(this.typedefs, this.typedefTemplates, warn, comment, this.expandType);
         markTypeofRequirements(comment.value ?? '');
+      }
+      // Type-only imports resolve through their home file: a `.ts` target
+      // can never load as a module, so its interfaces are harvested here
+      // and registered below like own-file typedefs. Own-file names win:
+      // the harvest skips every name already present, keeping hand-written
+      // typedefs authoritative. Files without a resolvable filename (the
+      // `repl.js` test fixtures) skip this silently.
+      if (typeof this.filename === 'string' && this.filename.includes('/')) {
+        for (const comment of comments) {
+          for (const entry of parseJsdocImports(comment.value ?? '')) {
+            const {typedefs, typedefTemplates} = harvestTsTypedefs({
+              fromFile: this.filename,
+              source: entry.source,
+              names: entry.names,
+            }, this.expandType);
+            for (const name of Object.keys(typedefs)) {
+              if (!this.typedefs[name]) {
+                this.typedefs[name] = typedefs[name];
+                if (typedefTemplates[name]) {
+                  this.typedefTemplates[name] = typedefTemplates[name];
+                }
+              }
+            }
+          }
+        }
       }
     }
     //console.log("this.typedefs", this.typedefs);

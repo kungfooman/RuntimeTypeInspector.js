@@ -1,0 +1,11 @@
+{
+  "throws": [
+    {
+      "loc": "Gadget#constructor",
+      "name": "options",
+      "value": {
+        "maxZoom": "far"
+      }
+    }
+  ]
+}

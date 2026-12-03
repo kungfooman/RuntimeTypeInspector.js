@@ -1,7 +1,8 @@
-import {parse             } from '@babel/parser';
-import {VISITOR_KEYS      } from '@babel/types';
-import {Stringifier       } from './Stringifier.js';
-import {nodeIsFunctionLike} from './nodeIsFunctionLike.js';
+import {parse               } from '@babel/parser';
+import {VISITOR_KEYS        } from '@babel/types';
+import {Stringifier         } from './Stringifier.js';
+import {heritageEntryToJSDoc} from './heritageEntryToJSDoc.js';
+import {nodeIsFunctionLike  } from './nodeIsFunctionLike.js';
 /** @typedef {import('@babel/types').Node} Node */
 /**
  * Converts a Babel-TS type AST node into a JSDoc compatible type string,
@@ -639,20 +640,55 @@ class ToJS extends Stringifier {
       return [`@typedef {${tsTypeToJSDoc(node.typeAnnotation)}} ${name}`];
     }
     const {name} = node.id;
-    const lines = [`@typedef {Object} ${name}`];
-    for (const member of node.body?.body ?? []) {
+    const heritage = (node.extends ?? []).map((entry) => heritageEntryToJSDoc(
+      entry,
+      tsTypeToJSDoc,
+    ));
+    /**
+     * @param {Node} member - The interface member node.
+     * @returns {{line: string, inline: string}|undefined} The two spellings.
+     */
+    const describeMember = (member) => {
       if (member.type === 'TSPropertySignature') {
         const propName = tsTypeToJSDoc(member.key);
         const {optional} = member;
         const annotation = member.typeAnnotation?.typeAnnotation;
         const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
-        lines.push(`@property {${type}} ${optional ? '[' + propName + ']' : propName}`);
-      } else if (member.type === 'TSMethodSignature') {
+        return {
+          line: `@property {${type}} ${optional ? '[' + propName + ']' : propName}`,
+          inline: `${propName}${optional ? '?' : ''}: ${type}`,
+        };
+      }
+      if (member.type === 'TSMethodSignature') {
         const methodName = tsTypeToJSDoc(member.key);
         const {optional} = member;
         const type = functionSignatureToJSDoc(member);
-        lines.push(`@property {${type}} ${optional ? '[' + methodName + ']' : methodName}`);
+        return {
+          line: `@property {${type}} ${optional ? '[' + methodName + ']' : methodName}`,
+          inline: `${methodName}${optional ? '?' : ''}: ${type}`,
+        };
       }
+      return undefined;
+    };
+    const described = [];
+    for (const member of node.body?.body ?? []) {
+      const entry = describeMember(member);
+      if (entry) {
+        described.push(entry);
+      }
+    }
+    // Heritage rides as an intersection so `interface Child extends Base`
+    // keeps every parent member: `Base & {own}` resolves lazily through the
+    // existing intersection machinery (forward refs, generics, Partial in
+    // heritage all work), while heritage-free interfaces keep the flat
+    // `@typedef {Object}` shape the runtime already expects.
+    if (heritage.length) {
+      const own = described.length ? ` & {${described.map((entry) => entry.inline).join(', ')}}` : '';
+      return [`@typedef {${heritage.join(' & ')}${own}} ${name}`];
+    }
+    const lines = [`@typedef {Object} ${name}`];
+    for (const entry of described) {
+      lines.push(entry.line);
     }
     return lines;
   }

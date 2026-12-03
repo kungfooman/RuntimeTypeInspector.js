@@ -90,6 +90,7 @@ export * from './nominalClassOf.js';
 export * from './registerImportNamespaceSpecifier.js';
 export * from './registerTypedef.js';
 export * from './registerVariable.js';
+export * from './typeofObjectShape.js';
 export * from './substituteTypeof.js';
 export * from './substitutes.js';
 export * from './substituteList.js';

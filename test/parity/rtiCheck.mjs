@@ -50,7 +50,7 @@ function isLocalESModule(path) {
 function transpileModule(input, output, generated, written, runId) {
   if (generated.has(input)) return;
   generated.set(input, output);
-  const asserter = new Asserter({expandType, filename: basename(input)});
+  const asserter = new Asserter({expandType, filename: input});
   const ast = parse(readFileSync(input, 'utf8'), parserOptions);
   for (const statement of ast.program.body) {
     if (statement.type !== 'ImportDeclaration' && statement.type !== 'ExportNamedDeclaration' &&

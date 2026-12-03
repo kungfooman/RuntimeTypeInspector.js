@@ -376,6 +376,39 @@ export interface Greeter {
  */
 `,
   },
+  {
+    input: `
+export interface Base {
+  a?: number;
+}
+export interface Child extends Base {
+  b?: string;
+}
+`,
+    output: `
+/**
+ * @typedef {Object} Base
+ * @property {number} [a]
+ */
+/**
+ * @typedef {Base & {b?: string}} Child
+ */`,
+  },
+  {
+    input: `
+export interface WithPartial extends Partial<Base> {
+  c?: boolean;
+}
+export interface Empty extends Base {}
+`,
+    output: `
+/**
+ * @typedef {Partial<Base> & {c?: boolean}} WithPartial
+ */
+/**
+ * @typedef {Base} Empty
+ */`,
+  },
 ];
 /**
  * @param {string} a - Left source code.

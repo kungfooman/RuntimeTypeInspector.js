@@ -440,6 +440,10 @@
     "output": "./test/typechecking/template-union-new-output.mjs"
   },
   {
+    "input": "./test/typechecking/ts-import-options-input.mjs",
+    "output": "./test/typechecking/ts-import-options-output.mjs"
+  },
+  {
     "input": "./test/typechecking/tuple-named-input.mjs",
     "output": "./test/typechecking/tuple-named-output.mjs"
   },

@@ -34,6 +34,7 @@ function validateIntersection(value, expect, loc, name, critical, warn, depth) {
     if (shapes.every((shape) => shape && shape.type === 'object' && shape.properties)) {
       checking = shapes.map((shape, i) => {
         const extra = {};
+        const signatures = [...(shape.indexSignatures ?? [])];
         for (const [j, other] of shapes.entries()) {
           if (j === i) {
             continue;
@@ -50,17 +51,30 @@ function validateIntersection(value, expect, loc, name, critical, warn, depth) {
               };
             }
           }
+          // Unknown members ride along too: a sibling's open bag keeps
+          // covering keys no declared member names, so the weak-type gate
+          // and fresh excess downstream stand down exactly like they do
+          // for the bag itself.
+          for (const signature of other.indexSignatures ?? []) {
+            if (!signatures.includes(signature)) {
+              signatures.push(signature);
+            }
+          }
         }
-        if (!Object.keys(extra).length) {
+        if (!Object.keys(extra).length && !signatures.length) {
           return shape;
         }
-        return {
+        const augmented = {
           ...shape,
           properties: {
             ...shape.properties,
             ...extra,
           },
         };
+        if (signatures.length) {
+          augmented.indexSignatures = signatures;
+        }
+        return augmented;
       });
     }
   }
