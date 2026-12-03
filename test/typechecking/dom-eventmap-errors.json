@@ -1,0 +1,9 @@
+{
+  "throws": [
+    {
+      "loc": "onEvent",
+      "name": "name",
+      "value": "notakey"
+    }
+  ]
+}

@@ -14,6 +14,8 @@ import {requiredTypeofs       } from './expandType.js';
 import {expandTypeDepFree     } from './expandTypeDepFree.js';
 import {harvestClassShape     } from './harvestClassShape.js';
 import {harvestTsTypedefs     } from './harvestTsTypedefs.js';
+import {harvestLibTypedefs    } from './harvestLibTypedefs.js';
+import {collectTypeNames      } from './collectTypeNames.js';
 import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
 import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
@@ -1834,6 +1836,47 @@ class Asserter extends Stringifier {
       }
     }
     //console.log("this.typedefs", this.typedefs);
+    // Inline annotations flow through the same expander as typedefs, so a
+    // collecting wrapper around it sees every referenced type in one pass:
+    // `@param {keyof HTMLElementEventMap}` contributes its names exactly
+    // like a `@typedef` would. Restored right after, so only this file's
+    // own emission is observed.
+    const collected = [];
+    const innerExpand = this.expandType;
+    this.expandType = (text) => {
+      const expanded = innerExpand(text);
+      collected.push(expanded);
+      return expanded;
+    };
+    let code;
+    try {
+      code = this.toSource(program) + '\n';
+    } finally {
+      this.expandType = innerExpand;
+    }
+    // Names the file references but never declares come from TypeScript's
+    // DOM library when it knows them (`Event`, `keyof Window`, ...): the
+    // same lib.dom.d.ts tsc reads, heritage-closed, own-file-wins. Files
+    // without DOM references skip the library read entirely.
+    const wanted = new Set();
+    for (const struct of [...Object.values(this.typedefs), ...collected]) {
+      for (const name of collectTypeNames(struct)) {
+        if (!this.typedefs[name]) {
+          wanted.add(name);
+        }
+      }
+    }
+    if (wanted.size) {
+      const {typedefs, typedefTemplates} = harvestLibTypedefs([...wanted], innerExpand);
+      for (const name of Object.keys(typedefs)) {
+        if (!this.typedefs[name]) {
+          this.typedefs[name] = typedefs[name];
+          if (typedefTemplates[name]) {
+            this.typedefTemplates[name] = typedefTemplates[name];
+          }
+        }
+      }
+    }
     let out = '';
     for (const name in this.typedefs) {
       const typedef = this.typedefs[name];
@@ -1845,7 +1888,6 @@ class Asserter extends Stringifier {
       }
       out += `${call}\n`;
     }
-    const code = this.toSource(program) + '\n';
     out += code;
     return out;
   }

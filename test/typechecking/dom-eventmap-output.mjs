@@ -1,0 +1,4007 @@
+registerTypedef('ClickableEventName', {
+"type": "keyof",
+"argument": "HTMLElementEventMap"
+});
+registerTypedef('Window', {
+"type": "intersection",
+"members": [
+"EventTarget",
+"AnimationFrameProvider",
+"GlobalEventHandlers",
+"WindowEventHandlers",
+"WindowLocalStorage",
+"WindowOrWorkerGlobalScope",
+"WindowSessionStorage",
+{
+"type": "object",
+"properties": {
+"clientInformation": "Navigator",
+"closed": "boolean",
+"cookieStore": "CookieStore",
+"customElements": "CustomElementRegistry",
+"devicePixelRatio": "number",
+"document": "Document",
+"event": {
+"type": "union",
+"members": [
+"Event",
+"undefined"
+]
+},
+"external": "External",
+"frameElement": {
+"type": "union",
+"members": [
+"Element",
+"null"
+]
+},
+"frames": "WindowProxy",
+"history": "History",
+"innerHeight": "number",
+"innerWidth": "number",
+"length": "number",
+"location": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "href"
+}
+],
+"ret": "void"
+},
+"locationbar": "BarProp",
+"menubar": "BarProp",
+"name": "string",
+"navigator": "Navigator",
+"ondevicemotion": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "Window"
+},
+{
+"type": "parameter",
+"paramType": "DeviceMotionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+]
+},
+"ondeviceorientation": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "Window"
+},
+{
+"type": "parameter",
+"paramType": "DeviceOrientationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+]
+},
+"ondeviceorientationabsolute": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "Window"
+},
+{
+"type": "parameter",
+"paramType": "DeviceOrientationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+]
+},
+"onorientationchange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "Window"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+]
+},
+"opener": "any",
+"orientation": "number",
+"originAgentCluster": "boolean",
+"outerHeight": "number",
+"outerWidth": "number",
+"pageXOffset": "number",
+"pageYOffset": "number",
+"parent": "WindowProxy",
+"personalbar": "BarProp",
+"screen": "Screen",
+"screenLeft": "number",
+"screenTop": "number",
+"screenX": "number",
+"screenY": "number",
+"scrollX": "number",
+"scrollY": "number",
+"scrollbars": "BarProp",
+"self": {
+"type": "intersection",
+"members": [
+"Window",
+{
+"type": "typeof",
+"argument": "globalThis"
+}
+]
+},
+"speechSynthesis": "SpeechSynthesis",
+"status": "string",
+"statusbar": "BarProp",
+"toolbar": "BarProp",
+"top": {
+"type": "union",
+"members": [
+"WindowProxy",
+"null"
+]
+},
+"visualViewport": {
+"type": "union",
+"members": [
+"VisualViewport",
+"null"
+]
+},
+"window": {
+"type": "intersection",
+"members": [
+"Window",
+{
+"type": "typeof",
+"argument": "globalThis"
+}
+]
+},
+"alert": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "message"
+}
+],
+"ret": "void"
+},
+"blur": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"cancelIdleCallback": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "handle"
+}
+],
+"ret": "void"
+},
+"captureEvents": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"close": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"confirm": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "message"
+}
+],
+"ret": "boolean"
+},
+"focus": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"getComputedStyle": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "Element",
+"name": "elt"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+},
+"name": "pseudoElt"
+}
+],
+"ret": "CSSStyleDeclaration"
+},
+"getSelection": {
+"type": "function",
+"parameters": [],
+"ret": {
+"type": "union",
+"members": [
+"Selection",
+"null"
+]
+}
+},
+"matchMedia": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "query"
+}
+],
+"ret": "MediaQueryList"
+},
+"moveBy": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "x"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "y"
+}
+],
+"ret": "void"
+},
+"moveTo": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "x"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "y"
+}
+],
+"ret": "void"
+},
+"open": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"string",
+"URL"
+]
+},
+"name": "url"
+},
+{
+"type": "parameter",
+"paramType": "string",
+"name": "target"
+},
+{
+"type": "parameter",
+"paramType": "string",
+"name": "features"
+}
+],
+"ret": {
+"type": "union",
+"members": [
+"WindowProxy",
+"null"
+]
+}
+},
+"postMessage": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "message"
+},
+{
+"type": "parameter",
+"paramType": "WindowPostMessageOptions",
+"name": "options"
+}
+],
+"ret": "void"
+},
+"print": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"prompt": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "message"
+},
+{
+"type": "parameter",
+"paramType": "string",
+"name": "_default"
+}
+],
+"ret": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+}
+},
+"releaseEvents": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"requestIdleCallback": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "IdleRequestCallback",
+"name": "callback"
+},
+{
+"type": "parameter",
+"paramType": "IdleRequestOptions",
+"name": "options"
+}
+],
+"ret": "number"
+},
+"resizeBy": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "x"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "y"
+}
+],
+"ret": "void"
+},
+"resizeTo": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "width"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "height"
+}
+],
+"ret": "void"
+},
+"scroll": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "x"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "y"
+}
+],
+"ret": "void"
+},
+"scrollBy": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "x"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "y"
+}
+],
+"ret": "void"
+},
+"scrollTo": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "x"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "y"
+}
+],
+"ret": "void"
+},
+"stop": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"addEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": "EventListenerOrEventListenerObject",
+"name": "listener"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"boolean",
+"AddEventListenerOptions"
+]
+},
+"name": "options"
+}
+],
+"ret": "void"
+},
+"removeEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": "EventListenerOrEventListenerObject",
+"name": "listener"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"boolean",
+"EventListenerOptions"
+]
+},
+"name": "options"
+}
+],
+"ret": "void"
+}
+}
+}
+]
+});
+registerTypedef('WindowSessionStorage', {
+"type": "object",
+"properties": {
+"sessionStorage": "Storage"
+}
+});
+registerTypedef('WindowOrWorkerGlobalScope', {
+"type": "object",
+"properties": {
+"caches": "CacheStorage",
+"crossOriginIsolated": "boolean",
+"crypto": "Crypto",
+"indexedDB": "IDBFactory",
+"isSecureContext": "boolean",
+"origin": "string",
+"performance": "Performance",
+"atob": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "data"
+}
+],
+"ret": "string",
+"optional": false
+},
+"btoa": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "data"
+}
+],
+"ret": "string",
+"optional": false
+},
+"clearInterval": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"number",
+"undefined"
+]
+},
+"name": "id"
+}
+],
+"ret": "void",
+"optional": false
+},
+"clearTimeout": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"number",
+"undefined"
+]
+},
+"name": "id"
+}
+],
+"ret": "void",
+"optional": false
+},
+"createImageBitmap": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "ImageBitmapSource",
+"name": "image"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "sx"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "sy"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "sw"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "sh"
+},
+{
+"type": "parameter",
+"paramType": "ImageBitmapOptions",
+"name": "options"
+}
+],
+"ret": {
+"type": "promise",
+"elementType": "ImageBitmap"
+},
+"optional": false
+},
+"fetch": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"RequestInfo",
+"URL"
+]
+},
+"name": "input"
+},
+{
+"type": "parameter",
+"paramType": "RequestInit",
+"name": "init"
+}
+],
+"ret": {
+"type": "promise",
+"elementType": "Response"
+},
+"optional": false
+},
+"queueMicrotask": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "VoidFunction",
+"name": "callback"
+}
+],
+"ret": "void",
+"optional": false
+},
+"reportError": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "e"
+}
+],
+"ret": "void",
+"optional": false
+},
+"setInterval": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "TimerHandler",
+"name": "handler"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "timeout"
+},
+{
+"type": "parameter",
+"paramType": "any",
+"name": "any"
+},
+{
+"type": "parameter",
+"paramType": "any",
+"name": "arg"
+}
+],
+"ret": "number",
+"optional": false
+},
+"setTimeout": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "TimerHandler",
+"name": "handler"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "timeout"
+},
+{
+"type": "parameter",
+"paramType": "any",
+"name": "any"
+},
+{
+"type": "parameter",
+"paramType": "any",
+"name": "arg"
+}
+],
+"ret": "number",
+"optional": false
+},
+"structuredClone": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "T",
+"name": "value"
+},
+{
+"type": "parameter",
+"paramType": "StructuredSerializeOptions",
+"name": "options"
+}
+],
+"ret": "T",
+"optional": false
+}
+}
+});
+registerTypedef('WindowLocalStorage', {
+"type": "object",
+"properties": {
+"localStorage": "Storage"
+}
+});
+registerTypedef('WindowEventHandlers', {
+"type": "object",
+"properties": {
+"onafterprint": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onbeforeprint": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onbeforeunload": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "BeforeUnloadEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ongamepadconnected": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "GamepadEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ongamepaddisconnected": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "GamepadEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onhashchange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "HashChangeEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onlanguagechange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmessage": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MessageEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmessageerror": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MessageEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onoffline": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ononline": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpagehide": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PageTransitionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpagereveal": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PageRevealEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpageshow": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PageTransitionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpageswap": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PageSwapEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpopstate": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PopStateEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onrejectionhandled": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PromiseRejectionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onstorage": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "StorageEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onunhandledrejection": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PromiseRejectionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onunload": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "WindowEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"addEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": "EventListenerOrEventListenerObject",
+"name": "listener"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"boolean",
+"AddEventListenerOptions"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+},
+"removeEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": "EventListenerOrEventListenerObject",
+"name": "listener"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"boolean",
+"EventListenerOptions"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+}
+}
+});
+registerTypedef('GlobalEventHandlers', {
+"type": "object",
+"properties": {
+"onabort": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "UIEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onanimationcancel": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "AnimationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onanimationend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "AnimationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onanimationiteration": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "AnimationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onanimationstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "AnimationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onauxclick": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onbeforeinput": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "InputEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onbeforematch": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onbeforetoggle": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "ToggleEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onblur": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "FocusEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncancel": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncanplay": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncanplaythrough": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onchange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onclick": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onclose": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncontextlost": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncontextmenu": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncontextrestored": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncopy": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "ClipboardEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncuechange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oncut": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "ClipboardEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondblclick": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondrag": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondragend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondragenter": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondragleave": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondragover": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondragstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondrop": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "DragEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ondurationchange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onemptied": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onended": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onerror": "OnErrorEventHandler",
+"onfocus": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "FocusEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onformdata": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "FormDataEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ongotpointercapture": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oninput": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"oninvalid": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onkeydown": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "KeyboardEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onkeypress": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "KeyboardEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onkeyup": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "KeyboardEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onload": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onloadeddata": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onloadedmetadata": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onloadstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onlostpointercapture": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmousedown": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmouseenter": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmouseleave": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmousemove": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmouseout": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmouseover": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onmouseup": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "MouseEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpaste": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "ClipboardEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpause": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onplay": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onplaying": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointercancel": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerdown": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerenter": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerleave": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointermove": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerout": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerover": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerrawupdate": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onpointerup": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "PointerEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onprogress": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "ProgressEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onratechange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onreset": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onresize": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "UIEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onscroll": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onscrollend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onsecuritypolicyviolation": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "SecurityPolicyViolationEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onseeked": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onseeking": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onselect": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onselectionchange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onselectstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onslotchange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onstalled": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onsubmit": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "SubmitEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onsuspend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ontimeupdate": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ontoggle": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "ToggleEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ontouchcancel": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TouchEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null",
+"undefined"
+],
+"optional": true
+},
+"ontouchend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TouchEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null",
+"undefined"
+],
+"optional": true
+},
+"ontouchmove": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TouchEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null",
+"undefined"
+],
+"optional": true
+},
+"ontouchstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TouchEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null",
+"undefined"
+],
+"optional": true
+},
+"ontransitioncancel": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TransitionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ontransitionend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TransitionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ontransitionrun": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TransitionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"ontransitionstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "TransitionEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onvolumechange": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onwaiting": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onwebkitanimationend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onwebkitanimationiteration": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onwebkitanimationstart": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onwebkittransitionend": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"onwheel": {
+"type": "union",
+"members": [
+{
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "any",
+"name": "GlobalEventHandlers"
+},
+{
+"type": "parameter",
+"paramType": "WheelEvent",
+"name": "ev"
+}
+],
+"ret": "any"
+},
+"null"
+],
+"optional": false
+},
+"addEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": "EventListenerOrEventListenerObject",
+"name": "listener"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"boolean",
+"AddEventListenerOptions"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+},
+"removeEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": "EventListenerOrEventListenerObject",
+"name": "listener"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"boolean",
+"EventListenerOptions"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+}
+}
+});
+registerTypedef('AnimationFrameProvider', {
+"type": "object",
+"properties": {
+"cancelAnimationFrame": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "handle"
+}
+],
+"ret": "void",
+"optional": false
+},
+"requestAnimationFrame": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "FrameRequestCallback",
+"name": "callback"
+}
+],
+"ret": "number",
+"optional": false
+}
+}
+});
+registerTypedef('EventTarget', {
+"type": "object",
+"properties": {
+"addEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"EventListenerOrEventListenerObject",
+"null"
+]
+},
+"name": "callback"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"AddEventListenerOptions",
+"boolean"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+},
+"dispatchEvent": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "event"
+}
+],
+"ret": "boolean",
+"optional": false
+},
+"removeEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"EventListenerOrEventListenerObject",
+"null"
+]
+},
+"name": "callback"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"EventListenerOptions",
+"boolean"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+}
+}
+});
+registerTypedef('HTMLElementEventMap', {
+"type": "intersection",
+"members": [
+"ElementEventMap",
+"GlobalEventHandlersEventMap"
+]
+});
+registerTypedef('GlobalEventHandlersEventMap', {
+"type": "object",
+"properties": {
+"abort": "UIEvent",
+"animationcancel": "AnimationEvent",
+"animationend": "AnimationEvent",
+"animationiteration": "AnimationEvent",
+"animationstart": "AnimationEvent",
+"auxclick": "PointerEvent",
+"beforeinput": "InputEvent",
+"beforematch": "Event",
+"beforetoggle": "ToggleEvent",
+"blur": "FocusEvent",
+"cancel": "Event",
+"canplay": "Event",
+"canplaythrough": "Event",
+"change": "Event",
+"click": "PointerEvent",
+"close": "Event",
+"compositionend": "CompositionEvent",
+"compositionstart": "CompositionEvent",
+"compositionupdate": "CompositionEvent",
+"contextlost": "Event",
+"contextmenu": "PointerEvent",
+"contextrestored": "Event",
+"copy": "ClipboardEvent",
+"cuechange": "Event",
+"cut": "ClipboardEvent",
+"dblclick": "MouseEvent",
+"drag": "DragEvent",
+"dragend": "DragEvent",
+"dragenter": "DragEvent",
+"dragleave": "DragEvent",
+"dragover": "DragEvent",
+"dragstart": "DragEvent",
+"drop": "DragEvent",
+"durationchange": "Event",
+"emptied": "Event",
+"ended": "Event",
+"error": "ErrorEvent",
+"focus": "FocusEvent",
+"focusin": "FocusEvent",
+"focusout": "FocusEvent",
+"formdata": "FormDataEvent",
+"gotpointercapture": "PointerEvent",
+"input": "Event",
+"invalid": "Event",
+"keydown": "KeyboardEvent",
+"keypress": "KeyboardEvent",
+"keyup": "KeyboardEvent",
+"load": "Event",
+"loadeddata": "Event",
+"loadedmetadata": "Event",
+"loadstart": "Event",
+"lostpointercapture": "PointerEvent",
+"mousedown": "MouseEvent",
+"mouseenter": "MouseEvent",
+"mouseleave": "MouseEvent",
+"mousemove": "MouseEvent",
+"mouseout": "MouseEvent",
+"mouseover": "MouseEvent",
+"mouseup": "MouseEvent",
+"paste": "ClipboardEvent",
+"pause": "Event",
+"play": "Event",
+"playing": "Event",
+"pointercancel": "PointerEvent",
+"pointerdown": "PointerEvent",
+"pointerenter": "PointerEvent",
+"pointerleave": "PointerEvent",
+"pointermove": "PointerEvent",
+"pointerout": "PointerEvent",
+"pointerover": "PointerEvent",
+"pointerrawupdate": "Event",
+"pointerup": "PointerEvent",
+"progress": "ProgressEvent",
+"ratechange": "Event",
+"reset": "Event",
+"resize": "UIEvent",
+"scroll": "Event",
+"scrollend": "Event",
+"securitypolicyviolation": "SecurityPolicyViolationEvent",
+"seeked": "Event",
+"seeking": "Event",
+"select": "Event",
+"selectionchange": "Event",
+"selectstart": "Event",
+"slotchange": "Event",
+"stalled": "Event",
+"submit": "SubmitEvent",
+"suspend": "Event",
+"timeupdate": "Event",
+"toggle": "ToggleEvent",
+"touchcancel": "TouchEvent",
+"touchend": "TouchEvent",
+"touchmove": "TouchEvent",
+"touchstart": "TouchEvent",
+"transitioncancel": "TransitionEvent",
+"transitionend": "TransitionEvent",
+"transitionrun": "TransitionEvent",
+"transitionstart": "TransitionEvent",
+"volumechange": "Event",
+"waiting": "Event",
+"webkitanimationend": "Event",
+"webkitanimationiteration": "Event",
+"webkitanimationstart": "Event",
+"webkittransitionend": "Event",
+"wheel": "WheelEvent"
+}
+});
+registerTypedef('ElementEventMap', {
+"type": "object",
+"properties": {
+"fullscreenchange": "Event",
+"fullscreenerror": "Event"
+}
+});
+/**
+* `keyof` over a DOM library type resolves because the transpiler harvests
+* the referenced interfaces out of TypeScript's lib.dom.d.ts (the same file
+* tsc reads): quoted event names keep their spelling, heritage rides as an
+* intersection, and the set closes over `extends` parents, so `keyof`
+* sees inherited members. Passing a browser event name where
+* `keyof HTMLElementEventMap` (or a mapped type over it) is expected no
+* longer reports a type error, while unknown names still warn. tsc
+* counter-check needs the DOM library:
+* npx tsc --noEmit --allowJs --checkJs --strict --lib es2022,dom <file>
+* which stays green if and only if each `@ts-expect-error` below is
+* consumed and nothing else errors; `*-errors.json` pins the same
+* sequence for RTI. Member types stay shallow (one event map does not drag
+* in half the library), and names outside lib.dom.d.ts still warn.
+*/
+/** @typedef {keyof HTMLElementEventMap} ClickableEventName */
+/**
+* @template {(...args: any[]) => any} H
+* @param {{[K in keyof HTMLElementEventMap]?: H}} handlers
+*/
+export function onMany(handlers) {
+const rtiTemplates = {
+"H": {
+"type": "function",
+"parameters": [
+{
+"type": "array",
+"elementType": {
+"type": "parameter",
+"paramType": {
+"type": "array",
+"elementType": "any"
+},
+"name": "args"
+}
+}
+],
+"ret": "any"
+}
+};
+if (!inspectTypeWithTemplates(handlers, {
+"type": "mapping",
+"iterable": {
+"type": "keyof",
+"argument": "HTMLElementEventMap"
+},
+"element": "K",
+"result": "H",
+"question": "?",
+"optional": false
+}, 'onMany', 'handlers', rtiTemplates)) {
+youCanAddABreakpointHere();
+}
+return handlers;
+}
+registerClass(onMany, 'onMany');
+/**
+* @param {ClickableEventName} name
+*/
+export function onEvent(name) {
+if (!inspectType(name, "ClickableEventName", 'onEvent', 'name')) {
+youCanAddABreakpointHere();
+}
+return name;
+}
+registerClass(onEvent, 'onEvent');
+/**
+* @param {keyof Window} name
+*/
+export function onWindowProp(name) {
+if (!inspectType(name, {
+"type": "keyof",
+"argument": "Window",
+"optional": false
+}, 'onWindowProp', 'name')) {
+youCanAddABreakpointHere();
+}
+return name;
+}
+registerClass(onWindowProp, 'onWindowProp');
+onEvent('click');
+onMany({
+focus: () => {},
+keydown: () => {},
+pointerdown: () => {}
+});
+onWindowProp('document');
+// @ts-expect-error: notakey is no browser event name
+onEvent('notakey');
+console.log('ok');

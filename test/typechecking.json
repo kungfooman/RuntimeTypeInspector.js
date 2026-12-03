@@ -104,6 +104,10 @@
     "output": "./test/typechecking/depfree-gaps-output.mjs"
   },
   {
+    "input": "./test/typechecking/dom-eventmap-input.mjs",
+    "output": "./test/typechecking/dom-eventmap-output.mjs"
+  },
+  {
     "input": "./test/typechecking/empty-object-input.mjs",
     "output": "./test/typechecking/empty-object-output.mjs"
   },

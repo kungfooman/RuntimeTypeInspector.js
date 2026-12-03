@@ -2,6 +2,7 @@ import {parse               } from '@babel/parser';
 import {VISITOR_KEYS        } from '@babel/types';
 import {Stringifier         } from './Stringifier.js';
 import {heritageEntryToJSDoc} from './heritageEntryToJSDoc.js';
+import {memberKeyName       } from './memberKeyName.js';
 import {nodeIsFunctionLike  } from './nodeIsFunctionLike.js';
 /** @typedef {import('@babel/types').Node} Node */
 /**
@@ -175,7 +176,7 @@ function typeLiteralMembersToJSDoc(members) {
  * @returns {string} The `name: type` (or optional `name?: type`) string.
  */
 function propertySignatureToJSDoc(node) {
-  const key = tsTypeToJSDoc(node.key);
+  const key = memberKeyName(node.key, tsTypeToJSDoc);
   const optional = node.optional ? '?' : '';
   const type = node.typeAnnotation ? tsTypeToJSDoc(node.typeAnnotation.typeAnnotation) : 'any';
   return `${key}${optional}: ${type}`;
@@ -650,7 +651,7 @@ class ToJS extends Stringifier {
      */
     const describeMember = (member) => {
       if (member.type === 'TSPropertySignature') {
-        const propName = tsTypeToJSDoc(member.key);
+        const propName = memberKeyName(member.key, tsTypeToJSDoc);
         const {optional} = member;
         const annotation = member.typeAnnotation?.typeAnnotation;
         const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
@@ -660,7 +661,7 @@ class ToJS extends Stringifier {
         };
       }
       if (member.type === 'TSMethodSignature') {
-        const methodName = tsTypeToJSDoc(member.key);
+        const methodName = memberKeyName(member.key, tsTypeToJSDoc);
         const {optional} = member;
         const type = functionSignatureToJSDoc(member);
         return {

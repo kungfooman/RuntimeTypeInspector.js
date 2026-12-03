@@ -1,0 +1,41 @@
+/**
+ * `keyof` over a DOM library type resolves because the transpiler harvests
+ * the referenced interfaces out of TypeScript's lib.dom.d.ts (the same file
+ * tsc reads): quoted event names keep their spelling, heritage rides as an
+ * intersection, and the set closes over `extends` parents, so `keyof`
+ * sees inherited members. Passing a browser event name where
+ * `keyof HTMLElementEventMap` (or a mapped type over it) is expected no
+ * longer reports a type error, while unknown names still warn. tsc
+ * counter-check needs the DOM library:
+ * npx tsc --noEmit --allowJs --checkJs --strict --lib es2022,dom <file>
+ * which stays green if and only if each `@ts-expect-error` below is
+ * consumed and nothing else errors; `*-errors.json` pins the same
+ * sequence for RTI. Member types stay shallow (one event map does not drag
+ * in half the library), and names outside lib.dom.d.ts still warn.
+ */
+/** @typedef {keyof HTMLElementEventMap} ClickableEventName */
+/**
+ * @template {(...args: any[]) => any} H
+ * @param {{[K in keyof HTMLElementEventMap]?: H}} handlers
+ */
+export function onMany(handlers) {
+  return handlers;
+}
+/**
+ * @param {ClickableEventName} name
+ */
+export function onEvent(name) {
+  return name;
+}
+/**
+ * @param {keyof Window} name
+ */
+export function onWindowProp(name) {
+  return name;
+}
+onEvent('click');
+onMany({focus: () => {}, keydown: () => {}, pointerdown: () => {}});
+onWindowProp('document');
+// @ts-expect-error: notakey is no browser event name
+onEvent('notakey');
+console.log('ok');

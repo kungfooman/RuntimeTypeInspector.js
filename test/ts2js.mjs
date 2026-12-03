@@ -409,6 +409,20 @@ export interface Empty extends Base {}
  * @typedef {Base} Empty
  */`,
   },
+  {
+    input: `
+export interface QuotedKeys {
+  "click": Event;
+  normal: string;
+}
+`,
+    output: `
+/**
+ * @typedef {Object} QuotedKeys
+ * @property {Event} click
+ * @property {string} normal
+ */`,
+  },
 ];
 /**
  * @param {string} a - Left source code.
