@@ -7,6 +7,7 @@ export * from './materializeUtility.js';
 export * from './resolveObjectSide.js';
 export * from './createTypeFromKeyof.js';
 export * from './createTypeFromMapping.js';
+export * from './createMappingForValue.js';
 export * from './applyQuestionModifier.js';
 export * from './applyReadonlyModifier.js';
 export * from './crossContextPostMessage.js';

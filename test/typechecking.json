@@ -220,6 +220,10 @@
     "output": "./test/typechecking/map-keys-output.mjs"
   },
   {
+    "input": "./test/typechecking/mapped-inference-input.mjs",
+    "output": "./test/typechecking/mapped-inference-output.mjs"
+  },
+  {
     "input": "./test/typechecking/mapped-optional-input.mjs",
     "output": "./test/typechecking/mapped-optional-output.mjs"
   },

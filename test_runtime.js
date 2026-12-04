@@ -146,6 +146,7 @@ const tests = [
   ...(await import('./src-runtime/instantiateReference.spec.js'    )).tests,
   ...(await import('./src-runtime/checkConstraints.spec.js'         )).tests,
   ...(await import('./src-runtime/createTypeFromMapping.spec.js'   )).tests,
+  ...(await import('./src-runtime/createMappingForValue.spec.js'   )).tests,
   ...(await import('./src-runtime/materializeUtility.spec.js'        )).tests,
   ...(await import('./src-runtime/resolveObjectSide.spec.js'         )).tests,
   ...(await import('./src-runtime/createTypeFromIndexedAccess.spec.js')).tests,

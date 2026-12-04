@@ -1,4 +1,4 @@
-import {createTypeFromMapping} from "./createTypeFromMapping.js";
+import {createMappingForValue} from "./createMappingForValue.js";
 import {recurse              } from "./validators.js";
 /**
  * @typedef {object} Mapping
@@ -17,7 +17,7 @@ import {recurse              } from "./validators.js";
  * @returns {boolean} Boolean indicating if a type is correct.
  */
 function validateMapping(value, expect, loc, name, critical, warn, depth) {
-  const tempTypeObject = createTypeFromMapping(expect, warn);
+  const tempTypeObject = createMappingForValue(expect, value, warn);
   // console.log('typedefs', typedefs);
   // console.log('typeKeys', typeKeys);
   // console.log('tempTypeObject for ' + loc, tempTypeObject);

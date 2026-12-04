@@ -1,0 +1,11 @@
+{
+  "throws": [
+    {
+      "loc": "takeMap",
+      "name": "m",
+      "value": {
+        "layeradd": 42
+      }
+    }
+  ]
+}
