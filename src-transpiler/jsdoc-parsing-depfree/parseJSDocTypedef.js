@@ -1,5 +1,6 @@
 import {extractNameAndOptionality} from './extractNameAndOptionality.js';
 import {annotateOptional         } from '../annotateOptional.js';
+import {annotateReadonly         } from '../annotateReadonly.js';
 import {extractCurlyContent      } from '../extractCurlyContent.js';
 import {braceDepth               } from './braceDepth.js';
 /**
@@ -87,6 +88,30 @@ function parseJSDocTypedef(
     }
   }
   /**
+   * Splits a leading `readonly ` modifier off an `@property` name span:
+   * `readonly b` and `[readonly b]` lose the word, a lone `readonly`
+   * (a property actually named that) keeps it. The modifier reading wins
+   * on ambiguity, matching how tsc reads `{readonly b: number}`.
+   * @param {string} rest - The text after the type braces.
+   * @returns {{span: string, readonly: boolean}} The name span and the flag.
+   */
+  function splitReadonlyPrefix(rest) {
+    const trimmed = rest.trim();
+    const bracketed = trimmed.startsWith('[');
+    const inner = bracketed ? trimmed.slice(1, trimmed.lastIndexOf(']')) : trimmed;
+    if (/^readonly\s+[\w$"'`[]/u.test(inner.trim()) === false) {
+      return {
+        span: rest,
+        readonly: false,
+      };
+    }
+    const span = trimmed.replace(/^(\[\s*)?readonly\s+/u, '$1');
+    return {
+      span,
+      readonly: true,
+    };
+  }
+  /**
    * @param {string} line - The trimmed JSDoc line.
    * @returns {boolean} True when the line held a template tag.
    */
@@ -172,9 +197,11 @@ function parseJSDocTypedef(
       const {content, nextIndex} = extractCurlyContent(line);
       const rest = line.substring(nextIndex);
       const propType = expandType(content);
-      const [name, optional] = extractNameAndOptionality(rest);
+      const {span, readonly} = splitReadonlyPrefix(rest);
+      const [name, optional] = extractNameAndOptionality(span);
       // console.log({name, optional, propType});
-      const finalType = annotateOptional(propType, optional);
+      const optionalType = annotateOptional(propType, optional);
+      const finalType = annotateReadonly(optionalType, readonly);
       if (lastTypedef?.type === 'object') {
         lastTypedef.properties[name] = finalType;
       } else {

@@ -47,10 +47,21 @@ function tsTypeToJSDoc(node) {
       return node.types.map(tsTypeToJSDoc).join('&');
     case 'TSOptionalType':
       return tsTypeToJSDoc(node.typeAnnotation) + '?';
-    case 'TSRestType':
-      return '...' + tsTypeToJSDoc(node.typeAnnotation);
-    case 'TSNamedTupleMember':
-      return tsTypeToJSDoc(node.elementType);
+    case 'TSRestType': {
+      const inner = node.typeAnnotation;
+      if (inner?.type === 'TSNamedTupleMember') {
+        return `...${tupleLabelName(inner.label)}: ${tsTypeToJSDoc(inner.elementType)}`;
+      }
+      return '...' + tsTypeToJSDoc(inner);
+    }
+    case 'TSNamedTupleMember': {
+      const label = tupleLabelName(node.label);
+      const inner = tsTypeToJSDoc(node.elementType);
+      if (!label) {
+        return inner + (node.optional ? '?' : '');
+      }
+      return label + (node.optional ? '?' : '') + ': ' + inner;
+    }
     case 'TSTypeReference': {
       const name = simplifyReference(node.typeName);
       const params = node.typeParameters?.params;
@@ -79,8 +90,10 @@ function tsTypeToJSDoc(node) {
       return propertySignatureToJSDoc(node);
     case 'TSIndexSignature': {
       const {parameters, typeAnnotation} = node;
-      const pad = parameters.length ? `${tsTypeToJSDoc(parameters[0].typeAnnotation)}` : 'any';
-      return `[key: ${pad}]: ${tsTypeToJSDoc(typeAnnotation.typeAnnotation)}`;
+      const first = parameters[0];
+      const pname = first?.name ?? 'key';
+      const pad = parameters.length ? `${tsTypeToJSDoc(first.typeAnnotation)}` : 'any';
+      return `[${pname}: ${pad}]: ${tsTypeToJSDoc(typeAnnotation.typeAnnotation)}`;
     }
     case 'TSFunctionType':
       return functionSignatureToJSDoc(node);
@@ -106,13 +119,16 @@ function tsTypeToJSDoc(node) {
       return out;
     }
     case 'TSMappedType': {
-      const {typeParameter, typeAnnotation} = node;
-      const name = tsTypeToJSDoc(typeParameter?.name);
+      const {typeParameter, typeAnnotation, nameType} = node;
+      const rawName = typeParameter?.name;
+      const name = typeof rawName === 'string' ? rawName : tsTypeToJSDoc(rawName);
       const bound = typeParameter?.constraint ? tsTypeToJSDoc(typeParameter.constraint) : '';
       const constraint = bound ? ' in ' + bound : '';
-      const optional = node.optional ? '?' : '';
+      const remap = nameType ? ' as ' + tsTypeToJSDoc(nameType) : '';
+      const optional = node.optional === '-' ? '-' : node.optional === '+' ? '+' : node.optional ? '?' : '';
+      const readonly = node.readonly === '-' ? '-readonly ' : node.readonly === '+' ? '+readonly ' : node.readonly ? 'readonly ' : '';
       const value = typeAnnotation ? tsTypeToJSDoc(typeAnnotation) : 'any';
-      return `{ [${name}${constraint}]${optional}: ${value} }`;
+      return `{ ${readonly}[${name}${constraint}${remap}]${optional}: ${value} }`;
     }
     case 'TSConditionalType': {
       const check = tsTypeToJSDoc(node.checkType);
@@ -123,10 +139,27 @@ function tsTypeToJSDoc(node) {
     }
     case 'TSTemplateLiteralType':
       return templateLiteralToJSDoc(node);
+    case 'TemplateLiteral':
+      return templateLiteralToJSDoc({
+        quasis: node.quasis,
+        types: node.expressions,
+      });
     default:
       console.warn('ts2js> tsTypeToJSDoc unhandled type', node.type, node);
       return 'any';
   }
+}
+/**
+ * Reads a named-tuple label which Babel spells as an identifier node or a
+ * raw string, so `[first: string]` keeps its label through the conversion.
+ * @param {*} label - The label node.
+ * @returns {string} The label or an empty string.
+ */
+function tupleLabelName(label) {
+  if (typeof label === 'string') {
+    return label;
+  }
+  return label?.name ?? '';
 }
 /**
  * Reduces a possibly namespace-qualified type name to its local identifier,
@@ -178,8 +211,9 @@ function typeLiteralMembersToJSDoc(members) {
 function propertySignatureToJSDoc(node) {
   const key = memberKeyName(node.key, tsTypeToJSDoc);
   const optional = node.optional ? '?' : '';
+  const readonly = node.readonly ? 'readonly ' : '';
   const type = node.typeAnnotation ? tsTypeToJSDoc(node.typeAnnotation.typeAnnotation) : 'any';
-  return `${key}${optional}: ${type}`;
+  return `${readonly}${key}${optional}: ${type}`;
 }
 /**
  * @param {Node} node - A function-like type node (`TSFunctionType`, `TSCallSignatureDeclaration`, ...).
@@ -188,6 +222,13 @@ function propertySignatureToJSDoc(node) {
 function functionSignatureToJSDoc(node) {
   const params = node.parameters
     .map((param) => {
+      if (param.type === 'RestElement') {
+        const arg = param.argument;
+        const rname = arg?.type === 'Identifier' ? arg.name : '';
+        const rann = param.typeAnnotation?.typeAnnotation;
+        const rtype = rann ? tsTypeToJSDoc(rann) : 'any';
+        return rname && rname !== 'this' ? `...${rname}: ${rtype}` : `...${rtype}`;
+      }
       const name = param.type === 'Identifier' ? param.name : '';
       const annotation = param.typeAnnotation?.typeAnnotation;
       const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
@@ -671,11 +712,12 @@ class ToJS extends Stringifier {
       if (member.type === 'TSPropertySignature') {
         const propName = memberKeyName(member.key, tsTypeToJSDoc);
         const {optional} = member;
+        const readonly = member.readonly ? 'readonly ' : '';
         const annotation = member.typeAnnotation?.typeAnnotation;
         const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
         return {
-          line: `@property {${type}} ${optional ? '[' + propName + ']' : propName}`,
-          inline: `${propName}${optional ? '?' : ''}: ${type}`,
+          line: `@property {${type}} ${optional ? '[' + readonly + propName + ']' : readonly + propName}`,
+          inline: `${readonly}${propName}${optional ? '?' : ''}: ${type}`,
         };
       }
       if (member.type === 'TSMethodSignature') {

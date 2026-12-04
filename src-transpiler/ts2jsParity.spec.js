@@ -298,6 +298,116 @@ function testTs2jsConstrainedAliasParity() {
   }
   return true;
 }
+// Named members keep their labels and optionality, including named rest,
+// which the tuple reader keeps as a dotted member.
+function testTs2jsNamedTupleParity() {
+  const tuples = ['[a: string, b?: number]', '[first: string, ...rest: number[]]'];
+  for (const type of tuples) {
+    if (!assertTs2jsParity(type)) {
+      return false;
+    }
+  }
+  return true;
+}
+// Index signatures keep the declared parameter name on every leg.
+function testTs2jsIndexSignatureParity() {
+  const signatures = ['{[n: number]: string}', '{[k: string]: number}'];
+  for (const type of signatures) {
+    if (!assertTs2jsParity(type)) {
+      return false;
+    }
+  }
+  return true;
+}
+// Readonly on a property survives the alias wrap as a flag on the node.
+function testTs2jsObjectReadonlyParity() {
+  return assertTs2jsParity('{a?: string, readonly b: number}');
+}
+// Mapped modifiers and key remaps spell the same shape on every leg:
+// element name, -?/+?/?, -readonly/+readonly/readonly, and as-remaps.
+function testTs2jsMappedParity() {
+  const mappings = [
+    '{[K in TaskType]: 123}',
+    '{[K in "a"|"b"]: number}',
+    '{[K in TaskType]?: 123}',
+    '{[K in TaskType]+?: 123}',
+    '{[K in TaskType]-?: 123}',
+    '{readonly [K in TaskType]: 123}',
+    '{-readonly [K in TaskType]: 123}',
+    '{+readonly [K in TaskType]: 123}',
+    '{readonly [K in TaskType]+?: 123}',
+    '{-readonly [K in TaskType]-?: 123}',
+    '{[K in keyof T as K extends string ? K : never]: number}',
+    '{[K in keyof T as Uppercase<K & string>]: number}',
+    '{[K in keyof T]: number}',
+  ];
+  for (const type of mappings) {
+    if (!assertTs2jsParity(type)) {
+      return false;
+    }
+  }
+  return true;
+}
+// Rest parameters in function types keep their name and element type.
+function testTs2jsRestParamParity() {
+  const signatures = ['(a: number, ...rest: string[]) => void', 'new (...args: any[]) => any'];
+  for (const type of signatures) {
+    if (!assertTs2jsParity(type)) {
+      return false;
+    }
+  }
+  return true;
+}
+// Template literals spell the same quasis and holes on every leg.
+function testTs2jsTemplateLiteralParity() {
+  // eslint-disable-next-line no-template-curly-in-string
+  const templates = ['`${A}_id`', '`id`'];
+  for (const type of templates) {
+    if (!assertTs2jsParity(type)) {
+      return false;
+    }
+  }
+  return true;
+}
+// JSDoc-only spellings are not TypeScript: ts2js consumes TS source, so
+// the alias wrap rejects them at parse time instead of guessing.
+function testTs2jsRejectsNonTsInput() {
+  const inputs = ['number?', '?number', '*'];
+  for (const type of inputs) {
+    let threw = false;
+    try {
+      ts2js('type Tmp = ' + type + ';');
+    } catch {
+      threw = true;
+    }
+    if (threw === false) {
+      console.warn(`ts2js accepts non-TS input '${type}'`);
+      return false;
+    }
+  }
+  return true;
+}
+// Readonly members survive on interfaces too, flat and through heritage,
+// including combined with optionality.
+function testTs2jsReadonlyInterfaceParity() {
+  const cases = [
+    ['interface Box { readonly b: number; }', 'Box', expandType('{readonly b: number}')],
+    ['interface Box { readonly b?: string; }', 'Box', expandType('{readonly b?: string}')],
+    ['interface Child extends Base { readonly own: number }', 'Child', expandType('Base & {readonly own: number}')],
+  ];
+  for (const [src, name, want] of cases) {
+    const {all} = harvestOne(src);
+    if (!deepEqualType(all[name], want)) {
+      console.warn('readonly interface mismatch', {
+        src,
+        actual: all[name],
+        want,
+      });
+      return false;
+    }
+  }
+  return true;
+}
 export const tests = [
   testTs2jsPrimitiveParity,
   testTs2jsUnionIntersectionParity,
@@ -310,10 +420,18 @@ export const tests = [
   testTs2jsBuiltinsParity,
   testTs2jsReadonlyUniqueParity,
   testTs2jsTypeofParity,
+  testTs2jsNamedTupleParity,
+  testTs2jsIndexSignatureParity,
+  testTs2jsObjectReadonlyParity,
+  testTs2jsMappedParity,
+  testTs2jsRestParamParity,
+  testTs2jsTemplateLiteralParity,
+  testTs2jsRejectsNonTsInput,
   testTs2jsAliasDeclarationParity,
   testTs2jsConstrainedTemplateParity,
   testTs2jsHeritageSingleParity,
   testTs2jsHeritageMultiParity,
+  testTs2jsReadonlyInterfaceParity,
   testTs2jsGenericAliasParity,
   testTs2jsConstrainedAliasParity,
 ];

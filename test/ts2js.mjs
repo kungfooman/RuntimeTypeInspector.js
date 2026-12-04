@@ -275,7 +275,7 @@ var Validation;
 })(Validation || (Validation = {}));
 let strings = ["Hello", "98052", "101"];
 /**
- * @type {{[key: string]: StringValidator}}
+ * @type {{[s: string]: StringValidator}}
  */
 let validators = {};
 validators["ZIP code"] = new Validation.ZipCodeValidator();
@@ -485,6 +485,41 @@ export type Dict<T extends Element> = Record<string, T>;
 /**
  * @template {Element} T
  * @typedef {Record<string, T>} Dict
+  */`,
+  },
+  {
+    input: `
+export type Point = [x: number, y?: number];
+export type Row = [first: string, ...rest: number[]];
+export type Lookup = {[n: number]: string};
+export type Fn = (a: number, ...rest: string[]) => void;
+export type Flags<T> = {readonly [K in keyof T]-?: number};
+export interface Locked {
+  readonly id: number;
+  readonly label?: string;
+}
+`,
+    output: `
+/**
+ * @typedef {[x: number, y?: number]} Point
+  */
+/**
+ * @typedef {[first: string, ...rest: number[]]} Row
+  */
+/**
+ * @typedef {{[n: number]: string}} Lookup
+  */
+/**
+ * @typedef {(a: number, ...rest: string[]) => void} Fn
+  */
+/**
+ * @template T
+ * @typedef {{ readonly [K in keyof T]-: number }} Flags
+  */
+/**
+ * @typedef {Object} Locked
+ * @property {number} readonly id
+ * @property {string} [readonly label]
   */`,
   },
 ];

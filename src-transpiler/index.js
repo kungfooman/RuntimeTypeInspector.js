@@ -47,6 +47,7 @@ export * from './nodeIsFunctionLike.js';
 export * from './escapeName.js';
 export * from './parserOptions.js';
 export * from './annotateOptional.js';
+export * from './annotateReadonly.js';
 export * from './isExpandedObject.js';
 export * from './isIndexSignatureNode.js';
 export * from './isUnionNode.js';

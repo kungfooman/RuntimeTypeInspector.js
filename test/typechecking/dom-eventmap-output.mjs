@@ -9,38 +9,58 @@ registerTypedef('Node', {
 {
 "type": "object",
 "properties": {
-"baseURI": "string",
+"baseURI": {
+"type": "atom",
+"atomType": "string",
+"readonly": true
+},
 "childNodes": {
 "type": "reference",
 "name": "NodeListOf",
 "args": [
 "ChildNode"
-]
+],
+"readonly": true
 },
 "firstChild": {
 "type": "union",
 "members": [
 "ChildNode",
 "null"
-]
+],
+"readonly": true
 },
-"isConnected": "boolean",
+"isConnected": {
+"type": "atom",
+"atomType": "boolean",
+"readonly": true
+},
 "lastChild": {
 "type": "union",
 "members": [
 "ChildNode",
 "null"
-]
+],
+"readonly": true
 },
 "nextSibling": {
 "type": "union",
 "members": [
 "ChildNode",
 "null"
-]
+],
+"readonly": true
 },
-"nodeName": "string",
-"nodeType": "number",
+"nodeName": {
+"type": "atom",
+"atomType": "string",
+"readonly": true
+},
+"nodeType": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
 "nodeValue": {
 "type": "union",
 "members": [
@@ -53,28 +73,32 @@ registerTypedef('Node', {
 "members": [
 "Document",
 "null"
-]
+],
+"readonly": true
 },
 "parentElement": {
 "type": "union",
 "members": [
 "HTMLElement",
 "null"
-]
+],
+"readonly": true
 },
 "parentNode": {
 "type": "union",
 "members": [
 "ParentNode",
 "null"
-]
+],
+"readonly": true
 },
 "previousSibling": {
 "type": "union",
 "members": [
 "ChildNode",
 "null"
-]
+],
+"readonly": true
 },
 "textContent": {
 "type": "union",
@@ -300,24 +324,96 @@ registerTypedef('Node', {
 ],
 "ret": "T"
 },
-"ELEMENT_NODE": 1,
-"ATTRIBUTE_NODE": 2,
-"TEXT_NODE": 3,
-"CDATA_SECTION_NODE": 4,
-"ENTITY_REFERENCE_NODE": 5,
-"ENTITY_NODE": 6,
-"PROCESSING_INSTRUCTION_NODE": 7,
-"COMMENT_NODE": 8,
-"DOCUMENT_NODE": 9,
-"DOCUMENT_TYPE_NODE": 10,
-"DOCUMENT_FRAGMENT_NODE": 11,
-"NOTATION_NODE": 12,
-"DOCUMENT_POSITION_DISCONNECTED": 1,
-"DOCUMENT_POSITION_PRECEDING": 2,
-"DOCUMENT_POSITION_FOLLOWING": 4,
-"DOCUMENT_POSITION_CONTAINS": 8,
-"DOCUMENT_POSITION_CONTAINED_BY": 16,
-"DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC": 32
+"ELEMENT_NODE": {
+"type": "atom",
+"atomType": 1,
+"readonly": true
+},
+"ATTRIBUTE_NODE": {
+"type": "atom",
+"atomType": 2,
+"readonly": true
+},
+"TEXT_NODE": {
+"type": "atom",
+"atomType": 3,
+"readonly": true
+},
+"CDATA_SECTION_NODE": {
+"type": "atom",
+"atomType": 4,
+"readonly": true
+},
+"ENTITY_REFERENCE_NODE": {
+"type": "atom",
+"atomType": 5,
+"readonly": true
+},
+"ENTITY_NODE": {
+"type": "atom",
+"atomType": 6,
+"readonly": true
+},
+"PROCESSING_INSTRUCTION_NODE": {
+"type": "atom",
+"atomType": 7,
+"readonly": true
+},
+"COMMENT_NODE": {
+"type": "atom",
+"atomType": 8,
+"readonly": true
+},
+"DOCUMENT_NODE": {
+"type": "atom",
+"atomType": 9,
+"readonly": true
+},
+"DOCUMENT_TYPE_NODE": {
+"type": "atom",
+"atomType": 10,
+"readonly": true
+},
+"DOCUMENT_FRAGMENT_NODE": {
+"type": "atom",
+"atomType": 11,
+"readonly": true
+},
+"NOTATION_NODE": {
+"type": "atom",
+"atomType": 12,
+"readonly": true
+},
+"DOCUMENT_POSITION_DISCONNECTED": {
+"type": "atom",
+"atomType": 1,
+"readonly": true
+},
+"DOCUMENT_POSITION_PRECEDING": {
+"type": "atom",
+"atomType": 2,
+"readonly": true
+},
+"DOCUMENT_POSITION_FOLLOWING": {
+"type": "atom",
+"atomType": 4,
+"readonly": true
+},
+"DOCUMENT_POSITION_CONTAINS": {
+"type": "atom",
+"atomType": 8,
+"readonly": true
+},
+"DOCUMENT_POSITION_CONTAINED_BY": {
+"type": "atom",
+"atomType": 16,
+"readonly": true
+},
+"DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC": {
+"type": "atom",
+"atomType": 32,
+"readonly": true
+}
 }
 }
 ]
@@ -474,7 +570,11 @@ registerTypedef('NodeListOf', {
 registerTypedef('NodeList', {
 "type": "object",
 "properties": {
-"length": "number",
+"length": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
 "item": {
 "type": "function",
 "parameters": [
@@ -713,32 +813,82 @@ registerTypedef('Window', {
 {
 "type": "object",
 "properties": {
-"clientInformation": "Navigator",
-"closed": "boolean",
-"cookieStore": "CookieStore",
-"customElements": "CustomElementRegistry",
-"devicePixelRatio": "number",
-"document": "Document",
+"clientInformation": {
+"type": "atom",
+"atomType": "Navigator",
+"readonly": true
+},
+"closed": {
+"type": "atom",
+"atomType": "boolean",
+"readonly": true
+},
+"cookieStore": {
+"type": "atom",
+"atomType": "CookieStore",
+"readonly": true
+},
+"customElements": {
+"type": "atom",
+"atomType": "CustomElementRegistry",
+"readonly": true
+},
+"devicePixelRatio": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"document": {
+"type": "atom",
+"atomType": "Document",
+"readonly": true
+},
 "event": {
 "type": "union",
 "members": [
 "Event",
 "undefined"
-]
+],
+"readonly": true
 },
-"external": "External",
+"external": {
+"type": "atom",
+"atomType": "External",
+"readonly": true
+},
 "frameElement": {
 "type": "union",
 "members": [
 "Element",
 "null"
-]
+],
+"readonly": true
 },
-"frames": "WindowProxy",
-"history": "History",
-"innerHeight": "number",
-"innerWidth": "number",
-"length": "number",
+"frames": {
+"type": "atom",
+"atomType": "WindowProxy",
+"readonly": true
+},
+"history": {
+"type": "atom",
+"atomType": "History",
+"readonly": true
+},
+"innerHeight": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"innerWidth": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"length": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
 "location": {
 "type": "function",
 "parameters": [
@@ -750,10 +900,22 @@ registerTypedef('Window', {
 ],
 "ret": "void"
 },
-"locationbar": "BarProp",
-"menubar": "BarProp",
+"locationbar": {
+"type": "atom",
+"atomType": "BarProp",
+"readonly": true
+},
+"menubar": {
+"type": "atom",
+"atomType": "BarProp",
+"readonly": true
+},
 "name": "string",
-"navigator": "Navigator",
+"navigator": {
+"type": "atom",
+"atomType": "Navigator",
+"readonly": true
+},
 "ondevicemotion": {
 "type": "union",
 "members": [
@@ -843,22 +1005,86 @@ registerTypedef('Window', {
 ]
 },
 "opener": "any",
-"orientation": "number",
-"originAgentCluster": "boolean",
-"outerHeight": "number",
-"outerWidth": "number",
-"pageXOffset": "number",
-"pageYOffset": "number",
-"parent": "WindowProxy",
-"personalbar": "BarProp",
-"screen": "Screen",
-"screenLeft": "number",
-"screenTop": "number",
-"screenX": "number",
-"screenY": "number",
-"scrollX": "number",
-"scrollY": "number",
-"scrollbars": "BarProp",
+"orientation": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"originAgentCluster": {
+"type": "atom",
+"atomType": "boolean",
+"readonly": true
+},
+"outerHeight": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"outerWidth": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"pageXOffset": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"pageYOffset": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"parent": {
+"type": "atom",
+"atomType": "WindowProxy",
+"readonly": true
+},
+"personalbar": {
+"type": "atom",
+"atomType": "BarProp",
+"readonly": true
+},
+"screen": {
+"type": "atom",
+"atomType": "Screen",
+"readonly": true
+},
+"screenLeft": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"screenTop": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"screenX": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"screenY": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"scrollX": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"scrollY": {
+"type": "atom",
+"atomType": "number",
+"readonly": true
+},
+"scrollbars": {
+"type": "atom",
+"atomType": "BarProp",
+"readonly": true
+},
 "self": {
 "type": "intersection",
 "members": [
@@ -867,25 +1093,40 @@ registerTypedef('Window', {
 "type": "typeof",
 "argument": "globalThis"
 }
-]
+],
+"readonly": true
 },
-"speechSynthesis": "SpeechSynthesis",
+"speechSynthesis": {
+"type": "atom",
+"atomType": "SpeechSynthesis",
+"readonly": true
+},
 "status": "string",
-"statusbar": "BarProp",
-"toolbar": "BarProp",
+"statusbar": {
+"type": "atom",
+"atomType": "BarProp",
+"readonly": true
+},
+"toolbar": {
+"type": "atom",
+"atomType": "BarProp",
+"readonly": true
+},
 "top": {
 "type": "union",
 "members": [
 "WindowProxy",
 "null"
-]
+],
+"readonly": true
 },
 "visualViewport": {
 "type": "union",
 "members": [
 "VisualViewport",
 "null"
-]
+],
+"readonly": true
 },
 "window": {
 "type": "intersection",
@@ -895,7 +1136,8 @@ registerTypedef('Window', {
 "type": "typeof",
 "argument": "globalThis"
 }
-]
+],
+"readonly": true
 },
 "alert": {
 "type": "function",
@@ -1269,19 +1511,51 @@ registerTypedef('Window', {
 registerTypedef('WindowSessionStorage', {
 "type": "object",
 "properties": {
-"sessionStorage": "Storage"
+"sessionStorage": {
+"type": "atom",
+"atomType": "Storage",
+"readonly": true
+}
 }
 });
 registerTypedef('WindowOrWorkerGlobalScope', {
 "type": "object",
 "properties": {
-"caches": "CacheStorage",
-"crossOriginIsolated": "boolean",
-"crypto": "Crypto",
-"indexedDB": "IDBFactory",
-"isSecureContext": "boolean",
-"origin": "string",
-"performance": "Performance",
+"caches": {
+"type": "atom",
+"atomType": "CacheStorage",
+"readonly": true
+},
+"crossOriginIsolated": {
+"type": "atom",
+"atomType": "boolean",
+"readonly": true
+},
+"crypto": {
+"type": "atom",
+"atomType": "Crypto",
+"readonly": true
+},
+"indexedDB": {
+"type": "atom",
+"atomType": "IDBFactory",
+"readonly": true
+},
+"isSecureContext": {
+"type": "atom",
+"atomType": "boolean",
+"readonly": true
+},
+"origin": {
+"type": "atom",
+"atomType": "string",
+"readonly": true
+},
+"performance": {
+"type": "atom",
+"atomType": "Performance",
+"readonly": true
+},
 "atob": {
 "type": "function",
 "parameters": [
@@ -1446,14 +1720,15 @@ registerTypedef('WindowOrWorkerGlobalScope', {
 "name": "timeout"
 },
 {
+"type": "array",
+"elementType": {
 "type": "parameter",
-"paramType": "any",
-"name": "any"
+"paramType": {
+"type": "array",
+"elementType": "any"
 },
-{
-"type": "parameter",
-"paramType": "any",
-"name": "arg"
+"name": "arguments"
+}
 }
 ],
 "ret": "number",
@@ -1473,14 +1748,15 @@ registerTypedef('WindowOrWorkerGlobalScope', {
 "name": "timeout"
 },
 {
+"type": "array",
+"elementType": {
 "type": "parameter",
-"paramType": "any",
-"name": "any"
+"paramType": {
+"type": "array",
+"elementType": "any"
 },
-{
-"type": "parameter",
-"paramType": "any",
-"name": "arg"
+"name": "arguments"
+}
 }
 ],
 "ret": "number",
@@ -1508,7 +1784,11 @@ registerTypedef('WindowOrWorkerGlobalScope', {
 registerTypedef('WindowLocalStorage', {
 "type": "object",
 "properties": {
-"localStorage": "Storage"
+"localStorage": {
+"type": "atom",
+"atomType": "Storage",
+"readonly": true
+}
 }
 });
 registerTypedef('WindowEventHandlers', {
