@@ -2,6 +2,13 @@
 
 ## Commits
 
+Never work on main: every fix, feature, or experiment starts on its own
+branch (`fix-<issue>-<slug>`, following the existing branch names), created
+and checked out before the first change. Main stays exactly at the remote;
+it moves only to fast-forward a reviewed merge. If local-only commits already
+sit on main, relocate them first: point a new branch at the tip, reset main
+to the remote, and check the branch back out. Never push main ahead just to
+park work.
 Never commit, amend, push, or open pull requests unless the user explicitly
 asks for it ("commit", "push", "open a PR", and the like). Do the work,
 leave it staged or unstaged in the working tree, and report what changed.
