@@ -1,0 +1,32 @@
+{
+  "throws": [
+    {
+      "loc": "onEvent",
+      "name": "name",
+      "value": "notakey"
+    },
+    {
+      "loc": "onEitherMap",
+      "name": "name",
+      "value": "afterprint"
+    },
+    {
+      "loc": "onEitherMap",
+      "name": "name",
+      "value": "notakey"
+    },
+    {
+      "loc": "takeDone",
+      "name": "result",
+      "value": {
+        "done": true,
+        "value": 1
+      }
+    },
+    {
+      "loc": "onNodeListKey",
+      "name": "name",
+      "value": "notakey"
+    }
+  ]
+}

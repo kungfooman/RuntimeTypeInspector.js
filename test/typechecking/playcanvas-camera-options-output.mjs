@@ -247,7 +247,7 @@ registerTypedef('ComponentOptionsOverridesOf', {
   "falseType": {
     "type": "object"
   }
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 registerTypedef('MergedComponentOptions', {
   "type": "intersection",
   "members": [
@@ -286,7 +286,7 @@ registerTypedef('MergedComponentOptions', {
       ]
     }
   ]
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 registerTypedef('ComponentOptions', {
   "type": "mapping",
   "iterable": {
@@ -311,7 +311,7 @@ registerTypedef('ComponentOptions', {
       ]
     }
   }
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 
 /**
  * Faithful engine replay: `ComponentOptions` tower over the real `Entity`

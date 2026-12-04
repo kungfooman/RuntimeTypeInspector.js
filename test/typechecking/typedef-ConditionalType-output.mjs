@@ -28,5 +28,5 @@ registerTypedef('NestArray', {
       }
     ]
   }
-}, ["T","Depth","Acc"]);
+}, ["T","Depth","Acc"], [null,"number",null]);
 

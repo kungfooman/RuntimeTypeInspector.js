@@ -1,8 +1,9 @@
 import {substituteType} from "./substituteType.js";
 import {typedefs, typedefTemplates, typedefVersion} from "./registerTypedef.js";
-import {classVersion} from "./registerClass.js";
-import {deepFreeze  } from "./deepFreeze.js";
-import {canonicalKey} from "./canonicalKey.js";
+import {classVersion    } from "./registerClass.js";
+import {deepFreeze      } from "./deepFreeze.js";
+import {canonicalKey    } from "./canonicalKey.js";
+import {checkConstraints} from "./checkConstraints.js";
 // Instantiated generic typedefs by name plus canonical arguments: e.g.
 // `ComponentOptions<"element">` depends only on its argument, not on the
 // checked value, so 260 `addComponent('element', …)` calls share one
@@ -38,6 +39,13 @@ function instantiateReference(type, warn) {
     // them here would newly observe shared state without buying the
     // multi-caller protection that freezing instantiations provides.
     return typedefs[name];
+  }
+  // Constraints run before the cache lookup: the verdict depends only on
+  // the reference, so every call enforces it, not just cache misses.
+  // A provable violation yields nothing (callers fail closed); an
+  // undecidable bound lets the instantiation through.
+  if (!checkConstraints(name, params, args, warn)) {
+    return undefined;
   }
   let key;
   const argsKey = canonicalKey(args);

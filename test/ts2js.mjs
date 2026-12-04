@@ -160,8 +160,8 @@ export function mapValues<K, V>(map: Map<K, V>): V[] {
 }`,
     output: `
 /**
- * @template {K} K
- * @template {V} V
+ * @template K
+ * @template V
  * @param {Map<K, V>} map
  * @returns {V[]}
  */
@@ -275,7 +275,7 @@ var Validation;
 })(Validation || (Validation = {}));
 let strings = ["Hello", "98052", "101"];
 /**
- * @type {{[key: string]: StringValidator}}
+ * @type {{[s: string]: StringValidator}}
  */
 let validators = {};
 validators["ZIP code"] = new Validation.ZipCodeValidator();
@@ -408,6 +408,119 @@ export interface Empty extends Base {}
 /**
  * @typedef {Base} Empty
  */`,
+  },
+  {
+    input: `
+export interface QuotedKeys {
+  "click": Event;
+  normal: string;
+}
+`,
+    output: `
+/**
+ * @typedef {Object} QuotedKeys
+ * @property {Event} click
+ * @property {string} normal
+  */`,
+  },
+  {
+    input: `
+export interface Box<T> {
+  value: T;
+  label: string;
+}
+export interface Pair<K, V> extends Box<V> {
+  key: K;
+}
+`,
+    output: `
+/**
+ * @template T
+ * @typedef {Object} Box
+ * @property {T} value
+ * @property {string} label
+  */
+/**
+ * @template K
+ * @template V
+ * @typedef {Box<V> & {key: K}} Pair
+  */`,
+  },
+  {
+    input: `
+export interface Box<T extends string> {
+  value: T;
+  label: string;
+}
+export function first<T extends string>(x: T): T {
+  return x;
+}
+`,
+    output: `
+/**
+ * @template {string} T
+ * @typedef {Object} Box
+ * @property {T} value
+ * @property {string} label
+  */
+/**
+ * @template {string} T
+ * @param {T} x
+ * @returns {T}
+  */
+export function first(x) {
+  return x;
+}`,
+  },
+  {
+    input: `
+export type Box<T> = T[];
+export type Dict<T extends Element> = Record<string, T>;
+`,
+    output: `
+/**
+ * @template T
+ * @typedef {T[]} Box
+  */
+/**
+ * @template {Element} T
+ * @typedef {Record<string, T>} Dict
+  */`,
+  },
+  {
+    input: `
+export type Point = [x: number, y?: number];
+export type Row = [first: string, ...rest: number[]];
+export type Lookup = {[n: number]: string};
+export type Fn = (a: number, ...rest: string[]) => void;
+export type Flags<T> = {readonly [K in keyof T]-?: number};
+export interface Locked {
+  readonly id: number;
+  readonly label?: string;
+}
+`,
+    output: `
+/**
+ * @typedef {[x: number, y?: number]} Point
+  */
+/**
+ * @typedef {[first: string, ...rest: number[]]} Row
+  */
+/**
+ * @typedef {{[n: number]: string}} Lookup
+  */
+/**
+ * @typedef {(a: number, ...rest: string[]) => void} Fn
+  */
+/**
+ * @template T
+ * @typedef {{ readonly [K in keyof T]-: number }} Flags
+  */
+/**
+ * @typedef {Object} Locked
+ * @property {number} readonly id
+ * @property {string} [readonly label]
+  */`,
   },
 ];
 /**

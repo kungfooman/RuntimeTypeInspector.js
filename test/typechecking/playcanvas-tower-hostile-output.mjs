@@ -278,7 +278,7 @@ registerTypedef('ComponentOptionsOverridesOf', {
   "falseType": {
     "type": "object"
   }
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 registerTypedef('MergedComponentOptions', {
   "type": "intersection",
   "members": [
@@ -317,7 +317,7 @@ registerTypedef('MergedComponentOptions', {
       ]
     }
   ]
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 registerTypedef('ComponentOptions', {
   "type": "mapping",
   "iterable": {
@@ -342,7 +342,7 @@ registerTypedef('ComponentOptions', {
       ]
     }
   }
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 
 /**
  * Hostile component tower: every component family plus the exotic values

@@ -28,6 +28,7 @@ export * from './copyText.js';
 export * from './logFilename.js';
 export * from './globalMessageHost.js';
 export * from './instantiateReference.js';
+export * from './checkConstraints.js';
 export * from './canonicalKey.js';
 export * from './canonicalize.js';
 export * from './chainMatchesName.js';

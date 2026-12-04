@@ -14,6 +14,8 @@ import {requiredTypeofs       } from './expandType.js';
 import {expandTypeDepFree     } from './expandTypeDepFree.js';
 import {harvestClassShape     } from './harvestClassShape.js';
 import {harvestTsTypedefs     } from './harvestTsTypedefs.js';
+import {harvestLibTypedefs    } from './harvestLibTypedefs.js';
+import {collectTypeNames      } from './collectTypeNames.js';
 import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
 import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
@@ -1793,6 +1795,8 @@ class Asserter extends Stringifier {
   typedefs = {};
   /** @type {Record<string, string[]>} */
   typedefTemplates = {};
+  /** @type {Record<string, unknown[]>} */
+  typedefConstraints = {};
   /**
    * @override
    * @param {import("@babel/types").File} node - The Babel AST node.
@@ -1804,7 +1808,14 @@ class Asserter extends Stringifier {
     if (comments) {
       for (const comment of comments) {
         const warn = this.warn.bind(this);
-        parseJSDocTypedef(this.typedefs, this.typedefTemplates, warn, comment, this.expandType);
+        parseJSDocTypedef(
+          this.typedefs,
+          this.typedefTemplates,
+          warn,
+          comment,
+          this.expandType,
+          this.typedefConstraints,
+        );
         markTypeofRequirements(comment.value ?? '');
       }
       // Type-only imports resolve through their home file: a `.ts` target
@@ -1816,7 +1827,7 @@ class Asserter extends Stringifier {
       if (typeof this.filename === 'string' && this.filename.includes('/')) {
         for (const comment of comments) {
           for (const entry of parseJsdocImports(comment.value ?? '')) {
-            const {typedefs, typedefTemplates} = harvestTsTypedefs({
+            const {typedefs, typedefTemplates, typedefConstraints} = harvestTsTypedefs({
               fromFile: this.filename,
               source: entry.source,
               names: entry.names,
@@ -1827,6 +1838,9 @@ class Asserter extends Stringifier {
                 if (typedefTemplates[name]) {
                   this.typedefTemplates[name] = typedefTemplates[name];
                 }
+                if (typedefConstraints[name]) {
+                  this.typedefConstraints[name] = typedefConstraints[name];
+                }
               }
             }
           }
@@ -1834,6 +1848,54 @@ class Asserter extends Stringifier {
       }
     }
     //console.log("this.typedefs", this.typedefs);
+    // Inline annotations flow through the same expander as typedefs, so a
+    // collecting wrapper around it sees every referenced type in one pass:
+    // `@param {keyof HTMLElementEventMap}` contributes its names exactly
+    // like a `@typedef` would. Restored right after, so only this file's
+    // own emission is observed.
+    const collected = [];
+    const innerExpand = this.expandType;
+    this.expandType = (text) => {
+      const expanded = innerExpand(text);
+      collected.push(expanded);
+      return expanded;
+    };
+    let code;
+    try {
+      code = this.toSource(program) + '\n';
+    } finally {
+      this.expandType = innerExpand;
+    }
+    // Names the file references but never declares come from TypeScript's
+    // DOM library when it knows them (`Event`, `keyof Window`, ...): the
+    // same lib.dom.d.ts tsc reads, heritage-closed, own-file-wins. Files
+    // without DOM references skip the library read entirely.
+    const wanted = new Set();
+    for (const struct of [...Object.values(this.typedefs), ...collected]) {
+      for (const name of collectTypeNames(struct)) {
+        if (!this.typedefs[name]) {
+          wanted.add(name);
+        }
+      }
+    }
+    if (wanted.size) {
+      const {
+        typedefs,
+        typedefTemplates,
+        typedefConstraints,
+      } = harvestLibTypedefs([...wanted], innerExpand);
+      for (const name of Object.keys(typedefs)) {
+        if (!this.typedefs[name]) {
+          this.typedefs[name] = typedefs[name];
+          if (typedefTemplates[name]) {
+            this.typedefTemplates[name] = typedefTemplates[name];
+          }
+          if (typedefConstraints[name]) {
+            this.typedefConstraints[name] = typedefConstraints[name];
+          }
+        }
+      }
+    }
     let out = '';
     for (const name in this.typedefs) {
       const typedef = this.typedefs[name];
@@ -1842,10 +1904,13 @@ class Asserter extends Stringifier {
       let call = `registerTypedef('${name}', ${json});`;
       if (this.typedefTemplates[name]?.length) {
         call = `registerTypedef('${name}', ${json}, ${dumped});`;
+        if (this.typedefConstraints[name]?.length) {
+          const dumpedConstraints = JSON.stringify(this.typedefConstraints[name]);
+          call = `registerTypedef('${name}', ${json}, ${dumped}, ${dumpedConstraints});`;
+        }
       }
       out += `${call}\n`;
     }
-    const code = this.toSource(program) + '\n';
     out += code;
     return out;
   }

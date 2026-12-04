@@ -2,6 +2,7 @@ import {parse               } from '@babel/parser';
 import {VISITOR_KEYS        } from '@babel/types';
 import {Stringifier         } from './Stringifier.js';
 import {heritageEntryToJSDoc} from './heritageEntryToJSDoc.js';
+import {memberKeyName       } from './memberKeyName.js';
 import {nodeIsFunctionLike  } from './nodeIsFunctionLike.js';
 /** @typedef {import('@babel/types').Node} Node */
 /**
@@ -46,10 +47,21 @@ function tsTypeToJSDoc(node) {
       return node.types.map(tsTypeToJSDoc).join('&');
     case 'TSOptionalType':
       return tsTypeToJSDoc(node.typeAnnotation) + '?';
-    case 'TSRestType':
-      return '...' + tsTypeToJSDoc(node.typeAnnotation);
-    case 'TSNamedTupleMember':
-      return tsTypeToJSDoc(node.elementType);
+    case 'TSRestType': {
+      const inner = node.typeAnnotation;
+      if (inner?.type === 'TSNamedTupleMember') {
+        return `...${tupleLabelName(inner.label)}: ${tsTypeToJSDoc(inner.elementType)}`;
+      }
+      return '...' + tsTypeToJSDoc(inner);
+    }
+    case 'TSNamedTupleMember': {
+      const label = tupleLabelName(node.label);
+      const inner = tsTypeToJSDoc(node.elementType);
+      if (!label) {
+        return inner + (node.optional ? '?' : '');
+      }
+      return label + (node.optional ? '?' : '') + ': ' + inner;
+    }
     case 'TSTypeReference': {
       const name = simplifyReference(node.typeName);
       const params = node.typeParameters?.params;
@@ -78,8 +90,10 @@ function tsTypeToJSDoc(node) {
       return propertySignatureToJSDoc(node);
     case 'TSIndexSignature': {
       const {parameters, typeAnnotation} = node;
-      const pad = parameters.length ? `${tsTypeToJSDoc(parameters[0].typeAnnotation)}` : 'any';
-      return `[key: ${pad}]: ${tsTypeToJSDoc(typeAnnotation.typeAnnotation)}`;
+      const first = parameters[0];
+      const pname = first?.name ?? 'key';
+      const pad = parameters.length ? `${tsTypeToJSDoc(first.typeAnnotation)}` : 'any';
+      return `[${pname}: ${pad}]: ${tsTypeToJSDoc(typeAnnotation.typeAnnotation)}`;
     }
     case 'TSFunctionType':
       return functionSignatureToJSDoc(node);
@@ -105,13 +119,16 @@ function tsTypeToJSDoc(node) {
       return out;
     }
     case 'TSMappedType': {
-      const {typeParameter, typeAnnotation} = node;
-      const name = tsTypeToJSDoc(typeParameter?.name);
+      const {typeParameter, typeAnnotation, nameType} = node;
+      const rawName = typeParameter?.name;
+      const name = typeof rawName === 'string' ? rawName : tsTypeToJSDoc(rawName);
       const bound = typeParameter?.constraint ? tsTypeToJSDoc(typeParameter.constraint) : '';
       const constraint = bound ? ' in ' + bound : '';
-      const optional = node.optional ? '?' : '';
+      const remap = nameType ? ' as ' + tsTypeToJSDoc(nameType) : '';
+      const optional = node.optional === '-' ? '-' : node.optional === '+' ? '+' : node.optional ? '?' : '';
+      const readonly = node.readonly === '-' ? '-readonly ' : node.readonly === '+' ? '+readonly ' : node.readonly ? 'readonly ' : '';
       const value = typeAnnotation ? tsTypeToJSDoc(typeAnnotation) : 'any';
-      return `{ [${name}${constraint}]${optional}: ${value} }`;
+      return `{ ${readonly}[${name}${constraint}${remap}]${optional}: ${value} }`;
     }
     case 'TSConditionalType': {
       const check = tsTypeToJSDoc(node.checkType);
@@ -122,10 +139,27 @@ function tsTypeToJSDoc(node) {
     }
     case 'TSTemplateLiteralType':
       return templateLiteralToJSDoc(node);
+    case 'TemplateLiteral':
+      return templateLiteralToJSDoc({
+        quasis: node.quasis,
+        types: node.expressions,
+      });
     default:
       console.warn('ts2js> tsTypeToJSDoc unhandled type', node.type, node);
       return 'any';
   }
+}
+/**
+ * Reads a named-tuple label which Babel spells as an identifier node or a
+ * raw string, so `[first: string]` keeps its label through the conversion.
+ * @param {*} label - The label node.
+ * @returns {string} The label or an empty string.
+ */
+function tupleLabelName(label) {
+  if (typeof label === 'string') {
+    return label;
+  }
+  return label?.name ?? '';
 }
 /**
  * Reduces a possibly namespace-qualified type name to its local identifier,
@@ -175,10 +209,11 @@ function typeLiteralMembersToJSDoc(members) {
  * @returns {string} The `name: type` (or optional `name?: type`) string.
  */
 function propertySignatureToJSDoc(node) {
-  const key = tsTypeToJSDoc(node.key);
+  const key = memberKeyName(node.key, tsTypeToJSDoc);
   const optional = node.optional ? '?' : '';
+  const readonly = node.readonly ? 'readonly ' : '';
   const type = node.typeAnnotation ? tsTypeToJSDoc(node.typeAnnotation.typeAnnotation) : 'any';
-  return `${key}${optional}: ${type}`;
+  return `${readonly}${key}${optional}: ${type}`;
 }
 /**
  * @param {Node} node - A function-like type node (`TSFunctionType`, `TSCallSignatureDeclaration`, ...).
@@ -187,6 +222,13 @@ function propertySignatureToJSDoc(node) {
 function functionSignatureToJSDoc(node) {
   const params = node.parameters
     .map((param) => {
+      if (param.type === 'RestElement') {
+        const arg = param.argument;
+        const rname = arg?.type === 'Identifier' ? arg.name : '';
+        const rann = param.typeAnnotation?.typeAnnotation;
+        const rtype = rann ? tsTypeToJSDoc(rann) : 'any';
+        return rname && rname !== 'this' ? `...${rname}: ${rtype}` : `...${rtype}`;
+      }
       const name = param.type === 'Identifier' ? param.name : '';
       const annotation = param.typeAnnotation?.typeAnnotation;
       const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
@@ -326,18 +368,36 @@ function hasTypedParams(node) {
   });
 }
 /**
+ * Returns the `@template` lines for a type-parameter list, if any:
+ * `interface Box<T>` and `function f<T>()` both declare `T` the same
+ * way, so both spell it as a bare `@template T`. A constraint rides in
+ * braces instead (`<T extends Element>` becomes `@template {Element} T`),
+ * so generic references can check arguments against it at instantiation;
+ * defaults stay home (no consumer reads them yet).
+ * @param {Node} node - The node carrying `typeParameters`.
+ * @returns {string[]} The `@template` lines, possibly empty.
+ */
+function templateLines(node) {
+  const lines = [];
+  if (node.typeParameters?.params) {
+    for (const tp of node.typeParameters.params) {
+      const {name} = tp;
+      if (tp.constraint) {
+        lines.push(`@template {${tsTypeToJSDoc(tp.constraint)}} ${name}`);
+      } else {
+        lines.push(`@template ${name}`);
+      }
+    }
+  }
+  return lines;
+}
+/**
  * Returns the JSDoc lines for a function-like node.
  * @param {Node} node - The function-like node.
  * @returns {string[]} The JSDoc lines (without `@param`/`@returns` separators).
  */
 function jsdocLinesFromFunction(node) {
-  const lines = [];
-  if (node.typeParameters?.params) {
-    for (const tp of node.typeParameters.params) {
-      const {name} = tp;
-      lines.push(`@template {${name}} ${name}`);
-    }
-  }
+  const lines = templateLines(node);
   const addParams = node.type !== 'TSDeclareFunction' && node.kind !== 'get';
   if (addParams && hasTypedParams(node)) {
     node.params.forEach((param, i) => lines.push(paramToJSDoc(param, i)));
@@ -637,7 +697,7 @@ class ToJS extends Stringifier {
   typedefLines(node) {
     if (node.type === 'TSTypeAliasDeclaration') {
       const {name} = node.id;
-      return [`@typedef {${tsTypeToJSDoc(node.typeAnnotation)}} ${name}`];
+      return [...templateLines(node), `@typedef {${tsTypeToJSDoc(node.typeAnnotation)}} ${name}`];
     }
     const {name} = node.id;
     const heritage = (node.extends ?? []).map((entry) => heritageEntryToJSDoc(
@@ -650,17 +710,18 @@ class ToJS extends Stringifier {
      */
     const describeMember = (member) => {
       if (member.type === 'TSPropertySignature') {
-        const propName = tsTypeToJSDoc(member.key);
+        const propName = memberKeyName(member.key, tsTypeToJSDoc);
         const {optional} = member;
+        const readonly = member.readonly ? 'readonly ' : '';
         const annotation = member.typeAnnotation?.typeAnnotation;
         const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
         return {
-          line: `@property {${type}} ${optional ? '[' + propName + ']' : propName}`,
-          inline: `${propName}${optional ? '?' : ''}: ${type}`,
+          line: `@property {${type}} ${optional ? '[' + readonly + propName + ']' : readonly + propName}`,
+          inline: `${readonly}${propName}${optional ? '?' : ''}: ${type}`,
         };
       }
       if (member.type === 'TSMethodSignature') {
-        const methodName = tsTypeToJSDoc(member.key);
+        const methodName = memberKeyName(member.key, tsTypeToJSDoc);
         const {optional} = member;
         const type = functionSignatureToJSDoc(member);
         return {
@@ -681,12 +742,14 @@ class ToJS extends Stringifier {
     // keeps every parent member: `Base & {own}` resolves lazily through the
     // existing intersection machinery (forward refs, generics, Partial in
     // heritage all work), while heritage-free interfaces keep the flat
-    // `@typedef {Object}` shape the runtime already expects.
+    // `@typedef {Object}` shape the runtime already expects. Type
+    // parameters ride as `@template` lines either way, so references with
+    // arguments instantiate instead of degrading bare names to unregistered.
     if (heritage.length) {
       const own = described.length ? ` & {${described.map((entry) => entry.inline).join(', ')}}` : '';
-      return [`@typedef {${heritage.join(' & ')}${own}} ${name}`];
+      return [...templateLines(node), `@typedef {${heritage.join(' & ')}${own}} ${name}`];
     }
-    const lines = [`@typedef {Object} ${name}`];
+    const lines = [...templateLines(node), `@typedef {Object} ${name}`];
     for (const entry of described) {
       lines.push(entry.line);
     }
