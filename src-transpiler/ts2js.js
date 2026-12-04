@@ -327,18 +327,36 @@ function hasTypedParams(node) {
   });
 }
 /**
+ * Returns the `@template` lines for a type-parameter list, if any:
+ * `interface Box<T>` and `function f<T>()` both declare `T` the same
+ * way, so both spell it as a bare `@template T`. A constraint rides in
+ * braces instead (`<T extends Element>` becomes `@template {Element} T`),
+ * so generic references can check arguments against it at instantiation;
+ * defaults stay home (no consumer reads them yet).
+ * @param {Node} node - The node carrying `typeParameters`.
+ * @returns {string[]} The `@template` lines, possibly empty.
+ */
+function templateLines(node) {
+  const lines = [];
+  if (node.typeParameters?.params) {
+    for (const tp of node.typeParameters.params) {
+      const {name} = tp;
+      if (tp.constraint) {
+        lines.push(`@template {${tsTypeToJSDoc(tp.constraint)}} ${name}`);
+      } else {
+        lines.push(`@template ${name}`);
+      }
+    }
+  }
+  return lines;
+}
+/**
  * Returns the JSDoc lines for a function-like node.
  * @param {Node} node - The function-like node.
  * @returns {string[]} The JSDoc lines (without `@param`/`@returns` separators).
  */
 function jsdocLinesFromFunction(node) {
-  const lines = [];
-  if (node.typeParameters?.params) {
-    for (const tp of node.typeParameters.params) {
-      const {name} = tp;
-      lines.push(`@template {${name}} ${name}`);
-    }
-  }
+  const lines = templateLines(node);
   const addParams = node.type !== 'TSDeclareFunction' && node.kind !== 'get';
   if (addParams && hasTypedParams(node)) {
     node.params.forEach((param, i) => lines.push(paramToJSDoc(param, i)));
@@ -682,12 +700,14 @@ class ToJS extends Stringifier {
     // keeps every parent member: `Base & {own}` resolves lazily through the
     // existing intersection machinery (forward refs, generics, Partial in
     // heritage all work), while heritage-free interfaces keep the flat
-    // `@typedef {Object}` shape the runtime already expects.
+    // `@typedef {Object}` shape the runtime already expects. Type
+    // parameters ride as `@template` lines either way, so references with
+    // arguments instantiate instead of degrading bare names to unregistered.
     if (heritage.length) {
       const own = described.length ? ` & {${described.map((entry) => entry.inline).join(', ')}}` : '';
-      return [`@typedef {${heritage.join(' & ')}${own}} ${name}`];
+      return [...templateLines(node), `@typedef {${heritage.join(' & ')}${own}} ${name}`];
     }
-    const lines = [`@typedef {Object} ${name}`];
+    const lines = [...templateLines(node), `@typedef {Object} ${name}`];
     for (const entry of described) {
       lines.push(entry.line);
     }

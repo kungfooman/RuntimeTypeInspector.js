@@ -163,6 +163,48 @@ function testUnserializableArgsSkipCache() {
     dropTypedef('FunctionBox');
   }
 }
+// A violated parameter constraint yields nothing: callers fail closed
+// instead of validating against the raw shape (`StrBox<1>` is an error
+// in tsc, so no value may pass here either).
+function testViolatedConstraintReturnsUndefined() {
+  registerTypedef('StrBox', {
+    type: 'object',
+    properties: {
+      v: 'T',
+    },
+  }, ['T'], ['string']);
+  try {
+    const node = {
+      type: 'reference',
+      name: 'StrBox',
+      args: [1],
+    };
+    return instantiateReference(node, warn) === undefined;
+  } finally {
+    dropTypedef('StrBox');
+  }
+}
+// A satisfied constraint instantiates with the argument substituted:
+// the bound only gates, never leaks into the shape.
+function testSatisfiedConstraintInstantiates() {
+  registerTypedef('StrBox', {
+    type: 'object',
+    properties: {
+      v: 'T',
+    },
+  }, ['T'], ['string']);
+  try {
+    const node = {
+      type: 'reference',
+      name: 'StrBox',
+      args: ['"a"'],
+    };
+    const instance = instantiateReference(node, warn);
+    return instance !== undefined && instance.properties.v === '"a"';
+  } finally {
+    dropTypedef('StrBox');
+  }
+}
 export const tests = [
   testStableNodeReturnsSameInstance,
   testMissingTypedefReturnsUndefined,
@@ -170,4 +212,6 @@ export const tests = [
   testInstanceFrozen,
   testArgFillMatchesTypeScript,
   testUnserializableArgsSkipCache,
+  testViolatedConstraintReturnsUndefined,
+  testSatisfiedConstraintInstantiates,
 ];

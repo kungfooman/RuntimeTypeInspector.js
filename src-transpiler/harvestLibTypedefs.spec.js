@@ -70,6 +70,30 @@ function testHarvestIgnoresConstraintExtends() {
     hasConstraint === false
   );
 }
+// Harvested generics keep their type parameters, so references with
+// arguments instantiate downstream instead of degrading bare names to
+// unregistered (`NodeListOf` records `TNode`, like the ts2js golden).
+function testHarvestRecordsGenericTemplates() {
+  const {typedefTemplates} = harvestLibTypedefs(['NodeListOf'], expandType);
+  const params = typedefTemplates.NodeListOf;
+  return (
+    Array.isArray(params) === true &&
+    params.join(',') === 'TNode'
+  );
+}
+// Harvested constraints ride alongside the parameters: `NodeListOf`
+// records its `Node` bound expanded, while an unconstrained generic
+// records no constraints entry at all.
+function testHarvestRecordsGenericConstraints() {
+  const {typedefConstraints} = harvestLibTypedefs(['NodeListOf', 'ReadableStreamReadDoneResult'], expandType);
+  const bound = typedefConstraints.NodeListOf;
+  const none = typedefConstraints.ReadableStreamReadDoneResult;
+  return (
+    Array.isArray(bound) === true &&
+    bound.join(',') === 'Node' &&
+    none === undefined
+  );
+}
 // Unknown names harvest nothing: references stay unresolved exactly
 // like they do without the library fallback.
 function testUnknownNameHarvestsNothing() {
@@ -83,5 +107,7 @@ export const tests = [
   testFunctionAliasSurvivesArrow,
   testHarvestClosesOverHeritage,
   testHarvestIgnoresConstraintExtends,
+  testHarvestRecordsGenericTemplates,
+  testHarvestRecordsGenericConstraints,
   testUnknownNameHarvestsNothing,
 ];

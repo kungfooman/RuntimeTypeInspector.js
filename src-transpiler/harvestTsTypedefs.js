@@ -52,12 +52,13 @@ function resolveTsImport(fromFile, source) {
  * @param {string} query.source - The import specifier.
  * @param {string[]} query.names - The requested typedef names.
  * @param {Function} expandType - Expands a type shorthand to its structure.
- * @returns {{typedefs: Record<string, object>, typedefTemplates: Record<string, string[]>}} The harvested typedefs.
+ * @returns {{typedefs: Record<string, object>, typedefTemplates: Record<string, string[]>, typedefConstraints: Record<string, unknown[]>}} The harvested typedefs.
  */
 function harvestTsTypedefs({fromFile, source, names}, expandType) {
   const harvested = {
     typedefs: {},
     typedefTemplates: {},
+    typedefConstraints: {},
   };
   const target = resolveTsImport(fromFile, source);
   if (!target) {
@@ -77,9 +78,10 @@ function harvestTsTypedefs({fromFile, source, names}, expandType) {
   }
   const all = {};
   const templates = {};
+  const constraints = {};
   const silent = () => {};
   for (const comment of ast.comments ?? []) {
-    parseJSDocTypedef(all, templates, silent, comment, expandType);
+    parseJSDocTypedef(all, templates, silent, comment, expandType, constraints);
   }
   const wanted = new Set(names);
   const queue = [...wanted];
@@ -91,6 +93,9 @@ function harvestTsTypedefs({fromFile, source, names}, expandType) {
     harvested.typedefs[name] = all[name];
     if (templates[name]) {
       harvested.typedefTemplates[name] = templates[name];
+    }
+    if (constraints[name]) {
+      harvested.typedefConstraints[name] = constraints[name];
     }
     for (const mentioned of collectTypeNames(all[name])) {
       if (!harvested.typedefs[mentioned] && all[mentioned]) {

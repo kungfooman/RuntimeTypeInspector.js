@@ -144,6 +144,7 @@ const tests = [
   ...(await import('./src-runtime/validateKeyof.spec.js'             )).tests,
   ...(await import('./src-runtime/classShape.spec.js'               )).tests,
   ...(await import('./src-runtime/instantiateReference.spec.js'    )).tests,
+  ...(await import('./src-runtime/checkConstraints.spec.js'         )).tests,
   ...(await import('./src-runtime/createTypeFromMapping.spec.js'   )).tests,
   ...(await import('./src-runtime/materializeUtility.spec.js'        )).tests,
   ...(await import('./src-runtime/resolveObjectSide.spec.js'         )).tests,

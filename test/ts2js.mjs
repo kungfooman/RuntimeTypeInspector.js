@@ -160,8 +160,8 @@ export function mapValues<K, V>(map: Map<K, V>): V[] {
 }`,
     output: `
 /**
- * @template {K} K
- * @template {V} V
+ * @template K
+ * @template V
  * @param {Map<K, V>} map
  * @returns {V[]}
  */
@@ -421,7 +421,56 @@ export interface QuotedKeys {
  * @typedef {Object} QuotedKeys
  * @property {Event} click
  * @property {string} normal
- */`,
+  */`,
+  },
+  {
+    input: `
+export interface Box<T> {
+  value: T;
+  label: string;
+}
+export interface Pair<K, V> extends Box<V> {
+  key: K;
+}
+`,
+    output: `
+/**
+ * @template T
+ * @typedef {Object} Box
+ * @property {T} value
+ * @property {string} label
+  */
+/**
+ * @template K
+ * @template V
+ * @typedef {Box<V> & {key: K}} Pair
+  */`,
+  },
+  {
+    input: `
+export interface Box<T extends string> {
+  value: T;
+  label: string;
+}
+export function first<T extends string>(x: T): T {
+  return x;
+}
+`,
+    output: `
+/**
+ * @template {string} T
+ * @typedef {Object} Box
+ * @property {T} value
+ * @property {string} label
+  */
+/**
+ * @template {string} T
+ * @param {T} x
+ * @returns {T}
+  */
+export function first(x) {
+  return x;
+}`,
   },
 ];
 /**

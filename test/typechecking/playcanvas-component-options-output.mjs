@@ -237,7 +237,7 @@ registerTypedef('ComponentOptionsOverridesOf', {
   "falseType": {
     "type": "object"
   }
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 registerTypedef('MergedComponentOptions', {
   "type": "intersection",
   "members": [
@@ -276,7 +276,7 @@ registerTypedef('MergedComponentOptions', {
       ]
     }
   ]
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 registerTypedef('ComponentOptions', {
   "type": "mapping",
   "iterable": {
@@ -301,7 +301,7 @@ registerTypedef('ComponentOptions', {
       ]
     }
   }
-}, ["K"]);
+}, ["K"], ["ComponentName"]);
 
 /**
  * Stripped engine classes: only the inheritance chain and the component

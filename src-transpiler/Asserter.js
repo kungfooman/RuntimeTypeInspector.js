@@ -1795,6 +1795,8 @@ class Asserter extends Stringifier {
   typedefs = {};
   /** @type {Record<string, string[]>} */
   typedefTemplates = {};
+  /** @type {Record<string, unknown[]>} */
+  typedefConstraints = {};
   /**
    * @override
    * @param {import("@babel/types").File} node - The Babel AST node.
@@ -1806,7 +1808,14 @@ class Asserter extends Stringifier {
     if (comments) {
       for (const comment of comments) {
         const warn = this.warn.bind(this);
-        parseJSDocTypedef(this.typedefs, this.typedefTemplates, warn, comment, this.expandType);
+        parseJSDocTypedef(
+          this.typedefs,
+          this.typedefTemplates,
+          warn,
+          comment,
+          this.expandType,
+          this.typedefConstraints,
+        );
         markTypeofRequirements(comment.value ?? '');
       }
       // Type-only imports resolve through their home file: a `.ts` target
@@ -1818,7 +1827,7 @@ class Asserter extends Stringifier {
       if (typeof this.filename === 'string' && this.filename.includes('/')) {
         for (const comment of comments) {
           for (const entry of parseJsdocImports(comment.value ?? '')) {
-            const {typedefs, typedefTemplates} = harvestTsTypedefs({
+            const {typedefs, typedefTemplates, typedefConstraints} = harvestTsTypedefs({
               fromFile: this.filename,
               source: entry.source,
               names: entry.names,
@@ -1828,6 +1837,9 @@ class Asserter extends Stringifier {
                 this.typedefs[name] = typedefs[name];
                 if (typedefTemplates[name]) {
                   this.typedefTemplates[name] = typedefTemplates[name];
+                }
+                if (typedefConstraints[name]) {
+                  this.typedefConstraints[name] = typedefConstraints[name];
                 }
               }
             }
@@ -1867,12 +1879,19 @@ class Asserter extends Stringifier {
       }
     }
     if (wanted.size) {
-      const {typedefs, typedefTemplates} = harvestLibTypedefs([...wanted], innerExpand);
+      const {
+        typedefs,
+        typedefTemplates,
+        typedefConstraints,
+      } = harvestLibTypedefs([...wanted], innerExpand);
       for (const name of Object.keys(typedefs)) {
         if (!this.typedefs[name]) {
           this.typedefs[name] = typedefs[name];
           if (typedefTemplates[name]) {
             this.typedefTemplates[name] = typedefTemplates[name];
+          }
+          if (typedefConstraints[name]) {
+            this.typedefConstraints[name] = typedefConstraints[name];
           }
         }
       }
@@ -1885,6 +1904,10 @@ class Asserter extends Stringifier {
       let call = `registerTypedef('${name}', ${json});`;
       if (this.typedefTemplates[name]?.length) {
         call = `registerTypedef('${name}', ${json}, ${dumped});`;
+        if (this.typedefConstraints[name]?.length) {
+          const dumpedConstraints = JSON.stringify(this.typedefConstraints[name]);
+          call = `registerTypedef('${name}', ${json}, ${dumped}, ${dumpedConstraints});`;
+        }
       }
       out += `${call}\n`;
     }

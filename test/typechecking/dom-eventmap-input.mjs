@@ -13,7 +13,9 @@
  * sequence for RTI. Member types stay shallow (one event map does not drag
  * in half the library, and names outside lib.dom.d.ts still warn).
  * `keyof` over a union of maps reads the keys common to every member
- * (matching tsc): a name from only one side still warns.
+ * (matching tsc): a name from only one side still warns. Constrained
+ * generics resolve when the argument satisfies the bound
+ * (`keyof NodeListOf<Node>` reads the inherited members).
  */
 /** @typedef {keyof HTMLElementEventMap} ClickableEventName */
 /**
@@ -41,6 +43,18 @@ export function onWindowProp(name) {
 export function onEitherMap(name) {
   return name;
 }
+/**
+ * @param {ReadableStreamReadDoneResult<string>} result
+ */
+export function takeDone(result) {
+  return result;
+}
+/**
+ * @param {keyof NodeListOf<Node>} name
+ */
+export function onNodeListKey(name) {
+  return name;
+}
 onEvent('click');
 onMany({focus: () => {}, keydown: () => {}, pointerdown: () => {}});
 onWindowProp('document');
@@ -51,4 +65,11 @@ onEitherMap('click');
 onEitherMap('afterprint');
 // @ts-expect-error: notakey is in neither map
 onEitherMap('notakey');
+takeDone({done: true, value: 'x'});
+// @ts-expect-error: value is no string
+takeDone({done: true, value: 1});
+onNodeListKey('length');
+onNodeListKey('item');
+// @ts-expect-error: notakey is no NodeList key
+onNodeListKey('notakey');
 console.log('ok');

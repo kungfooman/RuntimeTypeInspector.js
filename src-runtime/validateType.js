@@ -137,6 +137,13 @@ function validateType(value, expect, loc, name, critical = true, warn, depth) {
     return validateType(value, atomUnwrap(expect), loc, name, critical, warn, depth);
   }
   const {type, optional} = expect;
+  if (type === undefined) {
+    // No usable expectation (e.g. a reference whose instantiation failed):
+    // fail closed like the unknown-type tail below instead of crashing on
+    // the string reads further down.
+    warn('unchecked', {value, expect, loc, name});
+    return false;
+  }
   if (optional) {
     if (value === undefined) {
       return true;

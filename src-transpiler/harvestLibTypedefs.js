@@ -237,12 +237,13 @@ function libDeclarations() {
  * // {}
  * @param {string[]} names - The requested type names.
  * @param {Function} expandType - Expands a type shorthand to its structure.
- * @returns {{typedefs: Record<string, object>, typedefTemplates: Record<string, string[]>}} The harvested typedefs.
+ * @returns {{typedefs: Record<string, object>, typedefTemplates: Record<string, string[]>, typedefConstraints: Record<string, unknown[]>}} The harvested typedefs.
  */
 function harvestLibTypedefs(names, expandType) {
   const harvested = {
     typedefs: {},
     typedefTemplates: {},
+    typedefConstraints: {},
   };
   const index = libDeclarations();
   if (index.size === 0) {
@@ -250,6 +251,7 @@ function harvestLibTypedefs(names, expandType) {
   }
   const all = {};
   const templates = {};
+  const constraints = {};
   const silent = () => {};
   const slices = new Map();
   const convert = (name) => {
@@ -278,7 +280,7 @@ function harvestLibTypedefs(names, expandType) {
       return;
     }
     for (const comment of ast.comments ?? []) {
-      parseJSDocTypedef(all, templates, silent, comment, expandType);
+      parseJSDocTypedef(all, templates, silent, comment, expandType, constraints);
     }
   };
   const wanted = new Set(names);
@@ -295,6 +297,9 @@ function harvestLibTypedefs(names, expandType) {
     harvested.typedefs[name] = all[name];
     if (templates[name]) {
       harvested.typedefTemplates[name] = templates[name];
+    }
+    if (constraints[name]) {
+      harvested.typedefConstraints[name] = constraints[name];
     }
     // Heritage only: parents join so `keyof` sees inherited members,
     // while member types stay shallow (see the function JSDoc).

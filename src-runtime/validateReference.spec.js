@@ -488,6 +488,51 @@ function testReadonlyCollectionsNeedArgs() {
   const sawSetHint = setWarnings.some((_) => typeof _ === 'string' && _.includes('ReadonlySet requires one type argument'));
   return setRet === false && sawSetHint;
 }
+function testConstrainedGenericRejectsViolation() {
+  // A violated parameter constraint fails the value (no throw, no pass):
+  // `StrBox<1>` is an error in tsc, so `{v: 1}` must not validate.
+  registerTypedef('StrBox', {
+    type: 'object',
+    properties: {
+      v: 'T',
+    },
+  }, ['T'], ['string']);
+  try {
+    const expect = expandType('StrBox<1>');
+    const value = {
+      v: 1,
+    };
+    const ret = validateType(value, expect, 'test', 'box', true, warn, 0);
+    return ret === false;
+  } finally {
+    delete typedefs.StrBox;
+    bumpTypedefVersion();
+  }
+}
+function testConstrainedGenericAcceptsSatisfaction() {
+  // A satisfied constraint validates the substituted shape exactly:
+  // `{v: "a"}` passes while `{v: 1}` still fails on the member.
+  registerTypedef('StrBox', {
+    type: 'object',
+    properties: {
+      v: 'T',
+    },
+  }, ['T'], ['string']);
+  try {
+    const goodValue = {
+      v: 'a',
+    };
+    const badValue = {
+      v: 1,
+    };
+    const good = validateType(goodValue, expandType('StrBox<string>'), 'test', 'box', true, warn, 0);
+    const bad = validateType(badValue, expandType('StrBox<string>'), 'test', 'box', true, warn, 0);
+    return good === true && bad === false;
+  } finally {
+    delete typedefs.StrBox;
+    bumpTypedefVersion();
+  }
+}
 export const tests = [
   testIssue241ArrayLikeValid,
   testIssue241ArrayLikeInvalid,
@@ -514,4 +559,6 @@ export const tests = [
   testIntrinsicsNeedStrings,
   testReadonlyMapSet,
   testReadonlyCollectionsNeedArgs,
+  testConstrainedGenericRejectsViolation,
+  testConstrainedGenericAcceptsSatisfaction,
 ];

@@ -2,6 +2,550 @@ registerTypedef('ClickableEventName', {
 "type": "keyof",
 "argument": "HTMLElementEventMap"
 });
+registerTypedef('Node', {
+"type": "intersection",
+"members": [
+"EventTarget",
+{
+"type": "object",
+"properties": {
+"baseURI": "string",
+"childNodes": {
+"type": "reference",
+"name": "NodeListOf",
+"args": [
+"ChildNode"
+]
+},
+"firstChild": {
+"type": "union",
+"members": [
+"ChildNode",
+"null"
+]
+},
+"isConnected": "boolean",
+"lastChild": {
+"type": "union",
+"members": [
+"ChildNode",
+"null"
+]
+},
+"nextSibling": {
+"type": "union",
+"members": [
+"ChildNode",
+"null"
+]
+},
+"nodeName": "string",
+"nodeType": "number",
+"nodeValue": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+},
+"ownerDocument": {
+"type": "union",
+"members": [
+"Document",
+"null"
+]
+},
+"parentElement": {
+"type": "union",
+"members": [
+"HTMLElement",
+"null"
+]
+},
+"parentNode": {
+"type": "union",
+"members": [
+"ParentNode",
+"null"
+]
+},
+"previousSibling": {
+"type": "union",
+"members": [
+"ChildNode",
+"null"
+]
+},
+"textContent": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+},
+"appendChild": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "T",
+"name": "node"
+}
+],
+"ret": "T"
+},
+"cloneNode": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "boolean",
+"name": "subtree"
+}
+],
+"ret": "Node"
+},
+"compareDocumentPosition": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "Node",
+"name": "other"
+}
+],
+"ret": "number"
+},
+"contains": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"Node",
+"null"
+]
+},
+"name": "other"
+}
+],
+"ret": "boolean"
+},
+"getRootNode": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "GetRootNodeOptions",
+"name": "options"
+}
+],
+"ret": "Node"
+},
+"hasChildNodes": {
+"type": "function",
+"parameters": [],
+"ret": "boolean"
+},
+"insertBefore": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "T",
+"name": "node"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"Node",
+"null"
+]
+},
+"name": "child"
+}
+],
+"ret": "T"
+},
+"isDefaultNamespace": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+},
+"name": "namespace"
+}
+],
+"ret": "boolean"
+},
+"isEqualNode": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"Node",
+"null"
+]
+},
+"name": "otherNode"
+}
+],
+"ret": "boolean"
+},
+"isSameNode": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"Node",
+"null"
+]
+},
+"name": "otherNode"
+}
+],
+"ret": "boolean"
+},
+"lookupNamespaceURI": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+},
+"name": "prefix"
+}
+],
+"ret": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+}
+},
+"lookupPrefix": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+},
+"name": "namespace"
+}
+],
+"ret": {
+"type": "union",
+"members": [
+"string",
+"null"
+]
+}
+},
+"normalize": {
+"type": "function",
+"parameters": [],
+"ret": "void"
+},
+"removeChild": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "T",
+"name": "child"
+}
+],
+"ret": "T"
+},
+"replaceChild": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "Node",
+"name": "node"
+},
+{
+"type": "parameter",
+"paramType": "T",
+"name": "child"
+}
+],
+"ret": "T"
+},
+"ELEMENT_NODE": 1,
+"ATTRIBUTE_NODE": 2,
+"TEXT_NODE": 3,
+"CDATA_SECTION_NODE": 4,
+"ENTITY_REFERENCE_NODE": 5,
+"ENTITY_NODE": 6,
+"PROCESSING_INSTRUCTION_NODE": 7,
+"COMMENT_NODE": 8,
+"DOCUMENT_NODE": 9,
+"DOCUMENT_TYPE_NODE": 10,
+"DOCUMENT_FRAGMENT_NODE": 11,
+"NOTATION_NODE": 12,
+"DOCUMENT_POSITION_DISCONNECTED": 1,
+"DOCUMENT_POSITION_PRECEDING": 2,
+"DOCUMENT_POSITION_FOLLOWING": 4,
+"DOCUMENT_POSITION_CONTAINS": 8,
+"DOCUMENT_POSITION_CONTAINED_BY": 16,
+"DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC": 32
+}
+}
+]
+});
+registerTypedef('EventTarget', {
+"type": "object",
+"properties": {
+"addEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"EventListenerOrEventListenerObject",
+"null"
+]
+},
+"name": "callback"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"AddEventListenerOptions",
+"boolean"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+},
+"dispatchEvent": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "Event",
+"name": "event"
+}
+],
+"ret": "boolean",
+"optional": false
+},
+"removeEventListener": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "string",
+"name": "type"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"EventListenerOrEventListenerObject",
+"null"
+]
+},
+"name": "callback"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "union",
+"members": [
+"EventListenerOptions",
+"boolean"
+]
+},
+"name": "options"
+}
+],
+"ret": "void",
+"optional": false
+}
+}
+});
+registerTypedef('NodeListOf', {
+"type": "intersection",
+"members": [
+"NodeList",
+{
+"type": "object",
+"properties": {
+"item": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "index"
+}
+],
+"ret": "TNode"
+},
+"forEach": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "TNode",
+"name": "value"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "key"
+},
+{
+"type": "parameter",
+"paramType": {
+"type": "reference",
+"name": "NodeListOf",
+"args": [
+"TNode"
+]
+},
+"name": "parent"
+}
+],
+"ret": "void"
+},
+"name": "callbackfn"
+},
+{
+"type": "parameter",
+"paramType": "any",
+"name": "thisArg"
+}
+],
+"ret": "void"
+}
+}
+}
+]
+}, ["TNode"], ["Node"]);
+registerTypedef('NodeList', {
+"type": "object",
+"properties": {
+"length": "number",
+"item": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "number",
+"name": "index"
+}
+],
+"ret": {
+"type": "union",
+"members": [
+"Node",
+"null"
+]
+},
+"optional": false
+},
+"forEach": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": {
+"type": "function",
+"parameters": [
+{
+"type": "parameter",
+"paramType": "Node",
+"name": "value"
+},
+{
+"type": "parameter",
+"paramType": "number",
+"name": "key"
+},
+{
+"type": "parameter",
+"paramType": "NodeList",
+"name": "parent"
+}
+],
+"ret": "void"
+},
+"name": "callbackfn"
+},
+{
+"type": "parameter",
+"paramType": "any",
+"name": "thisArg"
+}
+],
+"ret": "void",
+"optional": false
+}
+}
+});
+registerTypedef('ReadableStreamReadDoneResult', {
+"type": "object",
+"properties": {
+"done": true,
+"value": {
+"type": "union",
+"members": [
+"T",
+"undefined"
+],
+"optional": false
+}
+}
+}, ["T"]);
 registerTypedef('WindowEventMap', {
 "type": "intersection",
 "members": [
@@ -3860,91 +4404,6 @@ registerTypedef('AnimationFrameProvider', {
 }
 }
 });
-registerTypedef('EventTarget', {
-"type": "object",
-"properties": {
-"addEventListener": {
-"type": "function",
-"parameters": [
-{
-"type": "parameter",
-"paramType": "string",
-"name": "type"
-},
-{
-"type": "parameter",
-"paramType": {
-"type": "union",
-"members": [
-"EventListenerOrEventListenerObject",
-"null"
-]
-},
-"name": "callback"
-},
-{
-"type": "parameter",
-"paramType": {
-"type": "union",
-"members": [
-"AddEventListenerOptions",
-"boolean"
-]
-},
-"name": "options"
-}
-],
-"ret": "void",
-"optional": false
-},
-"dispatchEvent": {
-"type": "function",
-"parameters": [
-{
-"type": "parameter",
-"paramType": "Event",
-"name": "event"
-}
-],
-"ret": "boolean",
-"optional": false
-},
-"removeEventListener": {
-"type": "function",
-"parameters": [
-{
-"type": "parameter",
-"paramType": "string",
-"name": "type"
-},
-{
-"type": "parameter",
-"paramType": {
-"type": "union",
-"members": [
-"EventListenerOrEventListenerObject",
-"null"
-]
-},
-"name": "callback"
-},
-{
-"type": "parameter",
-"paramType": {
-"type": "union",
-"members": [
-"EventListenerOptions",
-"boolean"
-]
-},
-"name": "options"
-}
-],
-"ret": "void",
-"optional": false
-}
-}
-});
 registerTypedef('HTMLElementEventMap', {
 "type": "intersection",
 "members": [
@@ -3974,7 +4433,9 @@ registerTypedef('ElementEventMap', {
 * sequence for RTI. Member types stay shallow (one event map does not drag
 * in half the library, and names outside lib.dom.d.ts still warn).
 * `keyof` over a union of maps reads the keys common to every member
-* (matching tsc): a name from only one side still warns.
+* (matching tsc): a name from only one side still warns. Constrained
+* generics resolve when the argument satisfies the bound
+* (`keyof NodeListOf<Node>` reads the inherited members).
 */
 /** @typedef {keyof HTMLElementEventMap} ClickableEventName */
 /**
@@ -4061,6 +4522,43 @@ youCanAddABreakpointHere();
 return name;
 }
 registerClass(onEitherMap, 'onEitherMap');
+/**
+* @param {ReadableStreamReadDoneResult<string>} result
+*/
+export function takeDone(result) {
+if (!inspectType(result, {
+"type": "reference",
+"name": "ReadableStreamReadDoneResult",
+"args": [
+"string"
+],
+"optional": false
+}, 'takeDone', 'result')) {
+youCanAddABreakpointHere();
+}
+return result;
+}
+registerClass(takeDone, 'takeDone');
+/**
+* @param {keyof NodeListOf<Node>} name
+*/
+export function onNodeListKey(name) {
+if (!inspectType(name, {
+"type": "keyof",
+"argument": {
+"type": "reference",
+"name": "NodeListOf",
+"args": [
+"Node"
+]
+},
+"optional": false
+}, 'onNodeListKey', 'name')) {
+youCanAddABreakpointHere();
+}
+return name;
+}
+registerClass(onNodeListKey, 'onNodeListKey');
 onEvent('click');
 onMany({
 focus: () => {},
@@ -4075,4 +4573,17 @@ onEitherMap('click');
 onEitherMap('afterprint');
 // @ts-expect-error: notakey is in neither map
 onEitherMap('notakey');
+takeDone({
+done: true,
+value: 'x'
+});
+// @ts-expect-error: value is no string
+takeDone({
+done: true,
+value: 1
+});
+onNodeListKey('length');
+onNodeListKey('item');
+// @ts-expect-error: notakey is no NodeList key
+onNodeListKey('notakey');
 console.log('ok');
