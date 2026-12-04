@@ -472,6 +472,21 @@ export function first(x) {
   return x;
 }`,
   },
+  {
+    input: `
+export type Box<T> = T[];
+export type Dict<T extends Element> = Record<string, T>;
+`,
+    output: `
+/**
+ * @template T
+ * @typedef {T[]} Box
+  */
+/**
+ * @template {Element} T
+ * @typedef {Record<string, T>} Dict
+  */`,
+  },
 ];
 /**
  * @param {string} a - Left source code.

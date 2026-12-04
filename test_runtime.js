@@ -282,6 +282,7 @@ const tests = [
   ...(await import('./src-runtime/overloadPropertyKey.spec.js'           )).tests,
   ...(await import('./src-transpiler/noneUnchecked.spec.js'             )).tests,
   ...(await import('./src-transpiler/expandTypeParity.spec.js'   )).tests,
+  ...(await import('./src-transpiler/ts2jsParity.spec.js'        )).tests,
   ...(await import('./src-transpiler/calleeNameOf.spec.js'       )).tests,
   ...(await import('./src-transpiler/isFreshLiteral.spec.js'     )).tests,
   ...(await import('./src-transpiler/isProbeCall.spec.js'        )).tests,

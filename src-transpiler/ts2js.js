@@ -656,7 +656,7 @@ class ToJS extends Stringifier {
   typedefLines(node) {
     if (node.type === 'TSTypeAliasDeclaration') {
       const {name} = node.id;
-      return [`@typedef {${tsTypeToJSDoc(node.typeAnnotation)}} ${name}`];
+      return [...templateLines(node), `@typedef {${tsTypeToJSDoc(node.typeAnnotation)}} ${name}`];
     }
     const {name} = node.id;
     const heritage = (node.extends ?? []).map((entry) => heritageEntryToJSDoc(
