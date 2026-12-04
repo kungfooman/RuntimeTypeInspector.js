@@ -51,6 +51,31 @@
       "value": {
         "a": 1
       }
+    },
+    {
+      "loc": "takeNested",
+      "name": "m",
+      "value": {
+        "outer": {
+          "inner": "x"
+        }
+      }
+    },
+    {
+      "loc": "takeNested",
+      "name": "m",
+      "value": {
+        "outer": 5
+      }
+    },
+    {
+      "loc": "takeNestedCond",
+      "name": "m",
+      "value": {
+        "a": {
+          "inner": 1
+        }
+      }
     }
   ]
 }

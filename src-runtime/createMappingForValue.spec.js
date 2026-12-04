@@ -156,6 +156,131 @@ function testShadowedElementBails() {
   };
   return createMappingForValue(expect, value, warn) === undefined;
 }
+// A nested mapping result recurses per key: each level materializes from
+// its own value, mirroring tsc inferring every level from the source.
+function testNestedMappingRecurses() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'any',
+    },
+    element: 'K',
+    result: {
+      type: 'mapping',
+      iterable: {
+        type: 'keyof',
+        argument: {
+          type: 'indexedAccess',
+          index: 'K',
+          object: 'any',
+        },
+      },
+      element: 'J',
+      result: 'number',
+    },
+  };
+  const value = {
+    outer: {
+      inner: 1,
+    },
+  };
+  const out = createMappingForValue(expect, value, warn);
+  return (
+    out !== undefined &&
+    out.properties.outer.properties.inner === 'number'
+  );
+}
+// A primitive where a nested map belongs stays unresolvable: the recursion
+// finds no keys, so the whole fallback fails closed like tsc rejects it.
+function testNestedPrimitiveBails() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'any',
+    },
+    element: 'K',
+    result: {
+      type: 'mapping',
+      iterable: {
+        type: 'keyof',
+        argument: 'any',
+      },
+      element: 'J',
+      result: 'number',
+    },
+  };
+  const value = {
+    outer: 5,
+  };
+  return createMappingForValue(expect, value, warn) === undefined;
+}
+// A nested conditional stays failing closed: the inner bail propagates out,
+// matching tsc rejecting every call through the undecidable condition.
+function testNestedConditionBails() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'any',
+    },
+    element: 'K',
+    result: {
+      type: 'mapping',
+      iterable: {
+        type: 'keyof',
+        argument: 'any',
+      },
+      element: 'J',
+      result: {
+        type: 'condition',
+        checkType: {
+          type: 'indexedAccess',
+          index: 'J',
+          object: 'any',
+        },
+        extendsType: 'number',
+        trueType: 'number',
+        falseType: 'string',
+      },
+    },
+  };
+  const value = {
+    outer: {
+      inner: 1,
+    },
+  };
+  return createMappingForValue(expect, value, warn) === undefined;
+}
+// A union with an erased member materializes: tsc pins the base from the
+// source, so `M[K] | undefined` accepts every value for the key.
+function testUnionResultMaterializes() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'any',
+    },
+    element: 'K',
+    result: {
+      type: 'union',
+      members: [
+        {
+          type: 'indexedAccess',
+          index: 'K',
+          object: 'any',
+        },
+        'undefined',
+      ],
+    },
+  };
+  const value = {
+    a: 'x',
+  };
+  const out = createMappingForValue(expect, value, warn);
+  return out !== undefined && out.properties.a !== undefined;
+}
 export const tests = [
   testFallbackUsesValueKeys,
   testResolvableIgnoresValueKeys,
@@ -165,4 +290,8 @@ export const tests = [
   testDeferredConditionBails,
   testClassInstanceSeesMethods,
   testShadowedElementBails,
+  testNestedMappingRecurses,
+  testNestedPrimitiveBails,
+  testNestedConditionBails,
+  testUnionResultMaterializes,
 ];

@@ -317,6 +317,139 @@ export function takeShadow(m) {
   return m;
 }
 registerClass(takeShadow, 'takeShadow');
+
+/**
+ * @template M
+ * @param {{[K in keyof M]: M[K] | undefined}} m
+ */
+
+export function takeUnionRes(m) {
+  const rtiTemplates = {
+    "M": "any"
+  };
+  if (!inspectTypeWithTemplates(m, {
+    "type": "mapping",
+    "iterable": {
+      "type": "keyof",
+      "argument": "M"
+    },
+    "element": "K",
+    "result": {
+      "type": "union",
+      "members": [
+        {
+          "type": "indexedAccess",
+          "index": "K",
+          "object": "M"
+        },
+        "undefined"
+      ]
+    },
+    "optional": false
+  }, 'takeUnionRes', 'm', rtiTemplates)) {
+    youCanAddABreakpointHere();
+  }
+  return m;
+}
+registerClass(takeUnionRes, 'takeUnionRes');
+
+/**
+ * @template M
+ * @param {{[K in keyof M]: {[J in keyof M[K]]: number}}} m
+ */
+
+export function takeNested(m) {
+  const rtiTemplates = {
+    "M": "any"
+  };
+  if (!inspectTypeWithTemplates(m, {
+    "type": "mapping",
+    "iterable": {
+      "type": "keyof",
+      "argument": "M"
+    },
+    "element": "K",
+    "result": {
+      "type": "mapping",
+      "iterable": {
+        "type": "keyof",
+        "argument": {
+          "type": "indexedAccess",
+          "index": "K",
+          "object": "M"
+        }
+      },
+      "element": "J",
+      "result": "number"
+    },
+    "optional": false
+  }, 'takeNested', 'm', rtiTemplates)) {
+    youCanAddABreakpointHere();
+  }
+  return m;
+}
+registerClass(takeNested, 'takeNested');
+
+/**
+ * @template M
+ * @param {{[K in keyof M]: {[J in keyof M[K]]: M[K][J] extends number ? {n: number} : {s: string}}}} m
+ */
+
+export function takeNestedCond(m) {
+  const rtiTemplates = {
+    "M": "any"
+  };
+  if (!inspectTypeWithTemplates(m, {
+    "type": "mapping",
+    "iterable": {
+      "type": "keyof",
+      "argument": "M"
+    },
+    "element": "K",
+    "result": {
+      "type": "mapping",
+      "iterable": {
+        "type": "keyof",
+        "argument": {
+          "type": "indexedAccess",
+          "index": "K",
+          "object": "M"
+        }
+      },
+      "element": "J",
+      "result": {
+        "type": "condition",
+        "checkType": {
+          "type": "indexedAccess",
+          "index": "J",
+          "object": {
+            "type": "indexedAccess",
+            "index": "K",
+            "object": "M"
+          }
+        },
+        "extendsType": "number",
+        "trueType": {
+          "type": "object",
+          "properties": {
+            "n": "number"
+          }
+        },
+        "falseType": {
+          "type": "object",
+          "properties": {
+            "s": "string"
+          }
+        }
+      }
+    },
+    "optional": false
+  }, 'takeNestedCond', 'm', rtiTemplates)) {
+    youCanAddABreakpointHere();
+  }
+  return m;
+}
+registerClass(takeNestedCond, 'takeNestedCond');
 class Widget {
   constructor() {
     this.name = 'widget';
@@ -411,5 +544,37 @@ takeDirect(new Widget());
 
 takeShadow({
   a: 1
+});
+takeUnionRes({
+  a: 'x'
+}); // ok: the union always accepts the inferred member
+
+takeNested({
+  outer: {
+    inner: 1
+  }
+}); // ok: every level infers from its source
+
+// @ts-expect-error: string is no number
+
+ // ok: every level infers from its source
+
+// @ts-expect-error: string is no number
+takeNested({
+  outer: {
+    inner: 'x'
+  }
+});
+// @ts-expect-error: a primitive is no nested map
+
+takeNested({
+  outer: 5
+});
+// @ts-expect-error: nested conditionals block inference like top-level ones
+
+takeNestedCond({
+  a: {
+    inner: 1
+  }
 });
 console.log('ok');

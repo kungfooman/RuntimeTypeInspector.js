@@ -33,9 +33,22 @@ function testConcreteConditionPasses() {
   };
   return hasUnresolvedBase(node) === false;
 }
-// Nested lazy spots (arrays of erased indexed access) are found.
-function testNestedLazySpotFound() {
-  const node = {
+// Erased markers in eager positions never bail: tsc pins the base from the
+// source, so unions like `M[K] | undefined` and arrays like `Array<M[K]>`
+// always accept the value and the fallback must run instead.
+function testEagerPositionsPass() {
+  const unionNode = {
+    type: 'union',
+    members: [
+      {
+        type: 'indexedAccess',
+        index: '"a"',
+        object: 'any',
+      },
+      'undefined',
+    ],
+  };
+  const arrayNode = {
     type: 'array',
     elementType: {
       type: 'indexedAccess',
@@ -43,7 +56,16 @@ function testNestedLazySpotFound() {
       object: 'any',
     },
   };
-  return hasUnresolvedBase(node) === true;
+  const bareNode = {
+    type: 'indexedAccess',
+    index: 'K',
+    object: 'any',
+  };
+  return (
+    hasUnresolvedBase(unionNode) === false &&
+    hasUnresolvedBase(arrayNode) === false &&
+    hasUnresolvedBase(bareNode) === false
+  );
 }
 // Eager containers over final types (even `any`) stay on the fallback.
 function testEagerAnyPasses() {
@@ -59,10 +81,43 @@ function testEagerAnyPasses() {
   const unionHolds = hasUnresolvedBase(unionNode);
   return arrayHolds === false && unionHolds === false;
 }
+// Nested mappings recurse per key in the fallback, so they never bail:
+// each level materializes from its own value exactly like tsc infers it.
+function testNestedMappingPasses() {
+  const node = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: {
+        type: 'indexedAccess',
+        index: 'K',
+        object: 'any',
+      },
+    },
+    element: 'J',
+    result: 'number',
+  };
+  return hasUnresolvedBase(node) === false;
+}
+// `keyof` over an erased base still blocks: its keys cannot be enumerated
+// from the value alone, so a result like `keyof M` stays failing closed.
+function testErasedKeyofBlocks() {
+  const erased = {
+    type: 'keyof',
+    argument: 'any',
+  };
+  const named = {
+    type: 'keyof',
+    argument: 'Widget',
+  };
+  return hasUnresolvedBase(erased) === true && hasUnresolvedBase(named) === false;
+}
 export const tests = [
   testConditionOverErasedBlocks,
   testBareErasedPasses,
   testConcreteConditionPasses,
-  testNestedLazySpotFound,
+  testEagerPositionsPass,
   testEagerAnyPasses,
+  testNestedMappingPasses,
+  testErasedKeyofBlocks,
 ];

@@ -150,6 +150,8 @@ const tests = [
   ...(await import('./src-runtime/valueKeys.spec.js'                )).tests,
   ...(await import('./src-runtime/isIdentityMapping.spec.js'        )).tests,
   ...(await import('./src-runtime/hasUnresolvedBase.spec.js'        )).tests,
+  ...(await import('./src-runtime/mentionsErased.spec.js'           )).tests,
+  ...(await import('./src-runtime/resolveEagerUnresolved.spec.js'   )).tests,
   ...(await import('./src-runtime/materializeUtility.spec.js'        )).tests,
   ...(await import('./src-runtime/resolveObjectSide.spec.js'         )).tests,
   ...(await import('./src-runtime/createTypeFromIndexedAccess.spec.js')).tests,

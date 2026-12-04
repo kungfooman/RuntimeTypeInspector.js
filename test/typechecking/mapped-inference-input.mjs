@@ -62,6 +62,27 @@ export function takeDirect(m) {
 export function takeShadow(m) {
   return m;
 }
+/**
+ * @template M
+ * @param {{[K in keyof M]: M[K] | undefined}} m
+ */
+export function takeUnionRes(m) {
+  return m;
+}
+/**
+ * @template M
+ * @param {{[K in keyof M]: {[J in keyof M[K]]: number}}} m
+ */
+export function takeNested(m) {
+  return m;
+}
+/**
+ * @template M
+ * @param {{[K in keyof M]: {[J in keyof M[K]]: M[K][J] extends number ? {n: number} : {s: string}}}} m
+ */
+export function takeNestedCond(m) {
+  return m;
+}
 class Widget {
   constructor() {
     this.name = 'widget';
@@ -92,4 +113,12 @@ takeExclude({other: true});
 takeDirect(new Widget());
 // @ts-expect-error: shadowed key variables resolve to nothing usable
 takeShadow({a: 1});
+takeUnionRes({a: 'x'}); // ok: the union always accepts the inferred member
+takeNested({outer: {inner: 1}}); // ok: every level infers from its source
+// @ts-expect-error: string is no number
+takeNested({outer: {inner: 'x'}});
+// @ts-expect-error: a primitive is no nested map
+takeNested({outer: 5});
+// @ts-expect-error: nested conditionals block inference like top-level ones
+takeNestedCond({a: {inner: 1}});
 console.log('ok');

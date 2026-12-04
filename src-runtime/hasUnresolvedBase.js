@@ -1,19 +1,22 @@
+import {mentionsErased} from "./mentionsErased.js";
 /**
- * Reports whether a mapping result still references an erased template
- * (`any` or `unknown` left by substitution) inside a lazy position: an
- * indexed access object (`M[K]` with `M` erased) or a condition branch.
- * tsc cannot infer through those positions, so a call like
- * `takeCond({a: 1})` against `{[K in keyof M]: M[K] extends number ? ...}`
- * rejects everything; the fallback must fail closed the same way instead of
- * checking per-key against an undecidable condition. Eager positions (bare
- * `any`, unions, arrays) never trigger: `any` there is a final verdict both
- * checkers agree on.
+ * Reports whether a mapping result still needs an erased template base in a
+ * lazy position, where tsc cannot infer and rejects every call. Only two
+ * positions are lazy: a condition subtree that mentions an erased marker
+ * anywhere inside (even in an eager-looking branch, the condition itself
+ * blocks inference), and a `keyof` over an erased base (its keys cannot be
+ * enumerated). Everywhere else the marker is eager: tsc pins the base from
+ * the source object, so the call always passes and the fallback must not
+ * bail. That covers bare results (handled as identity), unions like
+ * `M[K] | undefined`, arrays like `Array<M[K]>`, and object or tuple slots.
+ * Nested mappings are eager too: the fallback recurses per key instead.
  * @param {*} node - The mapping result subtree to scan.
- * @returns {boolean} True when a lazy position mentions an erased marker.
+ * @returns {boolean} True when a lazy position needs the erased base.
  * @example
  * hasUnresolvedBase({type: 'condition', checkType: {type: 'indexedAccess', index: 'K', object: 'any'}, extendsType: 'number', trueType: 'number', falseType: 'string'});
  * // true
- * hasUnresolvedBase('any');
+ * @example
+ * hasUnresolvedBase({type: 'union', members: [{type: 'indexedAccess', index: '"a"', object: 'any'}, 'undefined']});
  * // false
  */
 function hasUnresolvedBase(node) {
@@ -21,11 +24,20 @@ function hasUnresolvedBase(node) {
     return false;
   }
   if (node.type === 'indexedAccess') {
-    return node.object === 'any' || node.object === 'unknown';
+    return false;
+  }
+  if (node.type === 'condition') {
+    return mentionsErased(node);
+  }
+  if (node.type === 'mapping') {
+    return false;
   }
   if (node.type === 'keyof') {
     const arg = node.argument;
-    return arg === 'any' || arg === 'unknown' || hasUnresolvedBase(arg);
+    if (arg === 'any' || arg === 'unknown') {
+      return true;
+    }
+    return hasUnresolvedBase(arg);
   }
   if (Array.isArray(node)) {
     return node.some(hasUnresolvedBase);

@@ -1,8 +1,9 @@
-import {createTypeFromMapping} from "./createTypeFromMapping.js";
-import {hasUnresolvedBase    } from "./hasUnresolvedBase.js";
-import {isIdentityMapping    } from "./isIdentityMapping.js";
-import {valueKeys            } from "./valueKeys.js";
-import {deepFreeze           } from "./deepFreeze.js";
+import {createTypeFromMapping } from "./createTypeFromMapping.js";
+import {hasUnresolvedBase     } from "./hasUnresolvedBase.js";
+import {isIdentityMapping     } from "./isIdentityMapping.js";
+import {resolveEagerUnresolved} from "./resolveEagerUnresolved.js";
+import {valueKeys             } from "./valueKeys.js";
+import {deepFreeze            } from "./deepFreeze.js";
 /**
  * Materializes a mapped type against a runtime value. The normal path covers
  * every resolvable iterable; when the keys are unresolvable because the
@@ -11,10 +12,14 @@ import {deepFreeze           } from "./deepFreeze.js";
  * in for the inferred shape, matching how TypeScript infers a homomorphic
  * mapped type from its source. Direct identity results (`M[K]`) pass every
  * key as `unknown` like tsc does, while results that nest the erased marker
- * in a lazy position (conditionals, deeper indexed access) stay failing
- * closed because tsc cannot infer through those either. Non-objects never
- * fall back: a primitive cannot supply keys, so the caller keeps failing
- * closed exactly as before.
+ * in a lazy position (conditionals, `keyof` over the erased base) stay
+ * failing closed because tsc cannot infer through those either. Eager
+ * positions (unions, arrays, object slots) never bail: tsc pins the base
+ * from the source and the call always passes. A result that is itself a
+ * nested mapping recurses per key, so arbitrarily deep homomorphic nesting
+ * infers exactly like tsc; a nested conditional still fails closed through
+ * the same lazy check. Non-objects never fall back: a primitive cannot
+ * supply keys, so the caller keeps failing closed exactly as before.
  * @param {*} expect - The mapping node to materialize.
  * @param {*} value - The actual value that will be validated.
  * @param {console["warn"]} warn - Function to warn with.
@@ -59,9 +64,26 @@ function createMappingForValue(expect, value, warn) {
   if (hasUnresolvedBase(expect.result)) {
     return undefined;
   }
+  if (expect.result !== null && typeof expect.result === 'object' && expect.result.type === 'mapping') {
+    /** @type {Record<string, import('./validateType.js').Type>} */
+    const nestedProperties = {};
+    for (const key of valueKeys(value)) {
+      const nested = createMappingForValue(expect.result, value[key], warn);
+      if (nested === undefined) {
+        return undefined;
+      }
+      nestedProperties[key] = nested;
+    }
+    return deepFreeze({
+      type: 'object',
+      properties: nestedProperties,
+      optional: false,
+    });
+  }
   const fallback = {
     ...expect,
     keepDropped: true,
+    result: resolveEagerUnresolved(expect.result),
     iterable: {
       type: 'union',
       members: valueKeys(value).map((key) => JSON.stringify(key)),
