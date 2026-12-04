@@ -1,5 +1,5 @@
 /**
- * Inference through a mapped type alias falls back to the value's own keys: `takeMap` infers `M` from its argument through `ListenerMap<M, ...>`, whose `keyof M` iterable has nothing to iterate while `M` is still unpinned, so the checker used to fail closed with `validateMapping: missing tempTypeObject` on well-formed listener maps. The fallback materializes the mapping from the passed object's keys instead, and every value is still checked against its per-key listener, so well-formed maps pass and non-function listeners still warn. Every throwing call carries `@ts-expect-error`, so a tsc-strict run is green if and only if each directive is consumed and nothing else errors; `*-errors.json` pins the same sequence for RTI.
+ * Inference through a mapped type alias falls back to the value's own keys: `takeMap` infers `M` from its argument through `ListenerMap<M, ...>`, whose `keyof M` iterable has nothing to iterate while `M` is still unpinned, so the checker used to fail closed with `validateMapping: missing tempTypeObject` on well-formed listener maps. The fallback materializes the mapping from the passed object's keys (own plus prototype members, so class methods are seen exactly like `keyof` sees them) and every value is still checked against its per-key listener, so well-formed maps pass and non-function listeners still warn. Identity results (`M[K]`) pass every key as `unknown` like tsc does, `as Exclude` drops are kept because tsc checks every source value and never excess-checks inferred targets, and results tsc cannot infer through (conditionals over the erased template, shadowed key variables) stay failing closed. Deliberate gaps with tsc verdicts: nested identities like `Array<M[K]>` stay failing closed while tsc checks them precisely; template-literal `as` renames keep the key best-effort while tsc reverse-infers the source and excess-checks it; symbol keys are never collected; function values only check `typeof` (so a mistyped handler body passes RTI while tsc rejects it, exactly like concrete maps already did); inference stays per-argument, so a second parameter cannot retroactively fail the first. Every throwing call carries `@ts-expect-error`, so a tsc-strict run is green if and only if each directive is consumed and nothing else errors; `*-errors.json` pins the same sequence for RTI.
  */
 /**
  * @template {string} K
@@ -27,6 +27,49 @@ export function takeMap(m) {
 export function takeConcrete(m) {
   return m;
 }
+/**
+ * @template M
+ * @param {{[K in keyof M]: M[K]}} m
+ */
+export function takeIdent(m) {
+  return m;
+}
+/**
+ * @template M
+ * @param {{[K in keyof M]: M[K] extends number ? number : string}} m
+ */
+export function takeCond(m) {
+  return m;
+}
+/**
+ * @template M
+ * @param {{[K in keyof M as Exclude<K, "drop">]: number}} m
+ */
+export function takeExclude(m) {
+  return m;
+}
+/**
+ * @template M
+ * @param {{[K in keyof M]: number}} m
+ */
+export function takeDirect(m) {
+  return m;
+}
+/**
+ * @template M
+ * @param {{[M in keyof M]: number}} m
+ */
+export function takeShadow(m) {
+  return m;
+}
+class Widget {
+  constructor() {
+    this.name = 'widget';
+  }
+  render() {
+    return this.name;
+  }
+}
 /** @param {{layer: string}} e */
 function addLayer({layer}) {
   console.log(layer);
@@ -35,4 +78,18 @@ takeMap({layeradd: addLayer}); // ok: inferred M pins to the passed shape
 takeConcrete({layeradd: addLayer}); // ok: concrete M materializes directly
 // @ts-expect-error: 42 is no listener function
 takeMap({layeradd: 42});
+takeIdent({a: 1, b: 'x'}); // ok: identity infers the source shape
+// @ts-expect-error: conditionals block inference, nothing satisfies the target
+takeCond({a: 1, b: 'x'});
+// @ts-expect-error: conditionals block inference, nothing satisfies the target
+takeCond({a: true});
+takeExclude({keep: 1, drop: 2}); // ok: every source value is a number
+// @ts-expect-error: string is no number
+takeExclude({keep: 1, drop: 'x'});
+// @ts-expect-error: boolean is no number
+takeExclude({other: true});
+// @ts-expect-error: render is no number
+takeDirect(new Widget());
+// @ts-expect-error: shadowed key variables resolve to nothing usable
+takeShadow({a: 1});
 console.log('ok');

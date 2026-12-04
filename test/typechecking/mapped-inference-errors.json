@@ -6,6 +6,51 @@
       "value": {
         "layeradd": 42
       }
+    },
+    {
+      "loc": "takeCond",
+      "name": "m",
+      "value": {
+        "a": 1,
+        "b": "x"
+      }
+    },
+    {
+      "loc": "takeCond",
+      "name": "m",
+      "value": {
+        "a": true
+      }
+    },
+    {
+      "loc": "takeExclude",
+      "name": "m",
+      "value": {
+        "drop": "x",
+        "keep": 1
+      }
+    },
+    {
+      "loc": "takeExclude",
+      "name": "m",
+      "value": {
+        "other": true
+      }
+    },
+    {
+      "loc": "takeDirect",
+      "name": "m",
+      "value": {
+        "$type": "Widget",
+        "name": "widget"
+      }
+    },
+    {
+      "loc": "takeShadow",
+      "name": "m",
+      "value": {
+        "a": 1
+      }
     }
   ]
 }

@@ -5,6 +5,7 @@ import {recurse              } from "./validators.js";
  * @property {import('./validateType.js').Type} iterable - The iterable.
  * @property {string} element - The element.
  * @property {import('./validateType.js').Type} result - The result.
+ * @property {boolean} [keepDropped] - Inference fallback keeps `as`-dropped keys.
  */
 /**
  * @param {*} value - The actual value that we need to validate.

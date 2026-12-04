@@ -67,9 +67,102 @@ function testEmptyObjectMaterializesEmpty() {
   const out = createMappingForValue(unresolvableMapping(), {}, warn);
   return out !== undefined && Object.keys(out.properties).length === 0;
 }
+// Direct identity over an erased base passes every key as `unknown`,
+// mirroring tsc inferring the source shape for `{[K in keyof M]: M[K]}`.
+function testIdentityMaterializesUnknown() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'any',
+    },
+    element: 'K',
+    result: {
+      type: 'indexedAccess',
+      index: 'K',
+      object: 'any',
+    },
+  };
+  const value = {
+    a: 1,
+    b: 'x',
+  };
+  const out = createMappingForValue(expect, value, warn);
+  return (
+    out !== undefined &&
+    out.properties.a === 'unknown' &&
+    out.properties.b === 'unknown'
+  );
+}
+// Conditional results over an erased base stay failing closed: tsc cannot
+// infer through them either and rejects every call the same way.
+function testDeferredConditionBails() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'any',
+    },
+    element: 'K',
+    result: {
+      type: 'condition',
+      checkType: {
+        type: 'indexedAccess',
+        index: 'K',
+        object: 'any',
+      },
+      extendsType: 'number',
+      trueType: 'number',
+      falseType: 'string',
+    },
+  };
+  const value = {
+    a: 1,
+  };
+  return createMappingForValue(expect, value, warn) === undefined;
+}
+// Class instances materialize prototype members too, so a method checked
+// against a data type fails exactly like tsc reports it.
+function testClassInstanceSeesMethods() {
+  class Widget {
+    constructor() {
+      this.name = 'w';
+    }
+    render() {
+      return this.name;
+    }
+  }
+  const out = createMappingForValue(unresolvableMapping(), new Widget(), warn);
+  return (
+    out !== undefined &&
+    out.properties.name === 'number' &&
+    out.properties.render === 'number'
+  );
+}
+// A key variable shadowing its own iterable is degenerate: tsc scopes the
+// name to the key and rejects every call, so the fallback stays closed too.
+function testShadowedElementBails() {
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: 'M',
+    },
+    element: 'M',
+    result: 'number',
+  };
+  const value = {
+    a: 1,
+  };
+  return createMappingForValue(expect, value, warn) === undefined;
+}
 export const tests = [
   testFallbackUsesValueKeys,
   testResolvableIgnoresValueKeys,
   testPrimitiveValueStaysUnresolvable,
   testEmptyObjectMaterializesEmpty,
+  testIdentityMaterializesUnknown,
+  testDeferredConditionBails,
+  testClassInstanceSeesMethods,
+  testShadowedElementBails,
 ];

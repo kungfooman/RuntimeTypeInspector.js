@@ -1,12 +1,20 @@
 import {createTypeFromMapping} from "./createTypeFromMapping.js";
+import {hasUnresolvedBase    } from "./hasUnresolvedBase.js";
+import {isIdentityMapping    } from "./isIdentityMapping.js";
+import {valueKeys            } from "./valueKeys.js";
+import {deepFreeze           } from "./deepFreeze.js";
 /**
  * Materializes a mapped type against a runtime value. The normal path covers
  * every resolvable iterable; when the keys are unresolvable because the
  * mapped template was never pinned by inference (for example `keyof M` with
  * `M` still `any` inside `ListenerMap<M, ...>`), the value's own keys stand
  * in for the inferred shape, matching how TypeScript infers a homomorphic
- * mapped type from its source. Non-objects never fall back: a primitive
- * cannot supply keys, so the caller keeps failing closed.
+ * mapped type from its source. Direct identity results (`M[K]`) pass every
+ * key as `unknown` like tsc does, while results that nest the erased marker
+ * in a lazy position (conditionals, deeper indexed access) stay failing
+ * closed because tsc cannot infer through those either. Non-objects never
+ * fall back: a primitive cannot supply keys, so the caller keeps failing
+ * closed exactly as before.
  * @param {*} expect - The mapping node to materialize.
  * @param {*} value - The actual value that will be validated.
  * @param {console["warn"]} warn - Function to warn with.
@@ -27,12 +35,36 @@ function createMappingForValue(expect, value, warn) {
   if (expect === null || typeof expect !== 'object' || expect.iterable === undefined) {
     return undefined;
   }
-  const keys = Object.keys(value);
+  // A key variable shadowing its own iterable (`{[M in keyof M]: ...}`) is
+  // degenerate: tsc scopes the name to the key everywhere and rejects every
+  // call, so no fallback may invent keys for it.
+  const {element, iterable} = expect;
+  const isBareShadow = element !== undefined && iterable === element;
+  const isKeyofShadow = element !== undefined && iterable.type === 'keyof' && iterable.argument === element;
+  if (isBareShadow || isKeyofShadow) {
+    return undefined;
+  }
+  if (isIdentityMapping(expect)) {
+    /** @type {Record<string, import('./validateType.js').Type>} */
+    const properties = {};
+    for (const key of valueKeys(value)) {
+      properties[key] = 'unknown';
+    }
+    return deepFreeze({
+      type: 'object',
+      properties,
+      optional: false,
+    });
+  }
+  if (hasUnresolvedBase(expect.result)) {
+    return undefined;
+  }
   const fallback = {
     ...expect,
+    keepDropped: true,
     iterable: {
       type: 'union',
-      members: keys.map((key) => JSON.stringify(key)),
+      members: valueKeys(value).map((key) => JSON.stringify(key)),
     },
   };
   return createTypeFromMapping(fallback, warn);
