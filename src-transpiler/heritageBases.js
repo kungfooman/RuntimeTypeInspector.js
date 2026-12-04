@@ -10,6 +10,9 @@
  * @example
  * heritageBases('interface EventMap extends A, B<C> {\n}').join(',');
  * // 'A,B'
+ * @example
+ * heritageBases('interface ListOf<TItem extends Item> extends List {\n}').join(',');
+ * // 'List'
  */
 function heritageBases(slice) {
   if (!/^\s*(?:export\s+)?(?:declare\s+)?interface\s/u.test(slice)) {
@@ -17,7 +20,34 @@ function heritageBases(slice) {
   }
   const open = slice.indexOf('{');
   const head = open === -1 ? slice : slice.slice(0, open);
-  const at = head.search(/extends\s/);
+  // The heritage `extends` sits at type-argument depth zero: a constraint
+  // `extends` inside the parameter list (`<T extends Element>`) nests and
+  // must not match, or the constraint target would harvest as a parent
+  // while the real parent stays home.
+  const isHeritageAt = (index) => {
+    if (!head.startsWith('extends', index)) {
+      return false;
+    }
+    const before = index === 0 ? ' ' : head[index - 1];
+    if (/[\w$]/u.test(before)) {
+      return false;
+    }
+    const after = head[index + 'extends'.length];
+    return after !== undefined && /\s/u.test(after);
+  };
+  let angleDepth = 0;
+  let at = -1;
+  for (let index = 0; index < head.length; index++) {
+    const char = head[index];
+    if (char === '<') {
+      angleDepth++;
+    } else if (char === '>') {
+      angleDepth--;
+    } else if (angleDepth === 0 && char === 'e' && isHeritageAt(index)) {
+      at = index;
+      break;
+    }
+  }
   if (at === -1) {
     return [];
   }

@@ -27,8 +27,24 @@ function testKeyofUnknownStaysClosed() {
   // Unresolvable names keep failing closed like before.
   return validateType('x', expandType('keyof Nope'), 'loc', 'key', true, silent, 0) === false;
 }
+function testKeyofUnionKeepsCommonKeys() {
+  // `keyof (A | B)` is the keys common to every member: a shared key
+  // passes while a key from only one side fails, like tsc computes it.
+  const type = expandType('keyof ({a: string, shared: string} | {b: string, shared: string})');
+  return validateType('shared', type, 'loc', 'key', true, silent, 0) === true &&
+    validateType('a', type, 'loc', 'key', true, silent, 0) === false &&
+    validateType('b', type, 'loc', 'key', true, silent, 0) === false;
+}
+function testKeyofUnionFailsClosedOnUnknownMember() {
+  // A union with an unresolvable member resolves nothing: the whole
+  // check fails closed instead of guessing from the known side.
+  const type = expandType('keyof ({a: string} | Nope)');
+  return validateType('a', type, 'loc', 'key', true, silent, 0) === false;
+}
 export const tests = [
   testKeyofGlobal,
   testKeyofRegisteredClass,
   testKeyofUnknownStaysClosed,
+  testKeyofUnionKeepsCommonKeys,
+  testKeyofUnionFailsClosedOnUnknownMember,
 ];

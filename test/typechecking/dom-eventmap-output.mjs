@@ -2,6 +2,160 @@ registerTypedef('ClickableEventName', {
 "type": "keyof",
 "argument": "HTMLElementEventMap"
 });
+registerTypedef('WindowEventMap', {
+"type": "intersection",
+"members": [
+"GlobalEventHandlersEventMap",
+"WindowEventHandlersEventMap",
+{
+"type": "object",
+"properties": {
+"DOMContentLoaded": "Event",
+"devicemotion": "DeviceMotionEvent",
+"deviceorientation": "DeviceOrientationEvent",
+"deviceorientationabsolute": "DeviceOrientationEvent",
+"gamepadconnected": "GamepadEvent",
+"gamepaddisconnected": "GamepadEvent",
+"orientationchange": "Event"
+}
+}
+]
+});
+registerTypedef('WindowEventHandlersEventMap', {
+"type": "object",
+"properties": {
+"afterprint": "Event",
+"beforeprint": "Event",
+"beforeunload": "BeforeUnloadEvent",
+"gamepadconnected": "GamepadEvent",
+"gamepaddisconnected": "GamepadEvent",
+"hashchange": "HashChangeEvent",
+"languagechange": "Event",
+"message": "MessageEvent",
+"messageerror": "MessageEvent",
+"offline": "Event",
+"online": "Event",
+"pagehide": "PageTransitionEvent",
+"pagereveal": "PageRevealEvent",
+"pageshow": "PageTransitionEvent",
+"pageswap": "PageSwapEvent",
+"popstate": "PopStateEvent",
+"rejectionhandled": "PromiseRejectionEvent",
+"storage": "StorageEvent",
+"unhandledrejection": "PromiseRejectionEvent",
+"unload": "Event"
+}
+});
+registerTypedef('GlobalEventHandlersEventMap', {
+"type": "object",
+"properties": {
+"abort": "UIEvent",
+"animationcancel": "AnimationEvent",
+"animationend": "AnimationEvent",
+"animationiteration": "AnimationEvent",
+"animationstart": "AnimationEvent",
+"auxclick": "PointerEvent",
+"beforeinput": "InputEvent",
+"beforematch": "Event",
+"beforetoggle": "ToggleEvent",
+"blur": "FocusEvent",
+"cancel": "Event",
+"canplay": "Event",
+"canplaythrough": "Event",
+"change": "Event",
+"click": "PointerEvent",
+"close": "Event",
+"compositionend": "CompositionEvent",
+"compositionstart": "CompositionEvent",
+"compositionupdate": "CompositionEvent",
+"contextlost": "Event",
+"contextmenu": "PointerEvent",
+"contextrestored": "Event",
+"copy": "ClipboardEvent",
+"cuechange": "Event",
+"cut": "ClipboardEvent",
+"dblclick": "MouseEvent",
+"drag": "DragEvent",
+"dragend": "DragEvent",
+"dragenter": "DragEvent",
+"dragleave": "DragEvent",
+"dragover": "DragEvent",
+"dragstart": "DragEvent",
+"drop": "DragEvent",
+"durationchange": "Event",
+"emptied": "Event",
+"ended": "Event",
+"error": "ErrorEvent",
+"focus": "FocusEvent",
+"focusin": "FocusEvent",
+"focusout": "FocusEvent",
+"formdata": "FormDataEvent",
+"gotpointercapture": "PointerEvent",
+"input": "Event",
+"invalid": "Event",
+"keydown": "KeyboardEvent",
+"keypress": "KeyboardEvent",
+"keyup": "KeyboardEvent",
+"load": "Event",
+"loadeddata": "Event",
+"loadedmetadata": "Event",
+"loadstart": "Event",
+"lostpointercapture": "PointerEvent",
+"mousedown": "MouseEvent",
+"mouseenter": "MouseEvent",
+"mouseleave": "MouseEvent",
+"mousemove": "MouseEvent",
+"mouseout": "MouseEvent",
+"mouseover": "MouseEvent",
+"mouseup": "MouseEvent",
+"paste": "ClipboardEvent",
+"pause": "Event",
+"play": "Event",
+"playing": "Event",
+"pointercancel": "PointerEvent",
+"pointerdown": "PointerEvent",
+"pointerenter": "PointerEvent",
+"pointerleave": "PointerEvent",
+"pointermove": "PointerEvent",
+"pointerout": "PointerEvent",
+"pointerover": "PointerEvent",
+"pointerrawupdate": "Event",
+"pointerup": "PointerEvent",
+"progress": "ProgressEvent",
+"ratechange": "Event",
+"reset": "Event",
+"resize": "UIEvent",
+"scroll": "Event",
+"scrollend": "Event",
+"securitypolicyviolation": "SecurityPolicyViolationEvent",
+"seeked": "Event",
+"seeking": "Event",
+"select": "Event",
+"selectionchange": "Event",
+"selectstart": "Event",
+"slotchange": "Event",
+"stalled": "Event",
+"submit": "SubmitEvent",
+"suspend": "Event",
+"timeupdate": "Event",
+"toggle": "ToggleEvent",
+"touchcancel": "TouchEvent",
+"touchend": "TouchEvent",
+"touchmove": "TouchEvent",
+"touchstart": "TouchEvent",
+"transitioncancel": "TransitionEvent",
+"transitionend": "TransitionEvent",
+"transitionrun": "TransitionEvent",
+"transitionstart": "TransitionEvent",
+"volumechange": "Event",
+"waiting": "Event",
+"webkitanimationend": "Event",
+"webkitanimationiteration": "Event",
+"webkitanimationstart": "Event",
+"webkittransitionend": "Event",
+"wheel": "WheelEvent"
+}
+});
 registerTypedef('Window', {
 "type": "intersection",
 "members": [
@@ -3798,116 +3952,6 @@ registerTypedef('HTMLElementEventMap', {
 "GlobalEventHandlersEventMap"
 ]
 });
-registerTypedef('GlobalEventHandlersEventMap', {
-"type": "object",
-"properties": {
-"abort": "UIEvent",
-"animationcancel": "AnimationEvent",
-"animationend": "AnimationEvent",
-"animationiteration": "AnimationEvent",
-"animationstart": "AnimationEvent",
-"auxclick": "PointerEvent",
-"beforeinput": "InputEvent",
-"beforematch": "Event",
-"beforetoggle": "ToggleEvent",
-"blur": "FocusEvent",
-"cancel": "Event",
-"canplay": "Event",
-"canplaythrough": "Event",
-"change": "Event",
-"click": "PointerEvent",
-"close": "Event",
-"compositionend": "CompositionEvent",
-"compositionstart": "CompositionEvent",
-"compositionupdate": "CompositionEvent",
-"contextlost": "Event",
-"contextmenu": "PointerEvent",
-"contextrestored": "Event",
-"copy": "ClipboardEvent",
-"cuechange": "Event",
-"cut": "ClipboardEvent",
-"dblclick": "MouseEvent",
-"drag": "DragEvent",
-"dragend": "DragEvent",
-"dragenter": "DragEvent",
-"dragleave": "DragEvent",
-"dragover": "DragEvent",
-"dragstart": "DragEvent",
-"drop": "DragEvent",
-"durationchange": "Event",
-"emptied": "Event",
-"ended": "Event",
-"error": "ErrorEvent",
-"focus": "FocusEvent",
-"focusin": "FocusEvent",
-"focusout": "FocusEvent",
-"formdata": "FormDataEvent",
-"gotpointercapture": "PointerEvent",
-"input": "Event",
-"invalid": "Event",
-"keydown": "KeyboardEvent",
-"keypress": "KeyboardEvent",
-"keyup": "KeyboardEvent",
-"load": "Event",
-"loadeddata": "Event",
-"loadedmetadata": "Event",
-"loadstart": "Event",
-"lostpointercapture": "PointerEvent",
-"mousedown": "MouseEvent",
-"mouseenter": "MouseEvent",
-"mouseleave": "MouseEvent",
-"mousemove": "MouseEvent",
-"mouseout": "MouseEvent",
-"mouseover": "MouseEvent",
-"mouseup": "MouseEvent",
-"paste": "ClipboardEvent",
-"pause": "Event",
-"play": "Event",
-"playing": "Event",
-"pointercancel": "PointerEvent",
-"pointerdown": "PointerEvent",
-"pointerenter": "PointerEvent",
-"pointerleave": "PointerEvent",
-"pointermove": "PointerEvent",
-"pointerout": "PointerEvent",
-"pointerover": "PointerEvent",
-"pointerrawupdate": "Event",
-"pointerup": "PointerEvent",
-"progress": "ProgressEvent",
-"ratechange": "Event",
-"reset": "Event",
-"resize": "UIEvent",
-"scroll": "Event",
-"scrollend": "Event",
-"securitypolicyviolation": "SecurityPolicyViolationEvent",
-"seeked": "Event",
-"seeking": "Event",
-"select": "Event",
-"selectionchange": "Event",
-"selectstart": "Event",
-"slotchange": "Event",
-"stalled": "Event",
-"submit": "SubmitEvent",
-"suspend": "Event",
-"timeupdate": "Event",
-"toggle": "ToggleEvent",
-"touchcancel": "TouchEvent",
-"touchend": "TouchEvent",
-"touchmove": "TouchEvent",
-"touchstart": "TouchEvent",
-"transitioncancel": "TransitionEvent",
-"transitionend": "TransitionEvent",
-"transitionrun": "TransitionEvent",
-"transitionstart": "TransitionEvent",
-"volumechange": "Event",
-"waiting": "Event",
-"webkitanimationend": "Event",
-"webkitanimationiteration": "Event",
-"webkitanimationstart": "Event",
-"webkittransitionend": "Event",
-"wheel": "WheelEvent"
-}
-});
 registerTypedef('ElementEventMap', {
 "type": "object",
 "properties": {
@@ -3928,7 +3972,9 @@ registerTypedef('ElementEventMap', {
 * which stays green if and only if each `@ts-expect-error` below is
 * consumed and nothing else errors; `*-errors.json` pins the same
 * sequence for RTI. Member types stay shallow (one event map does not drag
-* in half the library), and names outside lib.dom.d.ts still warn.
+* in half the library, and names outside lib.dom.d.ts still warn).
+* `keyof` over a union of maps reads the keys common to every member
+* (matching tsc): a name from only one side still warns.
 */
 /** @typedef {keyof HTMLElementEventMap} ClickableEventName */
 /**
@@ -3995,6 +4041,26 @@ youCanAddABreakpointHere();
 return name;
 }
 registerClass(onWindowProp, 'onWindowProp');
+/**
+* @param {keyof (HTMLElementEventMap | WindowEventMap)} name
+*/
+export function onEitherMap(name) {
+if (!inspectType(name, {
+"type": "keyof",
+"argument": {
+"type": "union",
+"members": [
+"HTMLElementEventMap",
+"WindowEventMap"
+]
+},
+"optional": false
+}, 'onEitherMap', 'name')) {
+youCanAddABreakpointHere();
+}
+return name;
+}
+registerClass(onEitherMap, 'onEitherMap');
 onEvent('click');
 onMany({
 focus: () => {},
@@ -4004,4 +4070,9 @@ pointerdown: () => {}
 onWindowProp('document');
 // @ts-expect-error: notakey is no browser event name
 onEvent('notakey');
+onEitherMap('click');
+// @ts-expect-error: afterprint is a Window-only event name
+onEitherMap('afterprint');
+// @ts-expect-error: notakey is in neither map
+onEitherMap('notakey');
 console.log('ok');

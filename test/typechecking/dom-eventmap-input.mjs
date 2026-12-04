@@ -11,7 +11,9 @@
  * which stays green if and only if each `@ts-expect-error` below is
  * consumed and nothing else errors; `*-errors.json` pins the same
  * sequence for RTI. Member types stay shallow (one event map does not drag
- * in half the library), and names outside lib.dom.d.ts still warn.
+ * in half the library, and names outside lib.dom.d.ts still warn).
+ * `keyof` over a union of maps reads the keys common to every member
+ * (matching tsc): a name from only one side still warns.
  */
 /** @typedef {keyof HTMLElementEventMap} ClickableEventName */
 /**
@@ -33,9 +35,20 @@ export function onEvent(name) {
 export function onWindowProp(name) {
   return name;
 }
+/**
+ * @param {keyof (HTMLElementEventMap | WindowEventMap)} name
+ */
+export function onEitherMap(name) {
+  return name;
+}
 onEvent('click');
 onMany({focus: () => {}, keydown: () => {}, pointerdown: () => {}});
 onWindowProp('document');
 // @ts-expect-error: notakey is no browser event name
 onEvent('notakey');
+onEitherMap('click');
+// @ts-expect-error: afterprint is a Window-only event name
+onEitherMap('afterprint');
+// @ts-expect-error: notakey is in neither map
+onEitherMap('notakey');
 console.log('ok');

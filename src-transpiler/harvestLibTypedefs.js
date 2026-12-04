@@ -8,8 +8,9 @@ import {heritageBases    } from './heritageBases.js';
 import {parseJSDocTypedef} from './jsdoc-parsing-depfree/parseJSDocTypedef.js';
 // Library text and declaration index, read once per process: the DOM
 // library is 1.8MB, so rescanning it per file would tax every transpile.
-// Entries map a name to every slice that declares it (interfaces and
-// type aliases alike); misses stay misses, exactly like the `.ts`
+// Entries map a name to its first declaration slice (interfaces and
+// type aliases alike; lib.dom.d.ts declares each name once, so
+// first-wins loses nothing); misses stay misses, exactly like the `.ts`
 // harvester's unresolvable imports.
 let libText;
 let libIndex;
@@ -233,6 +234,7 @@ function libDeclarations() {
  * yields nothing, and the reference stays unresolved exactly like today.
  * @example
  * harvestLibTypedefs(['NotALibType'], expandType).typedefs;
+ * // {}
  * @param {string[]} names - The requested type names.
  * @param {Function} expandType - Expands a type shorthand to its structure.
  * @returns {{typedefs: Record<string, object>, typedefTemplates: Record<string, string[]>}} The harvested typedefs.

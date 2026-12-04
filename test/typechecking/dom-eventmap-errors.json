@@ -4,6 +4,16 @@
       "loc": "onEvent",
       "name": "name",
       "value": "notakey"
+    },
+    {
+      "loc": "onEitherMap",
+      "name": "name",
+      "value": "afterprint"
+    },
+    {
+      "loc": "onEitherMap",
+      "name": "name",
+      "value": "notakey"
     }
   ]
 }

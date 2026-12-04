@@ -55,6 +55,21 @@ function testHarvestClosesOverHeritage() {
     hasElement === true
   );
 }
+// A constrained parameter list does not confuse heritage: `NodeListOf`
+// closes over `NodeList` (its real parent), never over `Node` (its
+// constraint target), so `keyof` sees the inherited members.
+function testHarvestIgnoresConstraintExtends() {
+  const {typedefs} = harvestLibTypedefs(['NodeListOf'], expandType);
+  const names = Object.keys(typedefs);
+  const hasSelf = names.includes('NodeListOf');
+  const hasParent = names.includes('NodeList');
+  const hasConstraint = names.includes('Node');
+  return (
+    hasSelf === true &&
+    hasParent === true &&
+    hasConstraint === false
+  );
+}
 // Unknown names harvest nothing: references stay unresolved exactly
 // like they do without the library fallback.
 function testUnknownNameHarvestsNothing() {
@@ -67,5 +82,6 @@ export const tests = [
   testAliasSliceStopsAtDepthZeroSemicolon,
   testFunctionAliasSurvivesArrow,
   testHarvestClosesOverHeritage,
+  testHarvestIgnoresConstraintExtends,
   testUnknownNameHarvestsNothing,
 ];
