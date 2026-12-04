@@ -281,6 +281,34 @@ function testUnionResultMaterializes() {
   const out = createMappingForValue(expect, value, warn);
   return out !== undefined && out.properties.a !== undefined;
 }
+// An identity over a record constraint resolves every key against the
+// constraint: tsc pins the template to the source shape, so a conforming
+// value materializes with the constraint member per key.
+function testConstraintIdentityResolves() {
+  const base = {
+    type: 'record',
+    key: 'string',
+    val: 'number',
+  };
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: base,
+    },
+    element: 'K',
+    result: {
+      type: 'indexedAccess',
+      index: 'K',
+      object: base,
+    },
+  };
+  const value = {
+    a: 1,
+  };
+  const out = createMappingForValue(expect, value, warn);
+  return out !== undefined && out.properties.a === 'number';
+}
 export const tests = [
   testFallbackUsesValueKeys,
   testResolvableIgnoresValueKeys,
@@ -294,4 +322,5 @@ export const tests = [
   testNestedPrimitiveBails,
   testNestedConditionBails,
   testUnionResultMaterializes,
+  testConstraintIdentityResolves,
 ];

@@ -1,9 +1,10 @@
-import {createTypeFromMapping } from "./createTypeFromMapping.js";
-import {hasUnresolvedBase     } from "./hasUnresolvedBase.js";
-import {isIdentityMapping     } from "./isIdentityMapping.js";
-import {resolveEagerUnresolved} from "./resolveEagerUnresolved.js";
-import {valueKeys             } from "./valueKeys.js";
-import {deepFreeze            } from "./deepFreeze.js";
+import {createConstraintIdentity} from "./createConstraintIdentity.js";
+import {createTypeFromMapping   } from "./createTypeFromMapping.js";
+import {hasUnresolvedBase       } from "./hasUnresolvedBase.js";
+import {isIdentityMapping       } from "./isIdentityMapping.js";
+import {resolveEagerUnresolved  } from "./resolveEagerUnresolved.js";
+import {valueKeys               } from "./valueKeys.js";
+import {deepFreeze              } from "./deepFreeze.js";
 /**
  * Materializes a mapped type against a runtime value. The normal path covers
  * every resolvable iterable; when the keys are unresolvable because the
@@ -11,7 +12,10 @@ import {deepFreeze            } from "./deepFreeze.js";
  * `M` still `any` inside `ListenerMap<M, ...>`), the value's own keys stand
  * in for the inferred shape, matching how TypeScript infers a homomorphic
  * mapped type from its source. Direct identity results (`M[K]`) pass every
- * key as `unknown` like tsc does, while results that nest the erased marker
+ * key as `unknown` like tsc does; an identity over an unpinned constraint
+ * base instead resolves every key against the constraint, with keys the
+ * constraint does not name passing as `unknown` like the inferred shape
+ * extending the constraint. Results that nest the erased marker
  * in a lazy position (conditionals, `keyof` over the erased base) stay
  * failing closed because tsc cannot infer through those either. Eager
  * positions (unions, arrays, object slots) never bail: tsc pins the base
@@ -58,6 +62,14 @@ function createMappingForValue(expect, value, warn) {
     return deepFreeze({
       type: 'object',
       properties,
+      optional: false,
+    });
+  }
+  const constrained = createConstraintIdentity(expect, value);
+  if (constrained !== undefined) {
+    return deepFreeze({
+      type: 'object',
+      properties: constrained,
       optional: false,
     });
   }

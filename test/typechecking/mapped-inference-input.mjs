@@ -83,6 +83,13 @@ export function takeNested(m) {
 export function takeNestedCond(m) {
   return m;
 }
+/**
+ * @template {Record<string, number>} M
+ * @param {{[K in keyof M]: M[K]}} m
+ */
+export function takeConstrained(m) {
+  return m;
+}
 class Widget {
   constructor() {
     this.name = 'widget';
@@ -121,4 +128,7 @@ takeNested({outer: {inner: 'x'}});
 takeNested({outer: 5});
 // @ts-expect-error: nested conditionals block inference like top-level ones
 takeNestedCond({a: {inner: 1}});
+takeConstrained({a: 1, b: 2}); // ok: every member satisfies the constraint
+// @ts-expect-error: string is no number
+takeConstrained({a: 'x'});
 console.log('ok');

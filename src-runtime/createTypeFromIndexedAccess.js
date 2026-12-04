@@ -1,8 +1,10 @@
-import {getTypeKeys      } from "./getTypeKeys.js";
-import {stripKey         } from "./stripKey.js";
-import {resolveObjectSide} from "./resolveObjectSide.js";
+/** @import {IndexedAccess} from './validateIndexedAccess.js' */
+import {indexRecordValue } from './indexRecordValue.js';
+import {getTypeKeys      } from './getTypeKeys.js';
+import {resolveObjectSide} from './resolveObjectSide.js';
+import {stripKey         } from './stripKey.js';
 /**
- * @param {import('./validateIndexedAccess.js').IndexedAccess} expect - The supposed type information of said value.
+ * @param {IndexedAccess} expect - The supposed type information of said value.
  * @param {console["warn"]} warn - Function to warn with.
  * @returns {import('./validateType.js').TypeObject|undefined} - New type that can be used for validation.
  * @example
@@ -14,6 +16,14 @@ function createTypeFromIndexedAccess(expect, warn) {
   const {object, index} = expect;
   const resolvedObject = resolveObjectSide(object, warn);
   if (!resolvedObject || !resolvedObject.properties) {
+    // Records carry no property map, but a string-literal index names the
+    // value type exactly (`Record<string, number>["a"]` is `number`), so it
+    // resolves instead of failing closed. Anything else keeps the failure
+    // below, exactly as before.
+    const fromRecord = indexRecordValue(object, index);
+    if (fromRecord !== undefined) {
+      return fromRecord;
+    }
     warn('validateIndexedAccess: unresolvable indexed access', {expect});
     return;
   }

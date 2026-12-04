@@ -450,6 +450,39 @@ export function takeNestedCond(m) {
   return m;
 }
 registerClass(takeNestedCond, 'takeNestedCond');
+
+/**
+ * @template {Record<string, number>} M
+ * @param {{[K in keyof M]: M[K]}} m
+ */
+
+export function takeConstrained(m) {
+  const rtiTemplates = {
+    "M": {
+      "type": "record",
+      "key": "string",
+      "val": "number"
+    }
+  };
+  if (!inspectTypeWithTemplates(m, {
+    "type": "mapping",
+    "iterable": {
+      "type": "keyof",
+      "argument": "M"
+    },
+    "element": "K",
+    "result": {
+      "type": "indexedAccess",
+      "index": "K",
+      "object": "M"
+    },
+    "optional": false
+  }, 'takeConstrained', 'm', rtiTemplates)) {
+    youCanAddABreakpointHere();
+  }
+  return m;
+}
+registerClass(takeConstrained, 'takeConstrained');
 class Widget {
   constructor() {
     this.name = 'widget';
@@ -576,5 +609,18 @@ takeNestedCond({
   a: {
     inner: 1
   }
+});
+takeConstrained({
+  a: 1,
+  b: 2
+}); // ok: every member satisfies the constraint
+
+// @ts-expect-error: string is no number
+
+ // ok: every member satisfies the constraint
+
+// @ts-expect-error: string is no number
+takeConstrained({
+  a: 'x'
 });
 console.log('ok');

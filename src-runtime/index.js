@@ -12,6 +12,8 @@ export * from './resolveEagerUnresolved.js';
 export * from './hasUnresolvedBase.js';
 export * from './mentionsErased.js';
 export * from './isIdentityMapping.js';
+export * from './createConstraintIdentity.js';
+export * from './indexRecordValue.js';
 export * from './valueKeys.js';
 export * from './applyQuestionModifier.js';
 export * from './applyReadonlyModifier.js';

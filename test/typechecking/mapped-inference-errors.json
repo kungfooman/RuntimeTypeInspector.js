@@ -76,6 +76,13 @@
           "inner": 1
         }
       }
+    },
+    {
+      "loc": "takeConstrained",
+      "name": "m",
+      "value": {
+        "a": "x"
+      }
     }
   ]
 }

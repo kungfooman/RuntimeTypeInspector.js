@@ -152,6 +152,8 @@ const tests = [
   ...(await import('./src-runtime/hasUnresolvedBase.spec.js'        )).tests,
   ...(await import('./src-runtime/mentionsErased.spec.js'           )).tests,
   ...(await import('./src-runtime/resolveEagerUnresolved.spec.js'   )).tests,
+  ...(await import('./src-runtime/indexRecordValue.spec.js'         )).tests,
+  ...(await import('./src-runtime/createConstraintIdentity.spec.js'  )).tests,
   ...(await import('./src-runtime/materializeUtility.spec.js'        )).tests,
   ...(await import('./src-runtime/resolveObjectSide.spec.js'         )).tests,
   ...(await import('./src-runtime/createTypeFromIndexedAccess.spec.js')).tests,
