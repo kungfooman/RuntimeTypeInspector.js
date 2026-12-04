@@ -1,5 +1,5 @@
 /**
- * Inference through a mapped type alias falls back to the value's own keys: `takeMap` infers `M` from its argument through `ListenerMap<M, ...>`, whose `keyof M` iterable has nothing to iterate while `M` is still unpinned, so the checker used to fail closed with `validateMapping: missing tempTypeObject` on well-formed listener maps. The fallback materializes the mapping from the passed object's keys (own plus prototype members, so class methods are seen exactly like `keyof` sees them) and every value is still checked against its per-key listener, so well-formed maps pass and non-function listeners still warn. Identity results (`M[K]`) pass every key as `unknown` like tsc does, `as Exclude` drops are kept because tsc checks every source value and never excess-checks inferred targets, and results tsc cannot infer through (conditionals over the erased template, shadowed key variables) stay failing closed. Deliberate gaps with tsc verdicts: nested identities like `Array<M[K]>` stay failing closed while tsc checks them precisely; template-literal `as` renames keep the key best-effort while tsc reverse-infers the source and excess-checks it; symbol keys are never collected; function values only check `typeof` (so a mistyped handler body passes RTI while tsc rejects it, exactly like concrete maps already did); inference stays per-argument, so a second parameter cannot retroactively fail the first. Every throwing call carries `@ts-expect-error`, so a tsc-strict run is green if and only if each directive is consumed and nothing else errors; `*-errors.json` pins the same sequence for RTI.
+ * Inference through a mapped type alias falls back to the value's own keys: `takeMap` infers `M` from its argument through `ListenerMap<M, ...>`, whose `keyof M` iterable has nothing to iterate while `M` is still unpinned, so the checker used to fail closed with `validateMapping: missing tempTypeObject` on well-formed listener maps. The fallback materializes the mapping from the passed object's keys (own plus prototype members, so class methods are seen exactly like `keyof` sees them) and every value is still checked against its per-key listener, so well-formed maps pass and non-function listeners still warn. Identity results (`M[K]`) pass every key as `unknown` like tsc does, and identities over a record or object constraint resolve every key against the constraint (record members check against the value type, keys a literal constraint does not name pass as `unknown` like the inferred shape extending it). `as Exclude` drops are kept because tsc checks every source value and never excess-checks inferred targets, and results tsc cannot infer through (conditionals over the erased template, shadowed key variables) stay failing closed. Deliberate gaps with tsc verdicts: primitives carry no keys to infer from, so they warn while tsc collapses the map to `{}` and accepts every non-nullish value (`null` warns on both sides); template-literal `as` renames keep the key best-effort while tsc reverse-infers the source and excess-checks it; symbol keys are never collected; non-identity results over constraint bases stay failing closed while tsc infers through; fully literal constraints excess-fail extra keys while tsc infers through; function values only check `typeof` (so a mistyped handler body passes RTI while tsc rejects it, exactly like concrete maps already did); inference stays per-argument, so a second parameter cannot retroactively fail the first. Every throwing call carries `@ts-expect-error`, so a tsc-strict run is green if and only if each directive is consumed and nothing else errors; `*-errors.json` pins the same sequence for RTI.
  */
 /**
  * @template {string} K
@@ -90,6 +90,21 @@ export function takeNestedCond(m) {
 export function takeConstrained(m) {
   return m;
 }
+/** @typedef {Record<string, number>} MyMap */
+/**
+ * @template {MyMap} M
+ * @param {{[K in keyof M]: M[K]}} m
+ */
+export function takeTypedefConstrained(m) {
+  return m;
+}
+/**
+ * @template {number[]} M
+ * @param {{[K in keyof M]: M[K]}} m
+ */
+export function takeArrayConstrained(m) {
+  return m;
+}
 class Widget {
   constructor() {
     this.name = 'widget';
@@ -131,4 +146,16 @@ takeNestedCond({a: {inner: 1}});
 takeConstrained({a: 1, b: 2}); // ok: every member satisfies the constraint
 // @ts-expect-error: string is no number
 takeConstrained({a: 'x'});
+// @ts-expect-error: null is no map
+takeIdent(null);
+// @ts-expect-error: null is neither a map nor undefined
+takeUnionRes(null);
+// @ts-expect-error: null extends no record constraint
+takeConstrained(null);
+takeTypedefConstrained({a: 1}); // ok: the typedef resolves before checking
+// @ts-expect-error: string is no number
+takeTypedefConstrained({a: 'x'});
+takeArrayConstrained([1, 2]); // ok: every index satisfies the element type
+// @ts-expect-error: string is no number
+takeArrayConstrained([1, 'x']);
 console.log('ok');

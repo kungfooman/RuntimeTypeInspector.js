@@ -23,7 +23,7 @@ function indexRecordValue(object, index) {
   if (object === null || typeof object !== 'object' || object.type !== 'record') {
     return undefined;
   }
-  if (object.key !== undefined && object.key !== 'string') {
+  if (object.key !== 'string') {
     return undefined;
   }
   if (object.val === undefined) {

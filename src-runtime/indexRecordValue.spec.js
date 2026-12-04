@@ -65,6 +65,42 @@ function testNonStringKeyMisses() {
   };
   return indexRecordValue(object, '"1"') === undefined;
 }
+// A union of literals resolves the same way: every member names the value
+// type, so the record still answers with it.
+function testUnionIndexResolves() {
+  const object = {
+    type: 'record',
+    key: 'string',
+    val: 'number',
+  };
+  const index = {
+    type: 'union',
+    members: ['"a"', '"b"'],
+  };
+  return indexRecordValue(object, index) === 'number';
+}
+// A non-string key type stays unresolvable: only string-keyed records have
+// a single value type to answer with.
+function testNodeKeyMisses() {
+  const object = {
+    type: 'record',
+    key: {
+      type: 'union',
+      members: ['"a"'],
+    },
+    val: 'number',
+  };
+  return indexRecordValue(object, '"a"') === undefined;
+}
+// A missing key field stays unresolvable: every producer names the key, so
+// a keyless record is malformed and fails closed.
+function testMissingKeyMisses() {
+  const object = {
+    type: 'record',
+    val: 'number',
+  };
+  return indexRecordValue(object, '"a"') === undefined;
+}
 export const tests = [
   testLiteralIndexResolves,
   testEveryLiteralResolves,
@@ -72,4 +108,7 @@ export const tests = [
   testTemplateIndexMisses,
   testNonRecordMisses,
   testNonStringKeyMisses,
+  testUnionIndexResolves,
+  testNodeKeyMisses,
+  testMissingKeyMisses,
 ];

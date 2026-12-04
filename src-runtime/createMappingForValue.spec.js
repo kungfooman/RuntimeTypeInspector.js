@@ -309,6 +309,35 @@ function testConstraintIdentityResolves() {
   const out = createMappingForValue(expect, value, warn);
   return out !== undefined && out.properties.a === 'number';
 }
+// An identity over an array constraint checks indices against the element
+// type: tsc checks the inferred tuple against the constraint member by
+// member, so a conforming array materializes with the element per index.
+function testConstraintArrayResolves() {
+  const base = {
+    type: 'array',
+    elementType: 'number',
+  };
+  const expect = {
+    type: 'mapping',
+    iterable: {
+      type: 'keyof',
+      argument: base,
+    },
+    element: 'K',
+    result: {
+      type: 'indexedAccess',
+      index: 'K',
+      object: base,
+    },
+  };
+  const value = [1, 2];
+  const out = createMappingForValue(expect, value, warn);
+  return (
+    out !== undefined &&
+    out.properties[0] === 'number' &&
+    out.properties[1] === 'number'
+  );
+}
 export const tests = [
   testFallbackUsesValueKeys,
   testResolvableIgnoresValueKeys,
@@ -323,4 +352,5 @@ export const tests = [
   testNestedConditionBails,
   testUnionResultMaterializes,
   testConstraintIdentityResolves,
+  testConstraintArrayResolves,
 ];

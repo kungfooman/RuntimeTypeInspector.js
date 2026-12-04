@@ -83,6 +83,36 @@
       "value": {
         "a": "x"
       }
+    },
+    {
+      "loc": "takeIdent",
+      "name": "m",
+      "value": null
+    },
+    {
+      "loc": "takeUnionRes",
+      "name": "m",
+      "value": null
+    },
+    {
+      "loc": "takeConstrained",
+      "name": "m",
+      "value": null
+    },
+    {
+      "loc": "takeTypedefConstrained",
+      "name": "m",
+      "value": {
+        "a": "x"
+      }
+    },
+    {
+      "loc": "takeArrayConstrained",
+      "name": "m",
+      "value": [
+        1,
+        "x"
+      ]
     }
   ]
 }
