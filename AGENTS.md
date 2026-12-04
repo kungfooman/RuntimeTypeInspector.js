@@ -141,7 +141,7 @@ When the user hands you tests (repro files, `./tmp` snippets, demo cases), make 
   `strictNullChecks` live apart in
   `playcanvas-tower-strictnull-input.mjs` with per-setting expectations
   in comments.
-- Prove the tests bite: stash the fix and show they fail, pop and show green.
+- Prove the tests bite: stash the fix and show they fail, pop and show green. Guard the stash first: a push with no changes stashes nothing, so confirm the new entry exists (and pop it by name) instead of blind-popping whatever entry happens to be on top.
 - Every unit test gets a comment stating its expectation up front; then
   verify it (mutation: break the code, watch it fail) and fix whatever is
   wrong — test or code — until the expectation holds for the right reason.
