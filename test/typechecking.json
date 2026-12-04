@@ -232,6 +232,10 @@
     "output": "./test/typechecking/named-subclass-output.mjs"
   },
   {
+    "input": "./test/typechecking/new-array-input.mjs",
+    "output": "./test/typechecking/new-array-output.mjs"
+  },
+  {
     "input": "./test/typechecking/new-computed-callee-input.mjs",
     "output": "./test/typechecking/new-computed-callee-output.mjs"
   },
