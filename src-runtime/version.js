@@ -7,7 +7,7 @@
  */
 const RTI_INFO = {
   "version": "6.0.0",
-  "commit": "44b28a0728407faa172e850d25eb400bd0f7faea",
-  "subject": "Register function declarations as classes so bundled renames keep validating",
+  "commit": "f8d7988c07a9c651a659af66b1a245cab3228256",
+  "subject": "Pin holey `new Array(n)` rejection with out-param fixture",
 };
 export {RTI_INFO};

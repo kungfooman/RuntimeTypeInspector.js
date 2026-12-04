@@ -1,0 +1,12 @@
+{
+  "throws": [
+    {
+      "loc": "fill",
+      "name": "dst"
+    },
+    {
+      "loc": "take",
+      "name": "dst"
+    }
+  ]
+}

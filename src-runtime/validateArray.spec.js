@@ -21,6 +21,17 @@ function testEmptySlotsFail() {
   // Preallocated slots are holes too.
   return validateType(new Array(3), numbers(), 'loc', 'name', true, warn, 0) === false;
 }
+function testHalfFilledFailsAtFirstHole() {
+  // A buffer filled halfway then shared: the callee-filled prefix is fine,
+  // but the untouched tail is holes, so the check fails at the first one.
+  // This is the under-filled twin of the `new Array(n)` out-param shape
+  // (earcut `sortBuf`, filled fully by `radixPass`): no entry check can
+  // tell the two apart, so both fail and only dense buffers pass.
+  const half = new Array(4);
+  half[0] = 1;
+  half[1] = 2;
+  return validateType(half, numbers(), 'loc', 'name', true, warn, 0) === false;
+}
 function testExplicitUndefinedFails() {
   // Explicit `undefined` entries fail like holes do: the key is present
   // (`0 in [undefined]`), only absent indices are holes.
@@ -62,6 +73,7 @@ const tests = [
   testWrongElementFails,
   testLengthExtendedHolesFail,
   testEmptySlotsFail,
+  testHalfFilledFailsAtFirstHole,
   testExplicitUndefinedFails,
   testFrozenPasses,
   testTypedArraysFail,
