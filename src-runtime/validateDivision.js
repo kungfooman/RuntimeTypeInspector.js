@@ -35,8 +35,14 @@ function validateDivision(lhs, rhs, loc = 'unspecified') {
     validateDivisionAddWarning(ret, 'number', loc, 'division', `validateDivision> NaN`, {lhs, rhs});
   }
   if (!isFinite(ret)) {
-    const msg = `validateDivision> +-Infinity`;
-    validateDivisionAddWarning(ret, 'number', loc, 'division', msg, {lhs, rhs});
+    // Honors the same opt-out as validateNumber: with
+    // `checkInfinity: false` infinities pass `number`, so a division
+    // that overflows (matter.js solver shares like `1/contactCount`)
+    // stays silent. NaN above still always warns.
+    if (options.checkInfinity) {
+      const msg = `validateDivision> +-Infinity`;
+      validateDivisionAddWarning(ret, 'number', loc, 'division', msg, {lhs, rhs});
+    }
   }
   return ret;
 }
