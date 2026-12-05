@@ -1,109 +1,199 @@
 /**
- * Inference through a mapped type alias falls back to the value's own keys: `takeMap` infers `M` from its argument through `ListenerMap<M, ...>`, whose `keyof M` iterable has nothing to iterate while `M` is still unpinned, so the checker used to fail closed with `validateMapping: missing tempTypeObject` on well-formed listener maps. The fallback materializes the mapping from the passed object's keys (own plus prototype members, so class methods are seen exactly like `keyof` sees them) and every value is still checked against its per-key listener, so well-formed maps pass and non-function listeners still warn. Identity results (`M[K]`) pass every key as `unknown` like tsc does, and identities over a record or object constraint resolve every key against the constraint (record members check against the value type, keys a literal constraint does not name pass as `unknown` like the inferred shape extending it). `as Exclude` drops are kept because tsc checks every source value and never excess-checks inferred targets, and results tsc cannot infer through (conditionals over the erased template, shadowed key variables) stay failing closed. Deliberate gaps with tsc verdicts: primitives carry no keys to infer from, so they warn while tsc collapses the map to `{}` and accepts every non-nullish value (`null` warns on both sides); template-literal `as` renames keep the key best-effort while tsc reverse-infers the source and excess-checks it; symbol keys are never collected; non-identity results over constraint bases stay failing closed while tsc infers through; fully literal constraints excess-fail extra keys while tsc infers through; function values only check `typeof` (so a mistyped handler body passes RTI while tsc rejects it, exactly like concrete maps already did); inference stays per-argument, so a second parameter cannot retroactively fail the first. Every throwing call carries `@ts-expect-error`, so a tsc-strict run is green if and only if each directive is consumed and nothing else errors; `*-errors.json` pins the same sequence for RTI.
+ * Inference through a mapped type alias falls back to the value's own keys: `takeMap` infers `MapType` from its argument through `ListenerMap<MapType, ...>`, whose `keyof MapType` iterable has nothing to iterate while `MapType` is still unpinned, so the checker used to fail closed with `validateMapping: missing tempTypeObject` on well-formed listener maps. The fallback materializes the mapping from the passed object's keys (own plus prototype members, so class methods are seen exactly like `keyof` sees them) and every value is still checked against its per-key listener, so well-formed maps pass and non-function listeners still warn. Identity results (`MapType[MapKey]`) pass every key as `unknown` like tsc does, and identities over a record or object constraint resolve every key against the constraint (record members check against the value type, keys a literal constraint does not name pass as `unknown` like the inferred shape extending it). `as Exclude` drops are kept because tsc checks every source value and never excess-checks inferred targets, and results tsc cannot infer through (conditionals over the erased template, shadowed key variables) stay failing closed. Deliberate gaps with tsc verdicts: primitives carry no keys to infer from, so they warn while tsc collapses the map to `{}` and accepts every non-nullish value (`null` warns on both sides); template-literal `as` renames keep the key best-effort while tsc reverse-infers the source and excess-checks it; symbol keys are never collected; non-identity results over constraint bases stay failing closed while tsc infers through; fully literal constraints excess-fail extra keys while tsc infers through; function values only check `typeof` (so a mistyped handler body passes RTI while tsc rejects it, exactly like concrete maps already did); inference stays per-argument, so a second parameter cannot retroactively fail the first. Every throwing call carries `@ts-expect-error`, so a tsc-strict run is green if and only if each directive is consumed and nothing else errors; `*-errors.json` pins the same sequence for RTI.
  */
 /**
- * @template {string} K
- * @template {object} E
- * @template [T=object]
- * @typedef {(e: (Pick<E, K & keyof E> & {[type: string]: {kind: string}})[K] & {target: T}) => void} Listener
+ * @template {string} EventName - The name of the subscribed event, one key of the event map
+ * @template {object} EventMap - The map from event names to event payloads
+ * @template [EventTarget=object] - The target the listener receives alongside the event
+ * @typedef {(
+ *   event: (Pick<EventMap, EventName & keyof EventMap> & {
+ *     [type: string]: {
+ *       kind: string
+ *     }
+ *   })[EventName] & {
+ *     target: EventTarget
+ *   }
+ * ) => void} Listener
  */
 /**
- * @template M
- * @template {object} E
- * @template [T=object]
- * @typedef {{[K in keyof M]: Listener<K & string, E, T>}} ListenerMap
+ * @template MapType - The source shape the mapping iterates over
+ * @template {object} EventMap - The map from event names to event payloads
+ * @template [EventTarget=object] - The target the listener receives alongside the event
+ * @typedef {{
+ *   [MapKey in keyof MapType]: Listener<MapKey & string, EventMap, EventTarget>
+ * }} ListenerMap
  */
-/** @typedef {{layeradd: {layer: string}}} WidgetEventMap */
 /**
- * @template M
- * @param {ListenerMap<M, WidgetEventMap, object>} m
+ * @typedef {{
+ *   layeradd: {
+ *     layer: string
+ *   }
+ * }} WidgetEventMap
  */
-export function takeMap(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {ListenerMap<MapType, WidgetEventMap, object>} value - The map to check
+ */
+export function takeMap(value) {
+  return value;
 }
 /**
- * @param {ListenerMap<WidgetEventMap, WidgetEventMap, object>} m
+ * @param {ListenerMap<WidgetEventMap, WidgetEventMap, object>} value - The map to check
  */
-export function takeConcrete(m) {
-  return m;
+export function takeConcrete(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M]: M[K]}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType]: MapType[MapKey]
+ * }} IdentityMap
  */
-export function takeIdent(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {IdentityMap<MapType>} value - The map to check
+ */
+export function takeIdent(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M]: M[K] extends number ? number : string}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType]: MapType[MapKey] extends number ? number : string
+ * }} ConditionalMap
  */
-export function takeCond(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {ConditionalMap<MapType>} value - The map to check
+ */
+export function takeCond(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M as Exclude<K, "drop">]: number}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType as Exclude<MapKey, "drop">]: number
+ * }} ExcludeDropMap
  */
-export function takeExclude(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {ExcludeDropMap<MapType>} value - The map to check
+ */
+export function takeExclude(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M]: number}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType]: number
+ * }} DirectNumberMap
  */
-export function takeDirect(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {DirectNumberMap<MapType>} value - The map to check
+ */
+export function takeDirect(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[M in keyof M]: number}} m
+ * @template ShadowedMap - The source shape whose key scope is shadowed
+ * @typedef {{
+ *   [ShadowedMap in keyof ShadowedMap]: number
+ * }} ShadowMap
  */
-export function takeShadow(m) {
-  return m;
+/**
+ * @template ShadowedMap - The source shape whose key scope is shadowed
+ * @param {ShadowMap<ShadowedMap>} value - The map to check
+ */
+export function takeShadow(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M]: M[K] | undefined}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType]: MapType[MapKey] | undefined
+ * }} UnionResultMap
  */
-export function takeUnionRes(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {UnionResultMap<MapType>} value - The map to check
+ */
+export function takeUnionRes(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M]: {[J in keyof M[K]]: number}}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType]: {
+ *     [InnerKey in keyof MapType[MapKey]]: number
+ *   }
+ * }} NestedMap
  */
-export function takeNested(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {NestedMap<MapType>} value - The map to check
+ */
+export function takeNested(value) {
+  return value;
 }
 /**
- * @template M
- * @param {{[K in keyof M]: {[J in keyof M[K]]: M[K][J] extends number ? {n: number} : {s: string}}}} m
+ * @template MapType - The source shape inferred from the passed map
+ * @typedef {{
+ *   [MapKey in keyof MapType]: {
+ *     [InnerKey in keyof MapType[MapKey]]: MapType[MapKey][InnerKey] extends number ? {
+ *       n: number
+ *     } : {
+ *       s: string
+ *     }
+ *   }
+ * }} NestedConditionalMap
  */
-export function takeNestedCond(m) {
-  return m;
+/**
+ * @template MapType - The source shape inferred from the passed map
+ * @param {NestedConditionalMap<MapType>} value - The map to check
+ */
+export function takeNestedCond(value) {
+  return value;
 }
 /**
- * @template {Record<string, number>} M
- * @param {{[K in keyof M]: M[K]}} m
+ * @template {Record<string, number>} ConstrainedMap - The constraint the inferred shape must extend
+ * @typedef {{
+ *   [MapKey in keyof ConstrainedMap]: ConstrainedMap[MapKey]
+ * }} ConstrainedIdentityMap
  */
-export function takeConstrained(m) {
-  return m;
+/**
+ * @template {Record<string, number>} ConstrainedMap - The constraint the inferred shape must extend
+ * @param {ConstrainedIdentityMap<ConstrainedMap>} value - The map to check
+ */
+export function takeConstrained(value) {
+  return value;
 }
 /** @typedef {Record<string, number>} MyMap */
 /**
- * @template {MyMap} M
- * @param {{[K in keyof M]: M[K]}} m
+ * @template {MyMap} TypedefMap - The typedef constraint the inferred shape must extend
+ * @typedef {{
+ *   [MapKey in keyof TypedefMap]: TypedefMap[MapKey]
+ * }} TypedefConstrainedMap
  */
-export function takeTypedefConstrained(m) {
-  return m;
+/**
+ * @template {MyMap} TypedefMap - The typedef constraint the inferred shape must extend
+ * @param {TypedefConstrainedMap<TypedefMap>} value - The map to check
+ */
+export function takeTypedefConstrained(value) {
+  return value;
 }
 /**
- * @template {number[]} M
- * @param {{[K in keyof M]: M[K]}} m
+ * @template {number[]} ArrayMap - The array constraint the inferred tuple must extend
+ * @typedef {{
+ *   [MapKey in keyof ArrayMap]: ArrayMap[MapKey]
+ * }} ArrayConstrainedMap
  */
-export function takeArrayConstrained(m) {
-  return m;
+/**
+ * @template {number[]} ArrayMap - The array constraint the inferred tuple must extend
+ * @param {ArrayConstrainedMap<ArrayMap>} value - The map to check
+ */
+export function takeArrayConstrained(value) {
+  return value;
 }
 class Widget {
   constructor() {
@@ -113,12 +203,17 @@ class Widget {
     return this.name;
   }
 }
-/** @param {{layer: string}} e */
+/**
+ * @typedef {{
+ *   layer: string
+ * }} LayerEvent
+ */
+/** @param {LayerEvent} event - The added layer */
 function addLayer({layer}) {
   console.log(layer);
 }
-takeMap({layeradd: addLayer}); // ok: inferred M pins to the passed shape
-takeConcrete({layeradd: addLayer}); // ok: concrete M materializes directly
+takeMap({layeradd: addLayer}); // ok: inferred MapType pins to the passed shape
+takeConcrete({layeradd: addLayer}); // ok: concrete MapType materializes directly
 // @ts-expect-error: 42 is no listener function
 takeMap({layeradd: 42});
 takeIdent({a: 1, b: 'x'}); // ok: identity infers the source shape

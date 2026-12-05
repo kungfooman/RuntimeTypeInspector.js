@@ -8,7 +8,7 @@ import {mentionsErased} from "./mentionsErased.js";
  * enumerated). Everywhere else the marker is eager: tsc pins the base from
  * the source object, so the call always passes and the fallback must not
  * bail. That covers bare results (handled as identity), unions like
- * `M[K] | undefined`, arrays like `Array<M[K]>`, and object or tuple slots.
+ * `MapType[MapKey] | undefined`, arrays like `Array<MapType[MapKey]>`, and object or tuple slots.
  * Nested mappings are eager too: the fallback recurses per key instead.
  * @param {*} node - The mapping result subtree to scan.
  * @returns {boolean} True when a lazy position needs the erased base.

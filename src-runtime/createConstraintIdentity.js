@@ -7,13 +7,14 @@ import {typedefs                   } from './registerTypedef.js';
 import {valueKeys                  } from './valueKeys.js';
 /**
  * Materializes the per-key property map for an identity mapping over an
- * unpinned constraint base: `{[K in keyof C]: C[K]}` where `C` is the
+ * unpinned constraint base: `{[MapKey in keyof ConstrainedMap]:
+ * ConstrainedMap[MapKey]}` where `ConstrainedMap` is the
  * declared constraint of a never-pinned template (for example
  * `Record<string, number>`, a typedef naming one, an array, or an object
- * literal from `@template {{a: number}} M`). A typedef-named constraint
+ * literal). A typedef-named constraint
  * substitutes to the bare name, so the registry is chased to the declared
  * shape first (generic references instantiate with their arguments). tsc
- * pins `M` to the source shape and checks every value against the
+ * pins `ConstrainedMap` to the source shape and checks every value against the
  * constraint member, so each
  * value key resolves against the constraint: record members check against
  * the value type, array indices check against the element type, and keys

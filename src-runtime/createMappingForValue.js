@@ -8,10 +8,10 @@ import {deepFreeze              } from "./deepFreeze.js";
 /**
  * Materializes a mapped type against a runtime value. The normal path covers
  * every resolvable iterable; when the keys are unresolvable because the
- * mapped template was never pinned by inference (for example `keyof M` with
- * `M` still `any` inside `ListenerMap<M, ...>`), the value's own keys stand
+ * mapped template was never pinned by inference (for example `keyof MapType` with
+ * `MapType` still `any` inside `ListenerMap<MapType, ...>`), the value's own keys stand
  * in for the inferred shape, matching how TypeScript infers a homomorphic
- * mapped type from its source. Direct identity results (`M[K]`) pass every
+ * mapped type from its source. Direct identity results (`MapType[MapKey]`) pass every
  * key as `unknown` like tsc does; an identity over an unpinned constraint
  * base instead resolves every key against the constraint, with keys the
  * constraint does not name passing as `unknown` like the inferred shape
@@ -44,7 +44,7 @@ function createMappingForValue(expect, value, warn) {
   if (expect === null || typeof expect !== 'object' || expect.iterable === undefined) {
     return undefined;
   }
-  // A key variable shadowing its own iterable (`{[M in keyof M]: ...}`) is
+  // A key variable shadowing its own iterable (`{[ShadowedMap in keyof ShadowedMap]: ...}`) is
   // degenerate: tsc scopes the name to the key everywhere and rejects every
   // call, so no fallback may invent keys for it.
   const {element, iterable} = expect;

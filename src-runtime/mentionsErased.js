@@ -1,6 +1,6 @@
 /**
  * Reports whether a type subtree mentions an erased template marker: an
- * indexed access over `any` or `unknown` (what an unpinned `M[K]` erases to),
+ * indexed access over `any` or `unknown` (what an unpinned `MapType[MapKey]` erases to),
  * or a `keyof` over `any` or `unknown`. The scan descends everywhere,
  * including inside conditions and nested mappings, because it answers the
  * conservative question "could evaluating this need the erased base". Bare

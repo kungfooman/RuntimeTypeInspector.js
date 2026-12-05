@@ -1,7 +1,7 @@
 /**
  * Rewrites erased template markers in eager positions to `unknown`. An
- * unpinned `M[K]` erases to an indexed access over `any` (or `unknown`); in
- * eager positions (a union member like `M[K] | undefined`, an array element,
+ * unpinned `MapType[MapKey]` erases to an indexed access over `any` (or `unknown`); in
+ * eager positions (a union member like `MapType[MapKey] | undefined`, an array element,
  * an object slot, or the bare result) tsc pins the base from the source
  * object, so the value always satisfies that slot and `unknown` is exactly
  * right. Lazy subtrees are returned untouched: conditions and `keyof` nodes
