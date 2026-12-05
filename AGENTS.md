@@ -260,6 +260,12 @@ ASCII punctuation only: no unicode decorations (em dashes, curly quotes,
 arrows), and do not sprinkle hyphens and dashes everywhere; use normal
 sentences with regular word spacing instead.
 
+## Templates
+
+Every `@template` tag carries a description after the name, separated by ` - ` like `@param` descriptions (`@template {string} EventName - The name of the subscribed event, one key of the event map`). Documented type parameters are JSDoc's super power: TypeScript cannot attach prose to a type parameter at all, so this is where the most readable type code possible lives. A template without a description is an incomplete declaration, no matter how obvious the name feels today. No lint rule checks this in the pinned plugin version, so the eye enforces it on every block you write or touch; leave untouched machinery alone instead of renaming across it.
+- Name every template like a variable, never like an alphabet slot: `EventName`, `EventMap`, `EventTarget`, never `K`, `E`, `T`. Single letters collide and the reader cannot tell which is which (see `## Code style`, never abbreviate identifiers). Demos, fixtures, public typedefs and PR primer inputs always use full names, because they are what the user reads first.
+- Break long bodies across lines instead of compressing them into one unreadable line: the type expression may span lines, but the first token stays on the `@typedef {` line, because `tsc` rejects a break immediately after a bare opening brace. Open a multiline body with `{(` and break after the paren instead, which both checkers accept, and indent every deeper level by two spaces like code.
+
 ## Threat model
 
 Runtime Type Inspector operates against trusted application code and is intended to catch accidental runtime type violations, not defend against deliberate attempts to deceive the inspector. Accidental cross-realm incompatibility (rejecting legitimate foreign values) and accidental misclassification (accepting values that do not satisfy the intended type contract) are both in scope. Deliberate spoofing through mechanisms such as Symbol.toStringTag or fabricated constructor names is explicitly out of scope. Cross-realm brand and constructor checks are pragmatic compatibility heuristics, not security boundaries.
