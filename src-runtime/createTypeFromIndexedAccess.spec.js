@@ -38,10 +38,25 @@ function testUnresolvableObjectYieldsUndefined() {
   const parsed = expandType('Missing["a"]');
   return createTypeFromIndexedAccess(parsed, silent) === undefined;
 }
+// We want: a literal index into a string-keyed record to resolve to the
+// value type, because tsc reads `Record<string, number>["a"]` as `number`.
+function testRecordLiteralIndexResolves() {
+  const parsed = expandType('Record<string, number>["a"]');
+  const created = createTypeFromIndexedAccess(parsed, silent);
+  return created === 'number';
+}
+// We want: a bare index into a record to stay unresolvable, because without
+// a literal no member can be named and the check must fail closed.
+function testRecordBareIndexYieldsUndefined() {
+  const parsed = expandType('Record<string, number>[string]');
+  return createTypeFromIndexedAccess(parsed, silent) === undefined;
+}
 const tests = [
   testSinglePropDirect,
   testMultiPropUnion,
   testMissingPropYieldsUndefined,
   testUnresolvableObjectYieldsUndefined,
+  testRecordLiteralIndexResolves,
+  testRecordBareIndexYieldsUndefined,
 ];
 export {tests};
