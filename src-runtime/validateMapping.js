@@ -1,10 +1,11 @@
-import {createTypeFromMapping} from "./createTypeFromMapping.js";
+import {createMappingForValue} from "./createMappingForValue.js";
 import {recurse              } from "./validators.js";
 /**
  * @typedef {object} Mapping
  * @property {import('./validateType.js').Type} iterable - The iterable.
  * @property {string} element - The element.
  * @property {import('./validateType.js').Type} result - The result.
+ * @property {boolean} [keepDropped] - Inference fallback keeps `as`-dropped keys.
  */
 /**
  * @param {*} value - The actual value that we need to validate.
@@ -17,7 +18,7 @@ import {recurse              } from "./validators.js";
  * @returns {boolean} Boolean indicating if a type is correct.
  */
 function validateMapping(value, expect, loc, name, critical, warn, depth) {
-  const tempTypeObject = createTypeFromMapping(expect, warn);
+  const tempTypeObject = createMappingForValue(expect, value, warn);
   // console.log('typedefs', typedefs);
   // console.log('typeKeys', typeKeys);
   // console.log('tempTypeObject for ' + loc, tempTypeObject);

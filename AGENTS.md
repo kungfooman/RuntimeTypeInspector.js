@@ -2,6 +2,13 @@
 
 ## Commits
 
+Never work on main: every fix, feature, or experiment starts on its own
+branch (`fix-<issue>-<slug>`, following the existing branch names), created
+and checked out before the first change. Main stays exactly at the remote;
+it moves only to fast-forward a reviewed merge. If local-only commits already
+sit on main, relocate them first: point a new branch at the tip, reset main
+to the remote, and check the branch back out. Never push main ahead just to
+park work.
 Never commit, amend, push, or open pull requests unless the user explicitly
 asks for it ("commit", "push", "open a PR", and the like). Do the work,
 leave it staged or unstaged in the working tree, and report what changed.
@@ -134,7 +141,7 @@ When the user hands you tests (repro files, `./tmp` snippets, demo cases), make 
   `strictNullChecks` live apart in
   `playcanvas-tower-strictnull-input.mjs` with per-setting expectations
   in comments.
-- Prove the tests bite: stash the fix and show they fail, pop and show green.
+- Prove the tests bite: stash the fix and show they fail, pop and show green. Guard the stash first: a push with no changes stashes nothing, so confirm the new entry exists (and pop it by name) instead of blind-popping whatever entry happens to be on top.
 - Every unit test gets a comment stating its expectation up front; then
   verify it (mutation: break the code, watch it fail) and fix whatever is
   wrong — test or code — until the expectation holds for the right reason.
@@ -252,6 +259,13 @@ Write comments, commit messages and prose in plain proper English with plain
 ASCII punctuation only: no unicode decorations (em dashes, curly quotes,
 arrows), and do not sprinkle hyphens and dashes everywhere; use normal
 sentences with regular word spacing instead.
+
+## Templates
+
+Every `@template` tag carries a description after the name, separated by ` - ` like `@param` descriptions (`@template {string} EventName - The name of the subscribed event, one key of the event map`). Documented type parameters are JSDoc's super power: TypeScript cannot attach prose to a type parameter at all, so this is where the most readable type code possible lives. A template without a description is an incomplete declaration, no matter how obvious the name feels today. No lint rule checks this in the pinned plugin version, so the eye enforces it on every block you write or touch; leave untouched machinery alone instead of renaming across it.
+- Name every template like a variable, never like an alphabet slot: `EventName`, `EventMap`, `EventTarget`, never `K`, `E`, `T`. Single letters collide and the reader cannot tell which is which (see `## Code style`, never abbreviate identifiers). Demos, fixtures, public typedefs and PR primer inputs always use full names, because they are what the user reads first.
+- Break long bodies across lines instead of compressing them into one unreadable line: the type expression may span lines, but the first token stays on the `@typedef {` line, because `tsc` rejects a break immediately after a bare opening brace. Object bodies open with `{{` and break after the second brace instead, function bodies with `{(` and break after the paren, which both checkers accept, and indent every deeper level by two spaces like code.
+- Always extend objects across lines: an object literal never sits on one line, every member gets its own line, and the closing brace stands on its own line at the parent indent. No `;` or `,` separators: the newline is the separator, and separators only earn their keep on single-line shapes, which do not exist. Inline objects hide members the same way inline bodies hide branches, so a reader scans shapes vertically instead of counting commas. Index signatures and single-member bags split the same way: three lines minimum, no exception for being small.
 
 ## Threat model
 

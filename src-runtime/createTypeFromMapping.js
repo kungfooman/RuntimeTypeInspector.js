@@ -241,6 +241,12 @@ function instantiateMapping(expect, warn) {
     propType = applyQuestionModifier(propType, question);
     propType = applyReadonlyModifier(propType, readonly);
     let propKey = stripQuotes(typeKey);
+    // Inference fallback (`createMappingForValue`) sets `keepDropped`: tsc
+    // checks every source value against an inferred homomorphic target and
+    // never excess-checks it, so keys the `as` clause would drop stay with
+    // their original name instead of vanishing (which would false-positive
+    // an excess finding the checker the fallback mirrors never reports).
+    const keepDropped = expect.keepDropped === true;
     if (nameType !== undefined) {
       // `as` key remapping: evaluate the (substituted) condition per key.
       // Pure substitution returns the new tree (nothing is modified in
@@ -256,7 +262,7 @@ function instantiateMapping(expect, warn) {
         const hasArgs = Array.isArray(substitutedCond?.args) && substitutedCond.args.length === 2;
         if (isExclude && hasArgs) {
           const excluded = extendsCheck(keyType, substitutedCond.args[1], warn);
-          if (excluded === true) {
+          if (excluded === true && !keepDropped) {
             continue;
           }
           if (excluded !== false) {
@@ -270,7 +276,7 @@ function instantiateMapping(expect, warn) {
         const decision = evaluateCondition(checkType, extendsType, warn);
         if (decision === true || decision === false) {
           const branch = decision === true ? substitutedCond.trueType : substitutedCond.falseType;
-          if (branch === 'never') {
+          if (branch === 'never' && !keepDropped) {
             continue;
           }
           const newName = branchName(branch, warn);

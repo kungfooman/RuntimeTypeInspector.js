@@ -1,0 +1,118 @@
+{
+  "throws": [
+    {
+      "loc": "takeMap",
+      "name": "value",
+      "value": {
+        "layeradd": 42
+      }
+    },
+    {
+      "loc": "takeCond",
+      "name": "value",
+      "value": {
+        "a": 1,
+        "b": "x"
+      }
+    },
+    {
+      "loc": "takeCond",
+      "name": "value",
+      "value": {
+        "a": true
+      }
+    },
+    {
+      "loc": "takeExclude",
+      "name": "value",
+      "value": {
+        "drop": "x",
+        "keep": 1
+      }
+    },
+    {
+      "loc": "takeExclude",
+      "name": "value",
+      "value": {
+        "other": true
+      }
+    },
+    {
+      "loc": "takeDirect",
+      "name": "value",
+      "value": {
+        "$type": "Widget",
+        "name": "widget"
+      }
+    },
+    {
+      "loc": "takeShadow",
+      "name": "value",
+      "value": {
+        "a": 1
+      }
+    },
+    {
+      "loc": "takeNested",
+      "name": "value",
+      "value": {
+        "outer": {
+          "inner": "x"
+        }
+      }
+    },
+    {
+      "loc": "takeNested",
+      "name": "value",
+      "value": {
+        "outer": 5
+      }
+    },
+    {
+      "loc": "takeNestedCond",
+      "name": "value",
+      "value": {
+        "a": {
+          "inner": 1
+        }
+      }
+    },
+    {
+      "loc": "takeConstrained",
+      "name": "value",
+      "value": {
+        "a": "x"
+      }
+    },
+    {
+      "loc": "takeIdent",
+      "name": "value",
+      "value": null
+    },
+    {
+      "loc": "takeUnionRes",
+      "name": "value",
+      "value": null
+    },
+    {
+      "loc": "takeConstrained",
+      "name": "value",
+      "value": null
+    },
+    {
+      "loc": "takeTypedefConstrained",
+      "name": "value",
+      "value": {
+        "a": "x"
+      }
+    },
+    {
+      "loc": "takeArrayConstrained",
+      "name": "value",
+      "value": [
+        1,
+        "x"
+      ]
+    }
+  ]
+}
