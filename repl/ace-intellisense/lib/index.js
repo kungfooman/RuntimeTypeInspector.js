@@ -23,3 +23,5 @@ export * from './callShapeTree.js';
 export * from './enclosingCallExpression.js';
 export * from './argumentIndexAtOffset.js';
 export * from './callOverloadRows.js';
+export * from './typeReferenceAtName.js';
+export * from './genericTargetInfo.js';

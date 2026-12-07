@@ -20,11 +20,13 @@ import {
   expandedTypeString,
   fetchRealLibFiles,
   filePickerEntries,
+  genericTargetInfo,
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
   resolveCodePath,
   rowColumnToOffset,
+  typeReferenceAtName,
   typeShapeTree,
 } from './lib/index.js';
 const params = new URLSearchParams(location.search);
@@ -98,10 +100,52 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // breadcrumb walk rewinds it. Clicking a call's name opens the call itself:
 // bound type arguments, one checked row per argument, and the return type.
 // Clicking an argument opens the same dig with that argument's check row
-// highlighted, while every other token digs the hovered type as before.
+// highlighted. Clicking a type's name opens the instantiation with its
+// inputs tracked, plus editable inputs that specialize it live, while every
+// other token digs the hovered type as before.
 let trail = {entries: [], index: -1};
 const digTrailBox = document.getElementById('digtrail');
 const digRowsBox = document.getElementById('digrows');
+// Resolves a handwritten specialization like Pick<Todo, "title"> without
+// touching the editor: a probe alias is appended to the language service
+// copy of the file, resolved, then removed, so typing an unknown name shows
+// the checker's diagnostic instead of guessing.
+const probeName = '__DigProbe__';
+function probeSpecialization(qualified, argTexts) {
+  const problems = [];
+  const probeText = '\ntype ' + probeName + ' = ' + qualified + '<' + argTexts.join(', ') + '>;\n';
+  const original = virtualFiles[exampleFile];
+  virtualFiles[exampleFile] = original + probeText;
+  versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
+  let probed;
+  try {
+    const program = services.getProgram();
+    const probedChecker = program.getTypeChecker();
+    const probedFile = program.getSourceFile(exampleFile);
+    if (probedFile !== undefined) {
+      const probeDecl = probedFile.statements.find((statement) => {
+        return ts.isTypeAliasDeclaration(statement) && statement.name.getText() === probeName;
+      });
+      if (probeDecl !== undefined && ts.isTypeAliasDeclaration(probeDecl)) {
+        probed = probedChecker.getTypeFromTypeNode(probeDecl.type);
+        const semantic = program.getSemanticDiagnostics(probedFile);
+        const syntactic = program.getSyntacticDiagnostics(probedFile);
+        const diagnostics = semantic.concat(syntactic);
+        diagnostics.forEach((diagnostic) => {
+          if (diagnostic.start !== undefined && diagnostic.start >= original.length) {
+            problems.push(ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '));
+          }
+        });
+      } else {
+        problems.push('The probe alias did not parse.');
+      }
+    }
+  } finally {
+    virtualFiles[exampleFile] = original;
+    versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
+  }
+  return {type: probed, problems};
+}
 function startDigAt(row, column) {
   const tsPos = rowColumnToOffset(virtualFiles[exampleFile], row, column);
   const info = services.getQuickInfoAtPosition(exampleFile, tsPos);
@@ -146,6 +190,42 @@ function startDigAt(row, column) {
       return;
     }
   }
+  const reference = typeReferenceAtName(ts, sourceFile, tsPos);
+  if (reference !== undefined) {
+    const label = reference.getText().split('\n')[0];
+    const resolved = checker.getTypeFromTypeNode(reference);
+    const info = genericTargetInfo(ts, resolved, checker);
+    if (info === undefined) {
+      const plainEntry = {label, type: resolved};
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: plainEntry});
+      renderDig();
+      return;
+    }
+    let written = [];
+    if (reference.typeArguments !== undefined) {
+      written = reference.typeArguments.map((arg) => arg.getText());
+    }
+    const generic = {
+      qualified: reference.typeName.getText(),
+      params: info.params.map((param) => {
+        let constraint;
+        if (param.constraint !== undefined) {
+          constraint = expandedTypeString(ts, param.constraint, checker, true, 0);
+        } else {
+          constraint = undefined;
+        }
+        return {name: param.name, constraint};
+      }),
+      args: written.slice(),
+    };
+    while (generic.args.length < info.params.length) {
+      generic.args.push('');
+    }
+    const genericEntry = {label, type: resolved, symbol: info.symbol, generic};
+    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
+    renderDig();
+    return;
+  }
   const type = hoverTypeAtPosition(ts, sourceFile, checker, tsPos, info.displayParts);
   if (type === undefined) {
     return;
@@ -153,6 +233,34 @@ function startDigAt(row, column) {
   const label = ts.displayPartsToString(info.displayParts).split('\n')[0];
   trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
   renderDig();
+}
+function appendDigRow(container, row) {
+  const button = document.createElement('button');
+  button.className = 'dig-row';
+  if (row.matches === false) {
+    button.className = 'dig-row dig-row-bad';
+  }
+  const kind = document.createElement('span');
+  kind.className = 'dig-kind';
+  kind.textContent = row.kind;
+  button.append(kind);
+  button.append(document.createTextNode(row.label));
+  button.onclick = () => {
+    if (row.type === undefined) {
+      return;
+    }
+    const entry = {label: row.label, type: row.type, symbol: row.symbol};
+    if (row.rows !== undefined) {
+      entry.rows = row.rows;
+    }
+    if (row.header !== undefined) {
+      entry.header = row.header;
+    }
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+  };
+  container.append(button);
+  return button;
 }
 function renderDig() {
   digTrailBox.replaceChildren();
@@ -217,6 +325,65 @@ function renderDig() {
       digRowsBox.append(origin);
     }
   }
+  if (current.generic !== undefined) {
+    const generic = current.generic;
+    const argsBox = document.createElement('div');
+    argsBox.className = 'dig-args';
+    const inputs = generic.params.map((param) => {
+      const nameLabel = document.createElement('span');
+      nameLabel.className = 'dig-kind';
+      if (param.constraint === undefined) {
+        nameLabel.textContent = param.name;
+      } else {
+        nameLabel.textContent = param.name + ' extends ' + param.constraint;
+      }
+      const input = document.createElement('input');
+      input.className = 'dig-input';
+      input.spellcheck = false;
+      argsBox.append(nameLabel);
+      argsBox.append(input);
+      return input;
+    });
+    generic.args.forEach((arg, index) => {
+      if (inputs[index] !== undefined) {
+        inputs[index].value = arg;
+      }
+    });
+    digRowsBox.append(argsBox);
+    const liveBox = document.createElement('div');
+    digRowsBox.append(liveBox);
+    let pending;
+    const refresh = () => {
+      const argTexts = inputs.map((input) => input.value);
+      const probed = probeSpecialization(generic.qualified, argTexts);
+      liveBox.replaceChildren();
+      if (probed.type === undefined || probed.problems.length > 0) {
+        const message = document.createElement('div');
+        message.className = 'dig-error';
+        if (probed.problems.length === 0) {
+          message.textContent = 'The specialization did not resolve.';
+        } else {
+          message.textContent = probed.problems.join(' ');
+        }
+        liveBox.append(message);
+        return;
+      }
+      const liveChecker = services.getProgram().getTypeChecker();
+      typeShapeTree(ts, probed.type, liveChecker).forEach((row) => {
+        appendDigRow(liveBox, row);
+      });
+    };
+    inputs.forEach((input) => {
+      input.oninput = () => {
+        if (pending !== undefined) {
+          clearTimeout(pending);
+        }
+        pending = setTimeout(refresh, 250);
+      };
+    });
+    refresh();
+    return;
+  }
   const rows = current.rows === undefined ? typeShapeTree(ts, current.type, checker) : current.rows;
   if (rows.length === 0) {
     const empty = document.createElement('div');
@@ -225,35 +392,7 @@ function renderDig() {
     digRowsBox.append(empty);
     return;
   }
-  const buttons = [];
-  rows.forEach((row) => {
-    const button = document.createElement('button');
-    button.className = 'dig-row';
-    if (row.matches === false) {
-      button.className = 'dig-row dig-row-bad';
-    }
-    const kind = document.createElement('span');
-    kind.className = 'dig-kind';
-    kind.textContent = row.kind;
-    button.append(kind);
-    button.append(document.createTextNode(row.label));
-    button.onclick = () => {
-      if (row.type === undefined) {
-        return;
-      }
-      const entry = {label: row.label, type: row.type, symbol: row.symbol};
-      if (row.rows !== undefined) {
-        entry.rows = row.rows;
-      }
-      if (row.header !== undefined) {
-        entry.header = row.header;
-      }
-      trail = digTrail(trail, {direction: 'push', entry});
-      renderDig();
-    };
-    buttons.push(button);
-    digRowsBox.append(button);
-  });
+  const buttons = rows.map((row) => appendDigRow(digRowsBox, row));
   if (current.focus !== undefined) {
     const focused = buttons[current.focus];
     if (focused !== undefined) {

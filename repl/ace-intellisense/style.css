@@ -185,6 +185,27 @@ body {
   background: #2a2d2e;
   box-shadow: inset 2px 0 0 #007acc;
 }
+#digrows .dig-args {
+  padding: 8px 14px;
+  border-bottom: 1px solid #333333;
+}
+#digrows .dig-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 2px 0 8px 0;
+  padding: 4px 6px;
+  background: #1e1e1e;
+  border: 1px solid #3c3c3c;
+  color: #d4d4d4;
+  font-family: inherit;
+  font-size: 13px;
+}
+#digrows .dig-error {
+  padding: 8px 14px;
+  color: #f48771;
+  font-size: 12px;
+}
 #digrows .dig-kind {
   color: #8a8a8a;
   font-size: 11px;

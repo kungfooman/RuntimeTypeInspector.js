@@ -58,16 +58,53 @@ function testTupleOffersIndexedElements() {
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 2 && rows[0].label === '0: string' && rows[1].label === '1: number' && rows.every(row => row.kind === 'element');
 }
-// We want: an array to offer a single element row, because its dozens of
-// methods would drown the one type worth digging into. The real lib program
-// is needed here, because the array shape itself lives in the library.
+// We want: an array to offer its tracked input before its element, because
+// number[] is Array<number> and naming T is what makes the case specific.
+// The real lib program is needed here, because Array itself lives there.
 function testArrayOffersSingleElementRow() {
   const src = `const list: number[] = [1, 2];`;
   const {ts, checker, sourceFile} = specProgram(src);
   const offset = src.indexOf('list');
   const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
   const rows = typeShapeTree(ts, hovered, checker);
-  return rows.length === 1 && rows[0].label === 'element: number' && rows[0].kind === 'element';
+  return rows.length === 2 && rows[0].label === 'T = number' && rows[0].kind === 'typeparam' && rows[1].label === 'element: number' && rows[1].kind === 'element';
+}
+// We want: a Pick value to offer its tracked inputs first, because T = Todo
+// and K = "title" | "completed" are what make the specific case interesting.
+// The real lib program is needed here, because Pick itself lives there.
+function testPickOffersTrackedInputsFirst() {
+  const src = `interface Todo { title: string; description: string; completed: boolean; }\ntype TodoPreview = Pick<Todo, "title" | "completed">;\nconst todo: TodoPreview = { title: "Clean room", completed: false };`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const offset = src.indexOf('todo: TodoPreview');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const rows = typeShapeTree(ts, hovered, checker);
+  const bound = rows.filter(row => row.kind === 'typeparam');
+  const shaped = rows.filter(row => row.kind === 'property');
+  return bound.length === 2 && bound[0].label === 'T = Todo' && bound[1].label === 'K = "completed" | "title" (extends keyof T)' && shaped.length === 2 && shaped[0].label === 'title: string' && shaped[1].label === 'completed: false | true';
+}
+// We want: a generic class value to offer its tracked input, because
+// Box<string> names T = string before the value property. The real lib
+// program is needed here, for parity with the Pick case above.
+function testGenericClassOffersTrackedInput() {
+  const src = `class Box<T> { value!: T; }\nconst b: Box<string> = new Box<string>();`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const offset = src.indexOf('b: Box');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const rows = typeShapeTree(ts, hovered, checker);
+  const bound = rows.filter(row => row.kind === 'typeparam');
+  const shaped = rows.filter(row => row.kind === 'property');
+  return bound.length === 1 && bound[0].label === 'T = string' && shaped.length === 1 && shaped[0].label === 'value: string';
+}
+// We want: a bare parameter alias to offer no binding, because type Id<T>
+// = T carries no reference with inputs, so there is nothing concrete to track.
+function testAbstractInputOffersNoBinding() {
+  const src = `type Id<T> = T;\nconst v: Id<string> = "s";`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const offset = src.indexOf('v: Id');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const rows = typeShapeTree(ts, hovered, checker);
+  const bound = rows.filter(row => row.kind === 'typeparam');
+  return bound.length === 0;
 }
 // We want: an intersection to offer one row per member, because each side
 // of the & stays separately diggable.
@@ -87,6 +124,9 @@ const tests = [
   testPrimitiveOffersApparentMembers,
   testTupleOffersIndexedElements,
   testArrayOffersSingleElementRow,
+  testPickOffersTrackedInputsFirst,
+  testGenericClassOffersTrackedInput,
+  testAbstractInputOffersNoBinding,
   testIntersectionOffersMemberRows,
 ];
 export {tests};
