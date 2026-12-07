@@ -2,9 +2,48 @@ body {
   margin: 0;
   padding: 0;
   overflow: hidden;
+  display: flex;
+  height: 100vh;
+  font-family: monospace;
+}
+#filepicker {
+  width: 220px;
+  min-width: 220px;
+  background: #252526;
+  color: #cccccc;
+  overflow-y: auto;
+  user-select: none;
+  -moz-user-select: none;
+  -webkit-user-select: none;
+}
+#filepicker .picker-title {
+  padding: 10px 14px 6px 14px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #8a8a8a;
+}
+#filepicker a {
+  display: block;
+  padding: 4px 14px;
+  color: #cccccc;
+  text-decoration: none;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#filepicker a:hover {
+  background: #2a2d2e;
+}
+#filepicker a.active {
+  background: #37373d;
+  color: #ffffff;
+  border-left: 2px solid #007acc;
+  padding-left: 12px;
 }
 #editor {
-  width: 100vw;
+  flex: 1;
   height: 100vh;
 }
 #tooltip {

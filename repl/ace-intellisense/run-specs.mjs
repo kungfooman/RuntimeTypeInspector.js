@@ -7,13 +7,16 @@ import {tests as completionDocHtmlTests} from './lib/completionDocHtml.spec.js';
 import {tests as completionsAtOffsetTests} from './lib/completionsAtOffset.spec.js';
 import {tests as createLanguageServiceHostTests} from './lib/createLanguageServiceHost.spec.js';
 import {tests as deepestNodeAtPositionTests} from './lib/deepestNodeAtPosition.spec.js';
+import {tests as editorLanguageTests} from './lib/editorLanguage.spec.js';
 import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
 import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
 import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
+import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
 import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
 import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
 import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.js';
 import {tests as offsetToRowColumnTests} from './lib/offsetToRowColumn.spec.js';
+import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
 import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 const suites = [
   ['annotationInfo', annotationInfoTests],
@@ -22,13 +25,16 @@ const suites = [
   ['completionsAtOffset', completionsAtOffsetTests],
   ['createLanguageServiceHost', createLanguageServiceHostTests],
   ['deepestNodeAtPosition', deepestNodeAtPositionTests],
+  ['editorLanguage', editorLanguageTests],
   ['escapeHtml', escapeHtmlTests],
   ['expandedTypeString', expandedTypeStringTests],
   ['fetchRealLibFiles', fetchRealLibFilesTests],
+  ['filePickerEntries', filePickerEntriesTests],
   ['hoverDisplayHtml', hoverDisplayHtmlTests],
   ['hoverTypeAtPosition', hoverTypeAtPositionTests],
   ['isReadonlyArrayType', isReadonlyArrayTypeTests],
   ['offsetToRowColumn', offsetToRowColumnTests],
+  ['resolveCodePath', resolveCodePathTests],
   ['rowColumnToOffset', rowColumnToOffsetTests],
 ];
 let passed = 0;

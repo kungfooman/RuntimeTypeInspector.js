@@ -11,4 +11,7 @@ export * from './completionDocHtml.js';
 export * from './completionsAtOffset.js';
 export * from './annotationInfo.js';
 export * from './createLanguageServiceHost.js';
+export * from './editorLanguage.js';
 export * from './fetchRealLibFiles.js';
+export * from './filePickerEntries.js';
+export * from './resolveCodePath.js';

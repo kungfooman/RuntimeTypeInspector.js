@@ -9,16 +9,22 @@ import {
   clampTooltipPosition,
   completionsAtOffset,
   createLanguageServiceHost,
+  editorLanguage,
   expandedTypeString,
   fetchRealLibFiles,
+  filePickerEntries,
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
+  resolveCodePath,
   rowColumnToOffset,
 } from './lib/index.js';
 const params = new URLSearchParams(location.search);
 export const tsUrl = params.get('ts') || new URL('../node_modules/typescript/lib/typescript.js', import.meta.url).href;
-export const codeFile = params.get('code') || 'code-02.js';
+export const codeParam = params.get('code') || 'code-02.ts';
+export const codeFile = resolveCodePath(codeParam);
+export const language = editorLanguage(codeFile);
+export const exampleFile = language.exampleFile;
 await import(tsUrl);
 const debug = false;
 export const ts = window.module.exports;
@@ -38,8 +44,8 @@ export const realFileNames = [
   'lib.es2015.symbol.wellknown.d.ts',
 ];
 export const realFiles = await fetchRealLibFiles(fetch, url, realFileNames);
-export const virtualFiles = {...realFiles, 'example.js': code};
-export const versions = {'example.js': '0'};
+export const virtualFiles = {...realFiles, [exampleFile]: code};
+export const versions = {[exampleFile]: '0'};
 export const options = {
   target: ts.ScriptTarget.Latest,
   lib: ['lib.es2015.d.ts'],
@@ -52,11 +58,32 @@ export const services = ts.createLanguageService(host);
 export const editor = ace.edit('editor');
 editor.setTheme('ace/theme/monokai');
 ace.config.setModuleUrl('ace/mode/javascript', './ace-modes/mode-javascript.js');
-editor.session.setMode('ace/mode/javascript');
+// TypeScript demos use the stock ACE mode from the compiler directory while
+// JavaScript demos keep the vendored mode registered above.
+editor.session.setMode(language.aceMode);
 editor.session.setUseWorker(false); // Disables the worker that runs Ace's syntax checking - we use IntelliSense instead
 editor.session.setUseWrapMode(false);
 editor.setValue(code);
 editor.selection.clearSelection();
+// Explorer sidebar: one link per demo file, relocating through ?code= so a
+// click reloads the editor on that file while keeping a custom ?ts= compiler.
+export const codeFiles = [
+  'code-00.ts',
+  'code-01.js',
+  'code-02.ts',
+  'code-03.ts',
+  'ts test type programming.ts',
+];
+const picker = document.getElementById('filepicker');
+filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
+  const link = document.createElement('a');
+  link.href = entry.href;
+  link.textContent = entry.name;
+  if (entry.active) {
+    link.classList.add('active');
+  }
+  picker.append(link);
+});
 const tooltip = document.getElementById('tooltip');
 tooltip.style.maxHeight = '200px'; // Set max height for scrollbar
 tooltip.style.overflowY = 'auto'; // Enable vertical scrollbar
@@ -117,15 +144,15 @@ editor.container.addEventListener('mousemove', function(e) {
     hideTooltip();
     return;
   }
-  const tsPos = rowColumnToOffset(virtualFiles['example.js'], screenPos.row, screenPos.column);
-  const info = services.getQuickInfoAtPosition('example.js', tsPos);
+  const tsPos = rowColumnToOffset(virtualFiles[exampleFile], screenPos.row, screenPos.column);
+  const info = services.getQuickInfoAtPosition(exampleFile, tsPos);
   debug && console.log('QuickInfo:', info);
   if (info && info.displayParts && info.textSpan && !tooltipRect) {
     if (tsPos < currentSpanStart || tsPos >= currentSpanEnd) {
       currentSpanStart = info.textSpan.start;
       currentSpanEnd = currentSpanStart + info.textSpan.length;
       const program = services.getProgram();
-      const sourceFile = program.getSourceFile('example.js');
+      const sourceFile = program.getSourceFile(exampleFile);
       const typeChecker = program.getTypeChecker();
       debug && console.log('SourceFile exists:', !!sourceFile);
       if (sourceFile) {
@@ -152,7 +179,7 @@ editor.container.addEventListener('mousemove', function(e) {
       attachTruncationToggle();
       // Anchor above the token so the tooltip never covers the cursor,
       // falling back below when the token sits at the top edge.
-      const startLoc = offsetToRowColumn(virtualFiles['example.js'], currentSpanStart);
+      const startLoc = offsetToRowColumn(virtualFiles[exampleFile], currentSpanStart);
       const textPos = editor.renderer.textToScreenCoordinates(startLoc.row, startLoc.column);
       tooltip.style.visibility = 'hidden';
       tooltip.style.display = 'block';
@@ -185,8 +212,8 @@ editor.container.addEventListener('mouseout', function(e) {
   }
 });
 editor.on('change', function() {
-  virtualFiles['example.js'] = editor.getValue();
-  versions['example.js'] = (parseInt(versions['example.js']) + 1).toString();
+  virtualFiles[exampleFile] = editor.getValue();
+  versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
 });
 // Assuming ace is globally available and ace.Range is accessible
 function updateDiagnostics() {
@@ -197,8 +224,8 @@ function updateDiagnostics() {
   });
   // Get diagnostics from TypeScript language service
   const diagnostics = [
-    ...services.getSemanticDiagnostics('example.js'),
-    ...services.getSyntacticDiagnostics('example.js'),
+    ...services.getSemanticDiagnostics(exampleFile),
+    ...services.getSyntacticDiagnostics(exampleFile),
   ];
   const {annotations, spans} = annotationInfo(ts, diagnostics, (offset) => session.getDocument().indexToPosition(offset, 0));
   spans.forEach(span => {
@@ -290,8 +317,8 @@ editor.setOptions({
 });
 function getCompletions(aceEditor, session, pos, prefix, callback) {
   try {
-    const tsPos = rowColumnToOffset(virtualFiles['example.js'], pos.row, pos.column);
-    callback(null, completionsAtOffset(services, ts, 'example.js', tsPos));
+    const tsPos = rowColumnToOffset(virtualFiles[exampleFile], pos.row, pos.column);
+    callback(null, completionsAtOffset(services, ts, exampleFile, tsPos));
   } catch (error) {
     console.error(error);
     callback(null, []);
