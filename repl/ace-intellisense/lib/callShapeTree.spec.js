@@ -16,7 +16,7 @@ function rowsForCall(src, marker) {
 function testConstGenericCallBindsTypeParameters() {
   const {rows} = rowsForCall(factory + `const good = line(1, 1, -0.5);`, 'line(1, 1, -0.5)');
   const bound = rows.filter(row => row.kind === 'typeparam');
-  return bound.length === 3 && bound[0].label === 'A = 1' && bound[1].label === 'B = 1' && bound[2].label === 'C = -0.5' && bound.every(row => row.type !== undefined && row.symbol !== undefined);
+  return bound.length === 3 && bound[0].label === 'A = 1 (extends number)' && bound[1].label === 'B = 1 (extends number)' && bound[2].label === 'C = -0.5 (extends number)' && bound.every(row => row.type !== undefined && row.symbol !== undefined);
 }
 // We want: every argument of a good call to pass its check, because the row
 // must say what the argument is and what the parameter declared.
@@ -40,15 +40,62 @@ function testReturnRowCarriesInstantiatedTuple() {
   const returned = rows.filter(row => row.kind === 'return');
   return returned.length === 1 && returned[0].label === 'return: [0, -0.5, 1, 1, 0, 0, 0, 0]' && returned[0].type !== undefined && returned[0].symbol === undefined;
 }
-// We want: an indirect type parameter to bind nothing, because T inside
-// T & {id: number} has no single inferred value and a wrong row is worse
-// than a missing one. The argument check still applies.
-function testIndirectTypeParameterBindsNothing() {
+// We want: an indirect type parameter to bind its inferred value, because
+// the checker's inference record names T even inside T & {id: number},
+// where the direct parameter scan sees no single binding.
+function testIndirectTypeParameterBindsInferred() {
   const src = `function foo<T>(arg: T & {id: number}): T { return arg; }\nconst f = foo({id: 7, extra: "x"});`;
   const {rows} = rowsForCall(src, 'foo({id: 7');
   const bound = rows.filter(row => row.kind === 'typeparam');
   const checked = rows.filter(row => row.kind === 'argument');
-  return bound.length === 0 && checked.length === 1 && checked[0].matches === true;
+  return bound.length === 1 && bound[0].label === 'T = { id: number; extra: string; }' && checked.length === 1 && checked[0].matches === true;
+}
+// We want: the direct parameter scan to survive an old compiler, because a
+// custom ?ts= build predating the inference record still binds A in a: A,
+// so the fallback keeps working where the record API is missing.
+function testFallbackScanBindsDirectParameters() {
+  const src = factory + `const good = line(1, 1, -0.5);`;
+  const {ts, checker, sourceFile} = specService(src);
+  const legacy = new Proxy(checker, {
+    get(target, property) {
+      if (property === 'getTypeArgumentsForResolvedSignature') {
+        return undefined;
+      }
+      const value = target[property];
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  const call = callExpressionAtCallee(ts, sourceFile, src.indexOf('line(1, 1, -0.5)'));
+  const rows = call === undefined ? [] : callShapeTree(ts, legacy, call);
+  const bound = rows.filter(row => row.kind === 'typeparam');
+  return bound.length === 3 && bound[0].label === 'A = 1 (extends number)' && bound[1].label === 'B = 1 (extends number)' && bound[2].label === 'C = -0.5 (extends number)';
+}
+// We want: an unconstrained parameter to bind bare, because with no
+// We want: an unconstrained parameter to bind bare, because with no
+// declared constraint there is nothing to explain, so the row stays short.
+function testUnconstrainedParameterBindsBare() {
+  const src = `function id<X>(x: X): X { return x; }\nconst v = id("s");`;
+  const {rows} = rowsForCall(src, 'id("s")');
+  const bound = rows.filter(row => row.kind === 'typeparam');
+  return bound.length === 1 && bound[0].label === 'X = "s"';
+}
+// We want: a plain call to bind nothing, because a function without type
+// parameters offers no bindings, only checked arguments and a return row.
+function testPlainCallBindsNoTypeParameters() {
+  const src = `function plain(a, b) { return [a, b]; }\nconst q = plain(1, "s");`;
+  const {rows} = rowsForCall(src, 'plain(1, "s")');
+  const bound = rows.filter(row => row.kind === 'typeparam');
+  const checked = rows.filter(row => row.kind === 'argument');
+  const returned = rows.filter(row => row.kind === 'return');
+  return bound.length === 0 && checked.length === 2 && checked.every(row => row.matches === true) && returned.length === 1;
+}
+// We want: a surplus argument to get its own row, because the check needs a
+// place for values no parameter claims, without blaming a parameter.
+function testExtraArgumentGetsItsOwnRow() {
+  const src = `function single(a) { return a; }\nconst v = single(1, 2);`;
+  const {rows} = rowsForCall(src, 'single(1, 2)');
+  const checked = rows.filter(row => row.kind === 'argument');
+  return checked.length === 2 && checked[0].matches === true && checked[1].matches === undefined && checked[1].label === 'extra argument: 2' && checked[1].symbol === undefined;
 }
 // We want: calling a non function to show the checker's recovery, because
 // the resolved any signature is what the rest of the program sees, and the
@@ -65,7 +112,11 @@ const tests = [
   testGoodCallPassesEveryArgument,
   testWrongArgumentFailsItsCheck,
   testReturnRowCarriesInstantiatedTuple,
-  testIndirectTypeParameterBindsNothing,
+  testIndirectTypeParameterBindsInferred,
+  testFallbackScanBindsDirectParameters,
+  testUnconstrainedParameterBindsBare,
+  testPlainCallBindsNoTypeParameters,
+  testExtraArgumentGetsItsOwnRow,
   testErroneousCallShowsRecoveryRow,
 ];
 export {tests};

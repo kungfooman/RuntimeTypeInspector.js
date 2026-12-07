@@ -2,7 +2,9 @@
 // sync functions returning boolean, mirroring the repo suite style. Async
 // specs are awaited so promise returning tests count as well.
 import {tests as annotationInfoTests} from './lib/annotationInfo.spec.js';
+import {tests as argumentIndexAtOffsetTests} from './lib/argumentIndexAtOffset.spec.js';
 import {tests as callExpressionAtCalleeTests} from './lib/callExpressionAtCallee.spec.js';
+import {tests as callOverloadRowsTests} from './lib/callOverloadRows.spec.js';
 import {tests as callShapeTreeTests} from './lib/callShapeTree.spec.js';
 import {tests as clampTooltipPositionTests} from './lib/clampTooltipPosition.spec.js';
 import {tests as completionDocHtmlTests} from './lib/completionDocHtml.spec.js';
@@ -12,6 +14,7 @@ import {tests as deepestNodeAtPositionTests} from './lib/deepestNodeAtPosition.s
 import {tests as digDeclarationTests} from './lib/digDeclaration.spec.js';
 import {tests as digTrailTests} from './lib/digTrail.spec.js';
 import {tests as editorLanguageTests} from './lib/editorLanguage.spec.js';
+import {tests as enclosingCallExpressionTests} from './lib/enclosingCallExpression.spec.js';
 import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
 import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
 import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
@@ -25,7 +28,9 @@ import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
 const suites = [
   ['annotationInfo', annotationInfoTests],
+  ['argumentIndexAtOffset', argumentIndexAtOffsetTests],
   ['callExpressionAtCallee', callExpressionAtCalleeTests],
+  ['callOverloadRows', callOverloadRowsTests],
   ['callShapeTree', callShapeTreeTests],
   ['clampTooltipPosition', clampTooltipPositionTests],
   ['completionDocHtml', completionDocHtmlTests],
@@ -35,6 +40,7 @@ const suites = [
   ['digDeclaration', digDeclarationTests],
   ['digTrail', digTrailTests],
   ['editorLanguage', editorLanguageTests],
+  ['enclosingCallExpression', enclosingCallExpressionTests],
   ['escapeHtml', escapeHtmlTests],
   ['expandedTypeString', expandedTypeStringTests],
   ['fetchRealLibFiles', fetchRealLibFilesTests],

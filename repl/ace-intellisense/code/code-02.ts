@@ -142,8 +142,16 @@ const M = regressive(C, A);  // Hover shows Regressive<...>, but use multivector
 
 // For L with float, types fall back to number[]
 const L = line(1, 1, -0.5);  // [0, -0.5, 1, 1, 0, 0, 0, 0]
-const L2 = line(2, 3, 4); // Ctrl+click line: A = 2, B = 3, C = 4, returns [0, 4, 2, 3, 0, 0, 0, 0]
-const Bad = line(1, "two", 3); // wrong on purpose: B expects number, the call dig flags argument b
+const L2 = line(2, 3, 4); // Ctrl+click line: A = 2, B = 3, C = 4 (each extends number), returns [0, 4, 2, 3, 0, 0, 0, 0]
+
+// Overloaded draw: Ctrl+click draw offers one row per overload before the arguments.
+function draw(kind: "point", x: number, y: number): [number, number];
+function draw(kind: "line", a: number, b: number, c: number): [number, number, number];
+function draw(kind: string, ...rest: number[]): number[] {
+  return rest;
+}
+const D1 = draw("point", 1, 2);
+const D2 = draw("line", 1, 2, 3);
 
 // Meet two lines to a point (outer)
 const D = outer(L, M);  // Runtime works, type number[] due to float

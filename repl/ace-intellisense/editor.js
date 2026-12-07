@@ -6,7 +6,9 @@ window.module = {exports: {}};
 // Libs always load from the directory the compiler came from.
 import {
   annotationInfo,
+  argumentIndexAtOffset,
   callExpressionAtCallee,
+  callOverloadRows,
   callShapeTree,
   clampTooltipPosition,
   completionsAtOffset,
@@ -14,6 +16,7 @@ import {
   digDeclaration,
   digTrail,
   editorLanguage,
+  enclosingCallExpression,
   expandedTypeString,
   fetchRealLibFiles,
   filePickerEntries,
@@ -77,6 +80,7 @@ export const codeFiles = [
   'code-01.js',
   'code-02.ts',
   'code-03.ts',
+  'code-errors.ts',
   'ts test type programming.ts',
 ];
 const picker = document.getElementById('filepicker');
@@ -92,8 +96,9 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // Type Explorer sidebar: Ctrl+click or F12 starts a fresh dig trail from the
 // token under the cursor, every row click pushes a deeper crumb, and the
 // breadcrumb walk rewinds it. Clicking a call's name opens the call itself:
-// bound type arguments, one checked row per argument, and the return type,
-// while every other token digs the hovered type as before.
+// bound type arguments, one checked row per argument, and the return type.
+// Clicking an argument opens the same dig with that argument's check row
+// highlighted, while every other token digs the hovered type as before.
 let trail = {entries: [], index: -1};
 const digTrailBox = document.getElementById('digtrail');
 const digRowsBox = document.getElementById('digrows');
@@ -109,15 +114,33 @@ function startDigAt(row, column) {
     return;
   }
   const checker = program.getTypeChecker();
-  const call = callExpressionAtCallee(ts, sourceFile, tsPos);
+  const callee = callExpressionAtCallee(ts, sourceFile, tsPos);
+  const enclosing = callee === undefined ? enclosingCallExpression(ts, sourceFile, tsPos) : callee;
+  const call = enclosing;
   if (call !== undefined) {
-    const signature = checker.getResolvedSignature(call);
+    const candidates = [];
+    const signature = checker.getResolvedSignature(call, candidates);
     if (signature !== undefined) {
-      const header = checker.signatureToString(signature, call);
       const label = call.getText().split('\n')[0];
+      if (candidates.length > 1) {
+        const header = label + ': ' + candidates.length + ' overloads';
+        const type = checker.getReturnTypeOfSignature(signature);
+        const rows = callOverloadRows(ts, checker, call, candidates);
+        const entry = {label, type, rows, header};
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+      const header = checker.signatureToString(signature, call);
       const type = checker.getReturnTypeOfSignature(signature);
       const rows = callShapeTree(ts, checker, call);
-      const entry = {label, type, rows, header};
+      const argument = callee === undefined ? argumentIndexAtOffset(call, tsPos) : undefined;
+      let focus;
+      if (argument !== undefined) {
+        const typeParamCount = rows.filter((row) => row.kind === 'typeparam').length;
+        focus = typeParamCount + argument;
+      }
+      const entry = {label, type, rows, header, focus};
       trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
       renderDig();
       return;
@@ -202,6 +225,7 @@ function renderDig() {
     digRowsBox.append(empty);
     return;
   }
+  const buttons = [];
   rows.forEach((row) => {
     const button = document.createElement('button');
     button.className = 'dig-row';
@@ -217,11 +241,26 @@ function renderDig() {
       if (row.type === undefined) {
         return;
       }
-      trail = digTrail(trail, {direction: 'push', entry: {label: row.label, type: row.type, symbol: row.symbol}});
+      const entry = {label: row.label, type: row.type, symbol: row.symbol};
+      if (row.rows !== undefined) {
+        entry.rows = row.rows;
+      }
+      if (row.header !== undefined) {
+        entry.header = row.header;
+      }
+      trail = digTrail(trail, {direction: 'push', entry});
       renderDig();
     };
+    buttons.push(button);
     digRowsBox.append(button);
   });
+  if (current.focus !== undefined) {
+    const focused = buttons[current.focus];
+    if (focused !== undefined) {
+      focused.classList.add('dig-row-focus');
+      focused.scrollIntoView({block: 'nearest'});
+    }
+  }
 }
 editor.commands.addCommand({
   name: 'digType',

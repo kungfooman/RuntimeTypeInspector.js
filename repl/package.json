@@ -15,6 +15,7 @@
     "ace-builds": "^1.35.2",
     "ace-diff": "^3.0.3",
     "react-es6": "^1.0.0",
+    "typescript": "^5.9.3",
     "worker-with-import-map": "^1.0.4"
   }
 }

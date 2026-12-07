@@ -20,3 +20,6 @@ export * from './resolveCodePath.js';
 export * from './typeShapeTree.js';
 export * from './callExpressionAtCallee.js';
 export * from './callShapeTree.js';
+export * from './enclosingCallExpression.js';
+export * from './argumentIndexAtOffset.js';
+export * from './callOverloadRows.js';
