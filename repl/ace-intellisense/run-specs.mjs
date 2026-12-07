@@ -1,0 +1,56 @@
+// Runs every lib spec in this folder: each spec exports `tests`, an array of
+// sync functions returning boolean, mirroring the repo suite style. Async
+// specs are awaited so promise returning tests count as well.
+import {tests as annotationInfoTests} from './lib/annotationInfo.spec.js';
+import {tests as clampTooltipPositionTests} from './lib/clampTooltipPosition.spec.js';
+import {tests as completionDocHtmlTests} from './lib/completionDocHtml.spec.js';
+import {tests as completionsAtOffsetTests} from './lib/completionsAtOffset.spec.js';
+import {tests as createLanguageServiceHostTests} from './lib/createLanguageServiceHost.spec.js';
+import {tests as deepestNodeAtPositionTests} from './lib/deepestNodeAtPosition.spec.js';
+import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
+import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
+import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
+import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
+import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
+import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.js';
+import {tests as offsetToRowColumnTests} from './lib/offsetToRowColumn.spec.js';
+import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
+const suites = [
+  ['annotationInfo', annotationInfoTests],
+  ['clampTooltipPosition', clampTooltipPositionTests],
+  ['completionDocHtml', completionDocHtmlTests],
+  ['completionsAtOffset', completionsAtOffsetTests],
+  ['createLanguageServiceHost', createLanguageServiceHostTests],
+  ['deepestNodeAtPosition', deepestNodeAtPositionTests],
+  ['escapeHtml', escapeHtmlTests],
+  ['expandedTypeString', expandedTypeStringTests],
+  ['fetchRealLibFiles', fetchRealLibFilesTests],
+  ['hoverDisplayHtml', hoverDisplayHtmlTests],
+  ['hoverTypeAtPosition', hoverTypeAtPositionTests],
+  ['isReadonlyArrayType', isReadonlyArrayTypeTests],
+  ['offsetToRowColumn', offsetToRowColumnTests],
+  ['rowColumnToOffset', rowColumnToOffsetTests],
+];
+let passed = 0;
+let failed = 0;
+for (const [name, tests] of suites) {
+  for (const test of tests) {
+    const label = name + ':' + test.name;
+    try {
+      const result = await test();
+      if (result === true) {
+        passed++;
+      } else {
+        failed++;
+        console.error('FAIL ' + label + ' returned ' + result);
+      }
+    } catch (error) {
+      failed++;
+      console.error('FAIL ' + label + ' threw ' + error.message);
+    }
+  }
+}
+console.log(passed + ' passed, ' + failed + ' failed');
+if (failed > 0) {
+  process.exit(1);
+}

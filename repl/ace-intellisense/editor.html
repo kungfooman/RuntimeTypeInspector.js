@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ACE Editor With IntelliSense</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="editor"></div>
+  <div id="tooltip"></div>
+    <script src="../node_modules/ace-builds/src-noconflict/ace.js"></script>
+    <script src="../node_modules/ace-builds/src-noconflict/ext-language_tools.js"></script>
+  <script type="module">
+    import * as Index from "./editor.js";
+    Object.assign(window, Index);
+  </script>
+</body>
+</html>

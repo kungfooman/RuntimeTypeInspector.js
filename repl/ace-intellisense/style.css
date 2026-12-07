@@ -1,0 +1,51 @@
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+#editor {
+  width: 100vw;
+  height: 100vh;
+}
+#tooltip {
+  position: absolute;
+  display: none;
+  background: white;
+  border: 1px solid black;
+  padding: 5px;
+  z-index: 1000;
+  max-width: 400px;
+  user-select: text;
+  -moz-user-select: text;
+  -webkit-user-select: text;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-family: monospace;
+  word-wrap: break-word;
+  /*
+  overflow: scroll;
+  */
+}
+#tooltip {
+  background: #1e1e1e;
+  color: #fff;
+  border-radius: 8px;
+  font-family: monospace;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.ace_error-squiggle {
+  position: absolute;
+  border-bottom: 2px dotted red; /* Red squiggly effect */
+  border-radius: 0px;
+  z-index: 10;
+  /*
+  Doesn't work, but would be nicer:
+  text-decoration: underline wavy red;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  */
+}
+/* .ace-monokai */
+.ace_editor .ace_punctuation.ace_operator.ace_doc {
+  color: #a0a0a0;
+}
