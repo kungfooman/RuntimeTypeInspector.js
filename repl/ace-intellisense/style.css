@@ -88,3 +88,111 @@ body {
 .ace_editor .ace_punctuation.ace_operator.ace_doc {
   color: #a0a0a0;
 }
+#typeexplorer {
+  width: 320px;
+  min-width: 320px;
+  background: #252526;
+  color: #cccccc;
+  overflow-y: auto;
+  user-select: none;
+  -moz-user-select: none;
+  -webkit-user-select: none;
+}
+#digtrail {
+  padding: 4px 8px;
+  border-bottom: 1px solid #333333;
+}
+#digtrail .crumb {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 2px;
+  background: transparent;
+  border: none;
+  color: #cccccc;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+#digtrail .crumb:hover {
+  background: #2a2d2e;
+}
+#digtrail .crumb.active {
+  background: #37373d;
+  color: #ffffff;
+}
+#digtrail .crumb-separator {
+  color: #8a8a8a;
+}
+#digrows .dig-header {
+  padding: 8px 14px;
+  color: #ffffff;
+  font-size: 13px;
+  border-bottom: 1px solid #333333;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+#digrows .dig-preview {
+  margin: 8px;
+  padding: 8px;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  font-size: 12px;
+  overflow-x: auto;
+  border: 1px solid #333333;
+}
+#digrows .dig-reveal {
+  display: block;
+  width: calc(100% - 16px);
+  margin: 0 8px 8px 8px;
+  padding: 4px;
+  background: #0e639c;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+#digrows .dig-reveal:hover {
+  background: #1177bb;
+}
+#digrows .dig-origin {
+  padding: 0 14px 8px 14px;
+  color: #8a8a8a;
+  font-size: 12px;
+}
+#digrows .dig-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 4px 14px;
+  background: transparent;
+  border: none;
+  color: #cccccc;
+  font-family: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#digrows .dig-row:hover {
+  background: #2a2d2e;
+}
+#digrows .dig-row-bad {
+  color: #f48771;
+}
+#digrows .dig-kind {
+  color: #8a8a8a;
+  font-size: 11px;
+  margin-right: 6px;
+}
+#digrows .dig-empty {
+  padding: 8px 14px;
+  color: #8a8a8a;
+  font-size: 12px;
+}
+.dig-hint {
+  padding: 8px 14px;
+  color: #8a8a8a;
+  font-size: 12px;
+}

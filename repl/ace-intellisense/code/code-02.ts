@@ -142,6 +142,8 @@ const M = regressive(C, A);  // Hover shows Regressive<...>, but use multivector
 
 // For L with float, types fall back to number[]
 const L = line(1, 1, -0.5);  // [0, -0.5, 1, 1, 0, 0, 0, 0]
+const L2 = line(2, 3, 4); // Ctrl+click line: A = 2, B = 3, C = 4, returns [0, 4, 2, 3, 0, 0, 0, 0]
+const Bad = line(1, "two", 3); // wrong on purpose: B expects number, the call dig flags argument b
 
 // Meet two lines to a point (outer)
 const D = outer(L, M);  // Runtime works, type number[] due to float

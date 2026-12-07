@@ -2,11 +2,15 @@
 // sync functions returning boolean, mirroring the repo suite style. Async
 // specs are awaited so promise returning tests count as well.
 import {tests as annotationInfoTests} from './lib/annotationInfo.spec.js';
+import {tests as callExpressionAtCalleeTests} from './lib/callExpressionAtCallee.spec.js';
+import {tests as callShapeTreeTests} from './lib/callShapeTree.spec.js';
 import {tests as clampTooltipPositionTests} from './lib/clampTooltipPosition.spec.js';
 import {tests as completionDocHtmlTests} from './lib/completionDocHtml.spec.js';
 import {tests as completionsAtOffsetTests} from './lib/completionsAtOffset.spec.js';
 import {tests as createLanguageServiceHostTests} from './lib/createLanguageServiceHost.spec.js';
 import {tests as deepestNodeAtPositionTests} from './lib/deepestNodeAtPosition.spec.js';
+import {tests as digDeclarationTests} from './lib/digDeclaration.spec.js';
+import {tests as digTrailTests} from './lib/digTrail.spec.js';
 import {tests as editorLanguageTests} from './lib/editorLanguage.spec.js';
 import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
 import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
@@ -18,13 +22,18 @@ import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.
 import {tests as offsetToRowColumnTests} from './lib/offsetToRowColumn.spec.js';
 import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
 import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
+import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
 const suites = [
   ['annotationInfo', annotationInfoTests],
+  ['callExpressionAtCallee', callExpressionAtCalleeTests],
+  ['callShapeTree', callShapeTreeTests],
   ['clampTooltipPosition', clampTooltipPositionTests],
   ['completionDocHtml', completionDocHtmlTests],
   ['completionsAtOffset', completionsAtOffsetTests],
   ['createLanguageServiceHost', createLanguageServiceHostTests],
   ['deepestNodeAtPosition', deepestNodeAtPositionTests],
+  ['digDeclaration', digDeclarationTests],
+  ['digTrail', digTrailTests],
   ['editorLanguage', editorLanguageTests],
   ['escapeHtml', escapeHtmlTests],
   ['expandedTypeString', expandedTypeStringTests],
@@ -36,6 +45,7 @@ const suites = [
   ['offsetToRowColumn', offsetToRowColumnTests],
   ['resolveCodePath', resolveCodePathTests],
   ['rowColumnToOffset', rowColumnToOffsetTests],
+  ['typeShapeTree', typeShapeTreeTests],
 ];
 let passed = 0;
 let failed = 0;

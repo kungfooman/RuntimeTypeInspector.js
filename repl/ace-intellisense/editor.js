@@ -6,9 +6,13 @@ window.module = {exports: {}};
 // Libs always load from the directory the compiler came from.
 import {
   annotationInfo,
+  callExpressionAtCallee,
+  callShapeTree,
   clampTooltipPosition,
   completionsAtOffset,
   createLanguageServiceHost,
+  digDeclaration,
+  digTrail,
   editorLanguage,
   expandedTypeString,
   fetchRealLibFiles,
@@ -18,6 +22,7 @@ import {
   offsetToRowColumn,
   resolveCodePath,
   rowColumnToOffset,
+  typeShapeTree,
 } from './lib/index.js';
 const params = new URLSearchParams(location.search);
 export const tsUrl = params.get('ts') || new URL('../node_modules/typescript/lib/typescript.js', import.meta.url).href;
@@ -83,6 +88,155 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
     link.classList.add('active');
   }
   picker.append(link);
+});
+// Type Explorer sidebar: Ctrl+click or F12 starts a fresh dig trail from the
+// token under the cursor, every row click pushes a deeper crumb, and the
+// breadcrumb walk rewinds it. Clicking a call's name opens the call itself:
+// bound type arguments, one checked row per argument, and the return type,
+// while every other token digs the hovered type as before.
+let trail = {entries: [], index: -1};
+const digTrailBox = document.getElementById('digtrail');
+const digRowsBox = document.getElementById('digrows');
+function startDigAt(row, column) {
+  const tsPos = rowColumnToOffset(virtualFiles[exampleFile], row, column);
+  const info = services.getQuickInfoAtPosition(exampleFile, tsPos);
+  if (info === undefined || info.displayParts === undefined) {
+    return;
+  }
+  const program = services.getProgram();
+  const sourceFile = program.getSourceFile(exampleFile);
+  if (sourceFile === undefined) {
+    return;
+  }
+  const checker = program.getTypeChecker();
+  const call = callExpressionAtCallee(ts, sourceFile, tsPos);
+  if (call !== undefined) {
+    const signature = checker.getResolvedSignature(call);
+    if (signature !== undefined) {
+      const header = checker.signatureToString(signature, call);
+      const label = call.getText().split('\n')[0];
+      const type = checker.getReturnTypeOfSignature(signature);
+      const rows = callShapeTree(ts, checker, call);
+      const entry = {label, type, rows, header};
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+      renderDig();
+      return;
+    }
+  }
+  const type = hoverTypeAtPosition(ts, sourceFile, checker, tsPos, info.displayParts);
+  if (type === undefined) {
+    return;
+  }
+  const label = ts.displayPartsToString(info.displayParts).split('\n')[0];
+  trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
+  renderDig();
+}
+function renderDig() {
+  digTrailBox.replaceChildren();
+  digRowsBox.replaceChildren();
+  const checker = services.getProgram().getTypeChecker();
+  trail.entries.forEach((entry, position) => {
+    if (position > 0) {
+      const separator = document.createElement('span');
+      separator.className = 'crumb-separator';
+      separator.textContent = '›';
+      digTrailBox.append(separator);
+    }
+    const crumb = document.createElement('button');
+    crumb.className = position === trail.index ? 'crumb active' : 'crumb';
+    crumb.textContent = entry.label;
+    crumb.onclick = () => {
+      while (trail.index > position) {
+        trail = digTrail(trail, {direction: 'back'});
+      }
+      while (trail.index < position) {
+        trail = digTrail(trail, {direction: 'forward'});
+      }
+      renderDig();
+    };
+    digTrailBox.append(crumb);
+  });
+  const current = trail.entries[trail.index];
+  if (current === undefined || current.type === undefined) {
+    return;
+  }
+  const header = document.createElement('div');
+  header.className = 'dig-header';
+  if (current.header === undefined) {
+    header.textContent = expandedTypeString(ts, current.type, checker, false, 0);
+  } else {
+    header.textContent = current.header;
+  }
+  digRowsBox.append(header);
+  const declaration = digDeclaration(current.type, current.symbol);
+  if (declaration !== undefined) {
+    const preview = document.createElement('pre');
+    preview.className = 'dig-preview';
+    preview.textContent = declaration.getText().split('\n').slice(0, 8).join('\n');
+    digRowsBox.append(preview);
+    const declarationFile = declaration.getSourceFile().fileName;
+    if (declarationFile === exampleFile) {
+      const reveal = document.createElement('button');
+      reveal.className = 'dig-reveal';
+      reveal.textContent = 'Reveal in editor';
+      reveal.onclick = () => {
+        const location = offsetToRowColumn(virtualFiles[exampleFile], declaration.getStart());
+        editor.gotoLine(location.row + 1, location.column);
+        editor.focus();
+      };
+      digRowsBox.append(reveal);
+    } else {
+      const origin = document.createElement('div');
+      origin.className = 'dig-origin';
+      const originFile = declarationFile.split('/').pop();
+      const line = declaration.getSourceFile().getLineAndCharacterOfPosition(declaration.getStart()).line + 1;
+      origin.textContent = 'Declared in ' + originFile + ':' + line;
+      digRowsBox.append(origin);
+    }
+  }
+  const rows = current.rows === undefined ? typeShapeTree(ts, current.type, checker) : current.rows;
+  if (rows.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'dig-empty';
+    empty.textContent = 'Nothing further to dig into.';
+    digRowsBox.append(empty);
+    return;
+  }
+  rows.forEach((row) => {
+    const button = document.createElement('button');
+    button.className = 'dig-row';
+    if (row.matches === false) {
+      button.className = 'dig-row dig-row-bad';
+    }
+    const kind = document.createElement('span');
+    kind.className = 'dig-kind';
+    kind.textContent = row.kind;
+    button.append(kind);
+    button.append(document.createTextNode(row.label));
+    button.onclick = () => {
+      if (row.type === undefined) {
+        return;
+      }
+      trail = digTrail(trail, {direction: 'push', entry: {label: row.label, type: row.type, symbol: row.symbol}});
+      renderDig();
+    };
+    digRowsBox.append(button);
+  });
+}
+editor.commands.addCommand({
+  name: 'digType',
+  bindKey: {win: 'F12', mac: 'F12'},
+  exec: () => {
+    const cursor = editor.selection.getCursor();
+    startDigAt(cursor.row, cursor.column);
+  },
+});
+editor.container.addEventListener('click', (event) => {
+  if (event.ctrlKey !== true && event.metaKey !== true) {
+    return;
+  }
+  const position = editor.renderer.screenToTextCoordinates(event.clientX, event.clientY);
+  startDigAt(position.row, position.column);
 });
 const tooltip = document.getElementById('tooltip');
 tooltip.style.maxHeight = '200px'; // Set max height for scrollbar
