@@ -20,6 +20,7 @@ import {
   expandedTypeString,
   fetchRealLibFiles,
   filePickerEntries,
+  filledGenericArgs,
   genericTargetInfo,
   headerTokens,
   hoverDisplayHtml,
@@ -103,7 +104,8 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // bound type arguments, one checked row per argument, and the return type.
 // Clicking an argument opens the same dig with that argument's check row
 // highlighted. Clicking a type's name opens the instantiation with its
-// inputs tracked, plus editable inputs that specialize it live. Clicking a
+// inputs tracked and prefilled from the alias when the reference writes
+// none, plus editable inputs that specialize it live. Clicking a
 // property opens the property itself, name plus clickable type with one type
 // row, so the value members stay a click deeper, while every other token digs the
 // hovered type as before.
@@ -238,18 +240,18 @@ function startDigAt(row, column) {
       qualified: reference.typeName.getText(),
       params: info.params.map((param) => {
         let constraint;
+        let constraintType;
         if (param.constraint !== undefined) {
           constraint = expandedTypeString(ts, param.constraint, checker, true, 0);
+          constraintType = param.constraint;
         } else {
           constraint = undefined;
+          constraintType = undefined;
         }
-        return {name: param.name, constraint};
+        return {name: param.name, constraint, constraintType};
       }),
-      args: written.slice(),
+      args: filledGenericArgs(ts, checker, written, info.argTypes),
     };
-    while (generic.args.length < info.params.length) {
-      generic.args.push('');
-    }
     const genericEntry = {label, type: resolved, symbol: info.symbol, generic};
     trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
     renderDig();
@@ -408,10 +410,20 @@ function renderDig() {
     const inputs = generic.params.map((param) => {
       const nameLabel = document.createElement('span');
       nameLabel.className = 'dig-kind';
-      if (param.constraint === undefined) {
-        nameLabel.textContent = param.name;
-      } else {
-        nameLabel.textContent = param.name + ' extends ' + param.constraint;
+      nameLabel.textContent = param.name;
+      if (param.constraint !== undefined) {
+        nameLabel.append(document.createTextNode(' extends '));
+        if (param.constraintType !== undefined) {
+          const constraintLink = document.createElement('span');
+          constraintLink.className = 'dig-token dig-token-type';
+          constraintLink.textContent = param.constraint;
+          constraintLink.onclick = () => {
+            openRow({label: param.constraint, type: param.constraintType, kind: 'type'});
+          };
+          nameLabel.append(constraintLink);
+        } else {
+          nameLabel.append(document.createTextNode(param.constraint));
+        }
       }
       const input = document.createElement('input');
       input.className = 'dig-input';

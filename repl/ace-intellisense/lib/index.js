@@ -26,4 +26,5 @@ export * from './callOverloadRows.js';
 export * from './typeReferenceAtName.js';
 export * from './genericTargetInfo.js';
 export * from './headerTokens.js';
+export * from './filledGenericArgs.js';
 export * from './propertyDigEntry.js';
