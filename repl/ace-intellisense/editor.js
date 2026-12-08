@@ -5,6 +5,7 @@ window.module = {exports: {}};
 //   editor.html?ts=http://127.0.0.1:8000/built/local/typescript.js&code=code-01.js
 // Libs always load from the directory the compiler came from.
 import {
+  aliasMemberInfo,
   annotationInfo,
   argumentIndexAtOffset,
   boxTokens,
@@ -108,8 +109,9 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // inputs tracked and prefilled from the alias when the reference writes
 // none, plus editable inputs that specialize it live. Clicking a
 // property opens the property itself, name plus clickable type with one type
-// row, so the value members stay a click deeper, while every other token digs the
-// hovered type as before.
+// row, so the value members stay a click deeper. Clicking a union alias
+// opens its written members instead of the flattened shape, while every
+// other token digs the hovered type as before.
 let trail = {entries: [], index: -1};
 const digTrailBox = document.getElementById('digtrail');
 const digRowsBox = document.getElementById('digrows');
@@ -228,8 +230,15 @@ function startDigAt(row, column) {
     const resolved = checker.getTypeFromTypeNode(reference);
     const info = genericTargetInfo(ts, resolved, checker);
     if (info === undefined) {
-      const plainEntry = {label, type: resolved};
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: plainEntry});
+      const alias = aliasMemberInfo(ts, resolved, checker);
+      if (alias === undefined) {
+        const plainEntry = {label, type: resolved};
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: plainEntry});
+        renderDig();
+        return;
+      }
+      const entry = aliasEntry(checker, label, resolved, alias);
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
       renderDig();
       return;
     }
@@ -255,8 +264,25 @@ function startDigAt(row, column) {
     return;
   }
   const label = ts.displayPartsToString(info.displayParts).split('\n')[0];
-  trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
+  const alias = aliasMemberInfo(ts, type, checker);
+  if (alias !== undefined) {
+    const entry = aliasEntry(checker, label, type, alias);
+    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+  } else {
+    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
+  }
   renderDig();
+}
+function aliasEntry(checker, label, type, alias) {
+  return {
+    label,
+    type,
+    symbol: alias.symbol,
+    tokens: boxTokens(ts, checker, alias.node, []),
+    rows: alias.members.map((member) => {
+      return {label: member.text, kind: 'member', symbol: undefined, type: member.type};
+    }),
+  };
 }
 function openRow(row) {
   if (row.type === undefined) {
@@ -272,6 +298,14 @@ function openRow(row) {
     renderDig();
     return;
   }
+  const checker = services.getProgram().getTypeChecker();
+  const alias = aliasMemberInfo(ts, row.type, checker);
+  if (alias !== undefined) {
+    const entry = aliasEntry(checker, row.label, row.type, alias);
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+    return;
+  }
   const entry = {label: row.label, type: row.type, symbol: row.symbol};
   if (row.rows !== undefined) {
     entry.rows = row.rows;
@@ -283,6 +317,9 @@ function openRow(row) {
   renderDig();
 }
 function digBoundTarget(generic, index) {
+  if (generic === undefined) {
+    return;
+  }
   const argType = generic.argTypes[index];
   if (argType === undefined) {
     return;
@@ -308,6 +345,24 @@ function appendDigRow(container, row) {
   return button;
 }
 function appendHeaderToken(header, token, current) {
+  if (token.parts !== undefined) {
+    const box = document.createElement('span');
+    if (token.type !== undefined) {
+      const whole = token.type;
+      const handle = token.symbol;
+      const label = boxLabel(token);
+      box.className = 'dig-token dig-token-type';
+      box.onclick = (event) => {
+        event.stopPropagation();
+        openRow({label, type: whole, symbol: handle, kind: 'type'});
+      };
+    }
+    token.parts.forEach((part) => {
+      appendBoxToken(box, part, current.generic);
+    });
+    header.append(box);
+    return;
+  }
   const self = token.type === current.type && current.tokens === undefined;
   if (token.link === undefined || token.type === undefined || self) {
     header.append(document.createTextNode(token.text));
@@ -433,14 +488,10 @@ function renderDig() {
     appendHeadline('Declaration');
     const preview = document.createElement('pre');
     preview.className = 'dig-preview';
-    if (current.generic === undefined) {
-      preview.textContent = declaration.getText().split('\n').slice(0, 8).join('\n');
-    } else {
-      const symbols = current.generic.params.map((param) => param.symbol);
-      boxTokens(ts, checker, declaration, symbols, 8).forEach((token) => {
-        appendBoxToken(preview, token, current.generic);
-      });
-    }
+    const symbols = current.generic === undefined ? [] : current.generic.params.map((param) => param.symbol);
+    boxTokens(ts, checker, declaration, symbols, 8).forEach((token) => {
+      appendBoxToken(preview, token, current.generic);
+    });
     digRowsBox.append(preview);
     const copy = document.createElement('button');
     copy.className = 'dig-copy';

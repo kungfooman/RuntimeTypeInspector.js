@@ -16,6 +16,9 @@ function demoParts() {
 function pickParts() {
   const src = `interface Todo { title: string; description: string; completed: boolean; }\ntype TodoPreview = Pick<Todo, "title" | "completed">;\nconst todo: TodoPreview = { title: "Clean room", completed: false };`;
   const {ts, checker, sourceFile} = specProgram(src);
+  if (sourceFile === undefined) {
+    return {ts, checker, decl: undefined, symbols: []};
+  }
   const reference = typeReferenceAtName(ts, sourceFile, src.indexOf('Pick<Todo') + 2);
   const resolved = reference === undefined ? undefined : checker.getTypeFromTypeNode(reference);
   const info = resolved === undefined ? undefined : genericTargetInfo(ts, resolved, checker);
@@ -26,6 +29,26 @@ function pickParts() {
   return {ts, checker, decl, symbols};
 }
 /** @import {BoxToken} from './boxTokens.js'; */
+function interfaceParts() {
+  const src = `interface Todo { title: string; completed: boolean; }\nconst todo: Todo = { title: "a", completed: false };`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const decl = sourceFile === undefined ? undefined : sourceFile.statements.find((statement) => ts.isInterfaceDeclaration(statement) && statement.name.getText() === 'Todo');
+  const iface = decl === undefined || ts.isInterfaceDeclaration(decl) === false ? undefined : decl;
+  return {ts, checker, iface};
+}
+// We want: an interface preview to link its member types, because the
+// declaration area boxes every shape while names stay plain.
+function testInterfacePreviewLinksMemberTypes() {
+  const {ts, checker, iface} = interfaceParts();
+  if (iface === undefined) {
+    return false;
+  }
+  const tokens = boxTokens(ts, checker, iface, []);
+  const flat = flattened(tokens);
+  const title = findBox(tokens, 'title');
+  const shape = findBox(tokens, 'string');
+  return flat === iface.getText() && title !== undefined && title.type === undefined && shape !== undefined && shape.type !== undefined;
+}
 /** @param {Array<BoxToken>} tokens @returns {string} */
 function flattened(tokens) {
   return tokens.map((token) => {
@@ -87,7 +110,22 @@ function testBareNameBoxesResolvedShape() {
   }
   const tokens = boxTokens(ts, checker, nodes[0], symbols);
   const whole = tokens.length === 1 ? tokens[0] : undefined;
-  return whole !== undefined && whole.text === 'Todo' && whole.type !== undefined && checker.typeToString(whole.type) === 'Todo' && whole.symbol !== undefined && whole.symbol.name === 'Todo';
+  const inner = whole === undefined || whole.parts === undefined ? undefined : whole.parts[0];
+  return whole !== undefined && whole.text === 'Todo' && whole.type !== undefined && checker.typeToString(whole.type) === 'Todo' && whole.symbol !== undefined && whole.symbol.name === 'Todo' && inner !== undefined && inner.text === 'Todo' && inner.type !== undefined;
+}
+// We want: an alias name to link its declared union, because `y` inside
+// `type z = y | 4` must dig the written member instead of staying plain.
+function testAliasNameLinksDeclaredUnion() {
+  const src = `type x = 1 | 2;\ntype y = x | 3;\ntype z = y | 4;\nconst seen: z = 4;`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const aliasDecl = sourceFile === undefined ? undefined : sourceFile.statements.find((statement) => ts.isTypeAliasDeclaration(statement) && statement.name.getText() === 'z');
+  const union = aliasDecl === undefined || ts.isTypeAliasDeclaration(aliasDecl) === false ? undefined : aliasDecl.type;
+  if (union === undefined || ts.isUnionTypeNode(union) === false) {
+    return false;
+  }
+  const tokens = boxTokens(ts, checker, union, []);
+  const name = findBox(tokens, 'y');
+  return tokens.map((token) => token.text).join('') === 'y | 4' && name !== undefined && name.type !== undefined && checker.typeToString(name.type) === 'y';
 }
 // We want: a generic reference to nest every level, because `Box` digs
 // the instantiation while `string` alone digs the primitives.
@@ -151,8 +189,10 @@ function testPreviewCapsLongPreviews() {
 const tests = [
   testKeyofNestsWholeAndPart,
   testBareNameBoxesResolvedShape,
+  testAliasNameLinksDeclaredUnion,
   testReferenceNestsEveryLevel,
   testExoticConstraintResolvesToOneLink,
+  testInterfacePreviewLinksMemberTypes,
   testDeclarationLosesNoText,
   testPreviewKeyofNests,
   testPreviewCapsLongPreviews,

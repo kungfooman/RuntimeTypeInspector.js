@@ -9,11 +9,11 @@
 /**
  * Splits syntax into nested clickable boxes, because `K extends keyof T`
  * should box every part instead of linking one flat string: tracked
- * parameters link their bound argument, every type node links its resolved
- * shape while its parts stay clickable inside it, and keywords with
- * punctuation stay plain text. Clicking `keyof T` digs the key union while
- * clicking `T` alone digs the bound argument, so a box never hides what it
- * contains. Symbol identity decides the parameter links, never name
+ * parameters link their bound argument, named interfaces and plain aliases
+ * link their declaration, every other type node links its resolved shape
+ * while its parts stay clickable inside it, and keywords with punctuation
+ * stay plain text. Clicking `keyof T` digs the key union while clicking `T`
+ * alone digs the bound argument, so a box never hides what it contains. Symbol identity decides the parameter links, never name
  * matching, so shadowing cannot lie, and long declarations still cap.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').TypeChecker} checker - The program checker.
@@ -52,6 +52,28 @@ export function boxTokens(ts, checker, root, symbols, maxLines) {
       const found = checker.getSymbolAtLocation(node);
       if (found !== undefined && symbols.indexOf(found) !== -1) {
         return [{text: node.getText(), param: symbols.indexOf(found), symbol: found}];
+      }
+      if (found !== undefined) {
+        const declarations = found.getDeclarations();
+        const named = declarations === undefined ? undefined : declarations.find((decl) => {
+          return (
+            ts.isInterfaceDeclaration(decl) ||
+            ts.isClassDeclaration(decl) ||
+            ts.isEnumDeclaration(decl)
+          );
+        });
+        const plain = declarations === undefined ? undefined : declarations.find((decl) => {
+          return ts.isTypeAliasDeclaration(decl) && decl.typeParameters === undefined;
+        });
+        const target = named !== undefined ? named : plain;
+        if (target !== undefined) {
+          try {
+            const declared = checker.getDeclaredTypeOfSymbol(found);
+            return [{text: node.getText(), type: declared, symbol: found}];
+          } catch {
+            return [{text: node.getText()}];
+          }
+        }
       }
       return [{text: node.getText()}];
     }

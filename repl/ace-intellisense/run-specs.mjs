@@ -19,6 +19,7 @@ import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
 import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
 import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
 import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
+import {tests as aliasMemberInfoTests} from './lib/aliasMemberInfo.spec.js';
 import {tests as boxTokensTests} from './lib/boxTokens.spec.js';
 import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
@@ -33,6 +34,7 @@ import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 import {tests as typeReferenceAtNameTests} from './lib/typeReferenceAtName.spec.js';
 import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
 const suites = [
+  ['aliasMemberInfo', aliasMemberInfoTests],
   ['annotationInfo', annotationInfoTests],
   ['argumentIndexAtOffset', argumentIndexAtOffsetTests],
   ['callExpressionAtCallee', callExpressionAtCalleeTests],
