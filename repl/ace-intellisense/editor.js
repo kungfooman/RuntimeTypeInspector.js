@@ -24,6 +24,7 @@ import {
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
+  prettyTypeString,
   resolveCodePath,
   rowColumnToOffset,
   typeReferenceAtName,
@@ -145,6 +146,31 @@ function probeSpecialization(qualified, argTexts) {
     versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
   }
   return {type: probed, problems};
+}
+function copyText(text, button) {
+  const done = () => {
+    button.textContent = 'Copied';
+    setTimeout(() => {
+      button.textContent = 'Copy';
+    }, 1200);
+  };
+  if (navigator.clipboard !== undefined && navigator.clipboard.writeText !== undefined) {
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, done) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  document.body.append(area);
+  area.select();
+  try {
+    document.execCommand('copy');
+  } finally {
+    area.remove();
+  }
+  done();
 }
 function startDigAt(row, column) {
   const tsPos = rowColumnToOffset(virtualFiles[exampleFile], row, column);
@@ -294,17 +320,31 @@ function renderDig() {
   const header = document.createElement('div');
   header.className = 'dig-header';
   if (current.header === undefined) {
-    header.textContent = expandedTypeString(ts, current.type, checker, false, 0);
+    header.textContent = prettyTypeString(ts, checker, current.type, 0);
   } else {
     header.textContent = current.header;
   }
   digRowsBox.append(header);
-  const declaration = digDeclaration(current.type, current.symbol);
+  let declaration;
+  if (current.generic === undefined) {
+    declaration = digDeclaration(current.type, current.symbol);
+  } else {
+    declaration = digDeclaration(undefined, current.symbol);
+  }
   if (declaration !== undefined) {
     const preview = document.createElement('pre');
     preview.className = 'dig-preview';
     preview.textContent = declaration.getText().split('\n').slice(0, 8).join('\n');
     digRowsBox.append(preview);
+    const copy = document.createElement('button');
+    copy.className = 'dig-copy';
+    copy.textContent = 'Copy';
+    copy.onclick = () => {
+      if (preview.textContent !== null) {
+        copyText(preview.textContent, copy);
+      }
+    };
+    digRowsBox.append(copy);
     const declarationFile = declaration.getSourceFile().fileName;
     if (declarationFile === exampleFile) {
       const reveal = document.createElement('button');

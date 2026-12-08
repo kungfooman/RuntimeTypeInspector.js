@@ -25,3 +25,4 @@ export * from './argumentIndexAtOffset.js';
 export * from './callOverloadRows.js';
 export * from './typeReferenceAtName.js';
 export * from './genericTargetInfo.js';
+export * from './prettyTypeString.js';

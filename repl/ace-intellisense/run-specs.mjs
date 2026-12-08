@@ -24,6 +24,7 @@ import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
 import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
 import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.js';
 import {tests as offsetToRowColumnTests} from './lib/offsetToRowColumn.spec.js';
+import {tests as prettyTypeStringTests} from './lib/prettyTypeString.spec.js';
 import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
 import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 import {tests as typeReferenceAtNameTests} from './lib/typeReferenceAtName.spec.js';
@@ -52,6 +53,7 @@ const suites = [
   ['hoverTypeAtPosition', hoverTypeAtPositionTests],
   ['isReadonlyArrayType', isReadonlyArrayTypeTests],
   ['offsetToRowColumn', offsetToRowColumnTests],
+  ['prettyTypeString', prettyTypeStringTests],
   ['resolveCodePath', resolveCodePathTests],
   ['rowColumnToOffset', rowColumnToOffsetTests],
   ['typeReferenceAtName', typeReferenceAtNameTests],

@@ -130,6 +130,9 @@ body {
   border-bottom: 1px solid #333333;
   white-space: pre-wrap;
   overflow-wrap: break-word;
+  user-select: text;
+  -moz-user-select: text;
+  -webkit-user-select: text;
 }
 #digrows .dig-preview {
   margin: 8px;
@@ -139,8 +142,12 @@ body {
   font-size: 12px;
   overflow-x: auto;
   border: 1px solid #333333;
+  user-select: text;
+  -moz-user-select: text;
+  -webkit-user-select: text;
 }
-#digrows .dig-reveal {
+#digrows .dig-reveal,
+#digrows .dig-copy {
   display: block;
   width: calc(100% - 16px);
   margin: 0 8px 8px 8px;
@@ -152,7 +159,8 @@ body {
   font-size: 12px;
   cursor: pointer;
 }
-#digrows .dig-reveal:hover {
+#digrows .dig-reveal:hover,
+#digrows .dig-copy:hover {
   background: #1177bb;
 }
 #digrows .dig-origin {
@@ -205,6 +213,9 @@ body {
   padding: 8px 14px;
   color: #f48771;
   font-size: 12px;
+  user-select: text;
+  -moz-user-select: text;
+  -webkit-user-select: text;
 }
 #digrows .dig-kind {
   color: #8a8a8a;

@@ -80,7 +80,7 @@ function testPickOffersTrackedInputsFirst() {
   const rows = typeShapeTree(ts, hovered, checker);
   const bound = rows.filter(row => row.kind === 'typeparam');
   const shaped = rows.filter(row => row.kind === 'property');
-  return bound.length === 2 && bound[0].label === 'T = Todo' && bound[1].label === 'K = "completed" | "title" (extends keyof T)' && shaped.length === 2 && shaped[0].label === 'title: string' && shaped[1].label === 'completed: false | true';
+  return bound.length === 2 && bound[0].label === 'T = Todo' && bound[1].label === 'K = "completed" | "title" (extends keyof T)' && shaped.length === 2 && shaped[0].label === 'title: string' && shaped[1].label === 'completed: boolean';
 }
 // We want: a generic class value to offer its tracked input, because
 // Box<string> names T = string before the value property. The real lib

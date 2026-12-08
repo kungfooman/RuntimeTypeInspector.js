@@ -31,13 +31,19 @@ export function expandedTypeString(ts, type, typeChecker, preserveAlias, formatF
   let rendered;
   if (type.isUnion()) {
     const members = type.types.map(member => expandedTypeString(ts, member, typeChecker, preserveAlias, formatFlags, false));
+    const isBooleanLiteral = (member) => (member.flags & ts.TypeFlags.BooleanLiteral) !== 0;
+    const allBoolean = type.types.length === 2 && type.types.every(isBooleanLiteral);
     const allNumbers = type.types.every(member => (member.flags & ts.TypeFlags.NumberLiteral) !== 0);
-    if (allNumbers) {
-      members.sort((left, right) => Number(left) - Number(right));
+    if (allBoolean) {
+      rendered = 'boolean';
     } else {
-      members.sort();
+      if (allNumbers) {
+        members.sort((left, right) => Number(left) - Number(right));
+      } else {
+        members.sort();
+      }
+      rendered = members.join(' | ');
     }
-    rendered = members.join(' | ');
   } else if (type.isIntersection()) {
     const members = type.types.map(member => expandedTypeString(ts, member, typeChecker, preserveAlias, formatFlags, false));
     rendered = members.join(' & ');

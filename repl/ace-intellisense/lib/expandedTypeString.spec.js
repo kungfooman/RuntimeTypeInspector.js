@@ -43,6 +43,12 @@ function testReadonlyArrayKeepsPrefix() {
   const src = `type A = {a: 1};\ntype T = ReadonlyArray<A>;`;
   return expandedOfAlias(src, 'T', false) === 'readonly { a: 1; }[]';
 }
+// We want: a boolean union to collapse, because `false | true` is the
+// checker's storage shape while `boolean` is what every tool prints.
+function testBooleanUnionCollapses() {
+  const src = `interface Todo { completed: boolean; }\ntype only = Todo["completed"];`;
+  return expandedOfAlias(src, 'only', false) === 'boolean';
+}
 // We want: an empty input to render empty, because missing positions must
 // not throw inside the hover handler.
 function testEmptyTypeRendersEmpty() {
@@ -56,6 +62,7 @@ const tests = [
   testPreserveAliasKeepsName,
   testStripExpandsNestedAlias,
   testReadonlyArrayKeepsPrefix,
+  testBooleanUnionCollapses,
   testEmptyTypeRendersEmpty,
 ];
 export {tests};
