@@ -106,6 +106,36 @@ function testAbstractInputOffersNoBinding() {
   const bound = rows.filter(row => row.kind === 'typeparam');
   return bound.length === 0;
 }
+// We want: a bare function to offer only its return, because there are no
+// parameters to check and the return row is the way into `string`.
+function testBareFunctionOffersOnlyReturn() {
+  const src = `type F = () => string;\nconst f: F = () => "hi";`;
+  const {ts, checker, sourceFile} = specService(src);
+  const offset = src.indexOf('f: F');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const rows = typeShapeTree(ts, hovered, checker);
+  return rows.length === 1 && rows[0].label === 'return: string' && rows[0].kind === 'return' && rows[0].symbol === undefined && rows[0].type !== undefined && checker.typeToString(rows[0].type) === 'string';
+}
+// We want: parameters to read from the declaration, because without a call
+// there is no inference and each row names what the function asks for.
+function testFunctionParametersReadFromDeclaration() {
+  const src = `type G = (a: number, b: string) => boolean;\nconst g: G = (a) => true;`;
+  const {ts, checker, sourceFile} = specService(src);
+  const offset = src.indexOf('g: G');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const rows = typeShapeTree(ts, hovered, checker);
+  return rows.length === 3 && rows[0].label === 'a: number' && rows[0].kind === 'argument' && rows[0].symbol !== undefined && rows[0].symbol.name === 'a' && rows[1].label === 'b: string' && rows[2].label === 'return: boolean' && rows[2].kind === 'return';
+}
+// We want: overloads to offer the first signature, because the hover names
+// one resolved shape and the rows must match the header, not every contender.
+function testOverloadsOfferFirstSignature() {
+  const src = `function over(a: number): number;\nfunction over(a: string): string;\nfunction over(a: unknown): unknown { return a; }\nconst o: typeof over = over;`;
+  const {ts, checker, sourceFile} = specService(src);
+  const offset = src.indexOf('o: typeof over');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const rows = typeShapeTree(ts, hovered, checker);
+  return rows.length === 2 && rows[0].label === 'a: number' && rows[1].label === 'return: number';
+}
 // We want: an intersection to offer one row per member, because each side
 // of the & stays separately diggable.
 function testIntersectionOffersMemberRows() {
@@ -127,6 +157,9 @@ const tests = [
   testPickOffersTrackedInputsFirst,
   testGenericClassOffersTrackedInput,
   testAbstractInputOffersNoBinding,
+  testBareFunctionOffersOnlyReturn,
+  testFunctionParametersReadFromDeclaration,
+  testOverloadsOfferFirstSignature,
   testIntersectionOffersMemberRows,
 ];
 export {tests};

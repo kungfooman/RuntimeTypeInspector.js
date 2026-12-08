@@ -1,7 +1,7 @@
 /**
  * @typedef {object} TypeShapeRow
  * @property {string} label - The row text the sidebar shows.
- * @property {string} kind - One of member, element, property or typeparam.
+ * @property {string} kind - One of member, element, property, typeparam, argument or return.
  * @property {import('typescript').Symbol|undefined} symbol - The named handle, if any.
  * @property {import('typescript').Type|undefined} type - The type the row digs into.
  */
@@ -13,9 +13,11 @@
  * the specific case interesting. Unions and intersections offer one row per
  * member, tuples one row per indexed element, arrays a single element row
  * instead of their method flood, and every other object one row per
- * property, so each name the hover shows becomes a way deeper. Aliases need
- * no row of their own: the crumb header already names them, and a row
- * pointing at the current type would loop.
+ * property, so each name the hover shows becomes a way deeper. Functions
+ * carry no properties, so they offer one row per parameter plus the return
+ * type instead of a dead end, which is what keeps `() => string` diggable
+ * into `string`. Aliases need no row of their own: the crumb header
+ * already names them, and a row pointing at the current type would loop.
  * @param {import('typescript').TypeChecker} ts - The TypeScript compiler API.
  * @param {import('typescript').Type|undefined} type - The hovered type, if any.
  * @param {import('typescript').TypeChecker} typeChecker - The program checker.
@@ -92,7 +94,34 @@ export function typeShapeTree(ts, type, typeChecker) {
       type: element,
     }]);
   }
-  return rows.concat(type.getProperties().map((property) => {
+  const properties = type.getProperties();
+  if (properties.length === 0) {
+    const signatures = type.getCallSignatures();
+    if (signatures.length > 0) {
+      const signature = signatures[0];
+      const signatureRows = [];
+      signature.getParameters().forEach((param) => {
+        const paramType = typeChecker.getTypeOfSymbol(param);
+        const paramText = expandedTypeString(ts, paramType, typeChecker, true, 0);
+        signatureRows.push({
+          label: param.name + ': ' + paramText,
+          kind: 'argument',
+          symbol: param,
+          type: paramType,
+        });
+      });
+      const returnType = typeChecker.getReturnTypeOfSignature(signature);
+      const returnText = expandedTypeString(ts, returnType, typeChecker, true, 0);
+      signatureRows.push({
+        label: 'return: ' + returnText,
+        kind: 'return',
+        symbol: undefined,
+        type: returnType,
+      });
+      return rows.concat(signatureRows);
+    }
+  }
+  return rows.concat(properties.map((property) => {
     const propertyType = typeChecker.getTypeOfSymbol(property);
     return {
       label: property.name + ': ' + expandedTypeString(ts, propertyType, typeChecker, true, 0),
