@@ -193,6 +193,18 @@ body {
   background: #2a2d2e;
   box-shadow: inset 2px 0 0 #007acc;
 }
+#digrows .dig-token {
+  cursor: pointer;
+}
+#digrows .dig-token-property {
+  color: #9cdcfe;
+}
+#digrows .dig-token-type {
+  color: #4ec9b0;
+}
+#digrows .dig-token:hover {
+  text-decoration: underline;
+}
 #digrows .dig-args {
   padding: 8px 14px;
   border-bottom: 1px solid #333333;

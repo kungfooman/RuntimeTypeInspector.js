@@ -20,11 +20,11 @@ import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js
 import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
 import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
+import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
 import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
 import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
 import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.js';
 import {tests as offsetToRowColumnTests} from './lib/offsetToRowColumn.spec.js';
-import {tests as prettyTypeStringTests} from './lib/prettyTypeString.spec.js';
 import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
 import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 import {tests as typeReferenceAtNameTests} from './lib/typeReferenceAtName.spec.js';
@@ -49,11 +49,11 @@ const suites = [
   ['fetchRealLibFiles', fetchRealLibFilesTests],
   ['filePickerEntries', filePickerEntriesTests],
   ['genericTargetInfo', genericTargetInfoTests],
+  ['headerTokens', headerTokensTests],
   ['hoverDisplayHtml', hoverDisplayHtmlTests],
   ['hoverTypeAtPosition', hoverTypeAtPositionTests],
   ['isReadonlyArrayType', isReadonlyArrayTypeTests],
   ['offsetToRowColumn', offsetToRowColumnTests],
-  ['prettyTypeString', prettyTypeStringTests],
   ['resolveCodePath', resolveCodePathTests],
   ['rowColumnToOffset', rowColumnToOffsetTests],
   ['typeReferenceAtName', typeReferenceAtNameTests],

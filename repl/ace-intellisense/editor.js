@@ -21,10 +21,10 @@ import {
   fetchRealLibFiles,
   filePickerEntries,
   genericTargetInfo,
+  headerTokens,
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
-  prettyTypeString,
   resolveCodePath,
   rowColumnToOffset,
   typeReferenceAtName,
@@ -260,6 +260,20 @@ function startDigAt(row, column) {
   trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
   renderDig();
 }
+function openRow(row) {
+  if (row.type === undefined) {
+    return;
+  }
+  const entry = {label: row.label, type: row.type, symbol: row.symbol};
+  if (row.rows !== undefined) {
+    entry.rows = row.rows;
+  }
+  if (row.header !== undefined) {
+    entry.header = row.header;
+  }
+  trail = digTrail(trail, {direction: 'push', entry});
+  renderDig();
+}
 function appendDigRow(container, row) {
   const button = document.createElement('button');
   button.className = 'dig-row';
@@ -272,18 +286,7 @@ function appendDigRow(container, row) {
   button.append(kind);
   button.append(document.createTextNode(row.label));
   button.onclick = () => {
-    if (row.type === undefined) {
-      return;
-    }
-    const entry = {label: row.label, type: row.type, symbol: row.symbol};
-    if (row.rows !== undefined) {
-      entry.rows = row.rows;
-    }
-    if (row.header !== undefined) {
-      entry.header = row.header;
-    }
-    trail = digTrail(trail, {direction: 'push', entry});
-    renderDig();
+    openRow(row);
   };
   container.append(button);
   return button;
@@ -320,7 +323,19 @@ function renderDig() {
   const header = document.createElement('div');
   header.className = 'dig-header';
   if (current.header === undefined) {
-    header.textContent = prettyTypeString(ts, checker, current.type, 0);
+    headerTokens(ts, checker, current.type).forEach((token) => {
+      if (token.link === undefined || token.type === undefined || token.type === current.type) {
+        header.append(document.createTextNode(token.text));
+      } else {
+        const link = document.createElement('span');
+        link.className = 'dig-token dig-token-' + token.link;
+        link.textContent = token.text;
+        link.onclick = () => {
+          openRow({label: token.text, type: token.type, symbol: token.symbol});
+        };
+        header.append(link);
+      }
+    });
   } else {
     header.textContent = current.header;
   }
