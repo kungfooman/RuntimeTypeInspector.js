@@ -80,7 +80,7 @@ function testRootNamedTypeExpandsMembers() {
   const {tokens, joined} = tokensFor(src, 'todo: Todo', true);
   const title = tokens.find((token) => token.text === 'title');
   const shape = tokens.find((token) => token.text === 'string');
-  return joined === '{ title: string; completed: boolean; }' && title !== undefined && title.link === 'property' && title.symbol !== undefined && shape !== undefined && shape.link === 'type';
+  return joined === '{\n  title: string;\n  completed: boolean;\n}' && title !== undefined && title.link === 'property' && title.symbol !== undefined && shape !== undefined && shape.link === 'type';
 }
 // We want: a nested named type to stay one token, because expanding every
 // level would flood the line and recursion would never end.
@@ -96,13 +96,21 @@ function testRootRecursiveTypeStaysFinite() {
   const {tokens, joined} = tokensFor(src, 'a: A', true);
   const self = tokens.find((token) => token.text === 'self');
   const nested = tokens.find((token) => token.text === 'A');
-  return joined === '{ self: A; }' && self !== undefined && self.link === 'property' && nested !== undefined && nested.link === 'type';
+  return joined === '{\n  self: A;\n}' && self !== undefined && self.link === 'property' && nested !== undefined && nested.link === 'type';
+}
+// We want: a nested object to stay inline inside the multiline root,
+// because only the viewed level earns vertical space.
+function testRootNestedObjectStaysInline() {
+  const src = `const o: { inner: { x: number; }; tag: string } = { inner: { x: 1 }, tag: "a" };`;
+  const {joined} = tokensFor(src, 'o: { inner', true);
+  return joined === '{\n  inner: { x: number; };\n  tag: string;\n}';
 }
 const tests = [
   testObjectHeaderLinksEveryName,
   testRootNamedTypeExpandsMembers,
   testNestedNamedTypeStaysSingle,
   testRootRecursiveTypeStaysFinite,
+  testRootNestedObjectStaysInline,
   testNamedTypeStaysOneToken,
   testUnionHeaderMatchesFlatRenderer,
   testBooleanHeaderStaysOneToken,

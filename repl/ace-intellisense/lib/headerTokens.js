@@ -13,13 +13,16 @@
  * punctuation stays plain text. Only a real object breaks into properties,
  * and the outermost named type breaks too when asked: digging `Todo` must
  * link every member instead of showing one dead string, while nested named
- * types always stay single tokens so recursive types stay finite.
+ * types always stay single tokens so recursive types stay finite. The
+ * outermost expansion takes one line per member, because a wide interface
+ * needs vertical space more than it needs a single line, while every nested
+ * shape stays inline so the header never floods.
  * primitives keep one linked token even though apparent members like the
  * String methods exist.
  * @param {import('typescript').TypeChecker} ts - The TypeScript compiler API.
  * @param {import('typescript').TypeChecker} typeChecker - The program checker.
  * @param {import('typescript').Type} type - The hovered type.
- * @param {boolean} [isRoot] - True to expand the outermost named type.
+ * @param {boolean} [isRoot] - True to expand the outermost named type, one line per member.
  * @returns {Array<HeaderToken>} One token per text part.
  * @example
  * headerTokens(ts, checker, objectType); // returns linked tokens spelling the shape
@@ -90,16 +93,27 @@ export function headerTokens(ts, typeChecker, type, isRoot) {
     return [{text, link: 'type', type, symbol: type.aliasSymbol}];
   }
   /** @type {Array<HeaderToken>} */
-  const tokens = [{text: '{ '}];
+  const tokens = [{text: isRoot === true ? '{' : '{ '}];
   properties.forEach((property) => {
     const propertyType = typeChecker.getTypeOfSymbol(property);
+    if (isRoot === true) {
+      tokens.push({text: '\n  '});
+    }
     tokens.push({text: property.name, link: 'property', type: propertyType, symbol: property});
     tokens.push({text: ': '});
     headerTokens(ts, typeChecker, propertyType).forEach((token) => {
       tokens.push(token);
     });
-    tokens.push({text: '; '});
+    if (isRoot === true) {
+      tokens.push({text: ';'});
+    } else {
+      tokens.push({text: '; '});
+    }
   });
-  tokens.push({text: '}'});
+  if (isRoot === true) {
+    tokens.push({text: '\n}'});
+  } else {
+    tokens.push({text: '}'});
+  }
   return tokens;
 }
