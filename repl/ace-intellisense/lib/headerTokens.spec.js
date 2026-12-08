@@ -2,10 +2,10 @@ import {headerTokens} from './headerTokens.js';
 import {hoverTypeAtPosition} from './hoverTypeAtPosition.js';
 import {expandedTypeString} from './expandedTypeString.js';
 import {specProgram, specService} from '../spec-program.js';
-function tokensFor(src, marker) {
+function tokensFor(src, marker, root) {
   const {ts, checker, sourceFile} = specService(src);
   const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker), [{kind: 'text', text: ''}]);
-  const tokens = hovered === undefined ? [] : headerTokens(ts, checker, hovered);
+  const tokens = hovered === undefined ? [] : headerTokens(ts, checker, hovered, root);
   return {ts, checker, hovered, tokens, joined: tokens.map((token) => token.text).join('')};
 }
 function renderedFor(src, marker) {
@@ -72,8 +72,37 @@ function testPrimitiveHeaderStaysOneToken() {
   const tokens = hovered === undefined ? [] : headerTokens(ts, checker, hovered);
   return tokens.length === 1 && tokens[0].text === 'string' && tokens[0].link === 'type';
 }
+// We want: the viewed interface to expand into its members, because a
+// single Todo token points at the screen itself and the guard renders it
+// dead, while member tokens all lead somewhere.
+function testRootNamedTypeExpandsMembers() {
+  const src = `interface Todo { title: string; completed: boolean; }\nconst todo: Todo = { title: "Clean room", completed: false };`;
+  const {tokens, joined} = tokensFor(src, 'todo: Todo', true);
+  const title = tokens.find((token) => token.text === 'title');
+  const shape = tokens.find((token) => token.text === 'string');
+  return joined === '{ title: string; completed: boolean; }' && title !== undefined && title.link === 'property' && title.symbol !== undefined && shape !== undefined && shape.link === 'type';
+}
+// We want: a nested named type to stay one token, because expanding every
+// level would flood the line and recursion would never end.
+function testNestedNamedTypeStaysSingle() {
+  const src = `interface User { name: string; }\ninterface Order { user: User; }\nconst order: Order = { user: { name: "ann" } };`;
+  const {tokens, joined} = tokensFor(src, 'order: Order');
+  return joined === 'Order' && tokens.length === 1 && tokens[0].link === 'type';
+}
+// We want: a recursive interface to expand exactly once, because the nested
+// self reference must stay a single token instead of recursing forever.
+function testRootRecursiveTypeStaysFinite() {
+  const src = `interface A { self: A; }\ndeclare const a: A;`;
+  const {tokens, joined} = tokensFor(src, 'a: A', true);
+  const self = tokens.find((token) => token.text === 'self');
+  const nested = tokens.find((token) => token.text === 'A');
+  return joined === '{ self: A; }' && self !== undefined && self.link === 'property' && nested !== undefined && nested.link === 'type';
+}
 const tests = [
   testObjectHeaderLinksEveryName,
+  testRootNamedTypeExpandsMembers,
+  testNestedNamedTypeStaysSingle,
+  testRootRecursiveTypeStaysFinite,
   testNamedTypeStaysOneToken,
   testUnionHeaderMatchesFlatRenderer,
   testBooleanHeaderStaysOneToken,

@@ -10,19 +10,23 @@
  * line header `{ title: string; completed: boolean; }` should dig where it
  * points instead of wasting vertical space on rows that repeat it. Property
  * names link to the property itself and type names to their shapes, while
- * punctuation stays plain text. Only a real object breaks into properties:
+ * punctuation stays plain text. Only a real object breaks into properties,
+ * and the outermost named type breaks too when asked: digging `Todo` must
+ * link every member instead of showing one dead string, while nested named
+ * types always stay single tokens so recursive types stay finite.
  * primitives keep one linked token even though apparent members like the
  * String methods exist.
  * @param {import('typescript').TypeChecker} ts - The TypeScript compiler API.
  * @param {import('typescript').TypeChecker} typeChecker - The program checker.
  * @param {import('typescript').Type} type - The hovered type.
+ * @param {boolean} [isRoot] - True to expand the outermost named type.
  * @returns {Array<HeaderToken>} One token per text part.
  * @example
  * headerTokens(ts, checker, objectType); // returns linked tokens spelling the shape
  */
 import {expandedTypeString} from './expandedTypeString.js';
 import {isReadonlyArrayType} from './isReadonlyArrayType.js';
-export function headerTokens(ts, typeChecker, type) {
+export function headerTokens(ts, typeChecker, type, isRoot) {
   if (type.isUnion() || type.isIntersection()) {
     const members = type.types;
     const isBooleanLiteral = (member) => (member.flags & ts.TypeFlags.BooleanLiteral) !== 0;
@@ -77,7 +81,7 @@ export function headerTokens(ts, typeChecker, type) {
   const isObject = (type.flags & ts.TypeFlags.Object) !== 0;
   const symbol = type.aliasSymbol === undefined ? type.symbol : undefined;
   const hasName = symbol !== undefined && symbol.name !== '__type';
-  if (hasName) {
+  if (hasName && (isRoot !== true || properties.length === 0 || isCallable)) {
     const text = expandedTypeString(ts, type, typeChecker, false, 0);
     return [{text, link: 'type', type, symbol: type.symbol}];
   }

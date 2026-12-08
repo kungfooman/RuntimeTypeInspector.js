@@ -354,7 +354,7 @@ function renderDig() {
       appendHeaderToken(header, token, current);
     });
   } else if (current.header === undefined) {
-    headerTokens(ts, checker, current.type).forEach((token) => {
+    headerTokens(ts, checker, current.type, true).forEach((token) => {
       appendHeaderToken(header, token, current);
     });
   } else {
