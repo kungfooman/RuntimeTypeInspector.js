@@ -123,6 +123,16 @@ body {
 #digtrail .crumb-separator {
   color: #8a8a8a;
 }
+#digrows .dig-headline {
+  padding: 10px 14px 2px;
+  color: #8a8a8a;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  user-select: text;
+  -moz-user-select: text;
+  -webkit-user-select: text;
+}
 #digrows .dig-header {
   padding: 8px 14px;
   color: #ffffff;

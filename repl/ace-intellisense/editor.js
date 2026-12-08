@@ -26,6 +26,7 @@ import {
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
+  previewParamTokens,
   propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
@@ -248,9 +249,10 @@ function startDigAt(row, column) {
           constraint = undefined;
           constraintType = undefined;
         }
-        return {name: param.name, constraint, constraintType};
+        return {name: param.name, constraint, constraintType, symbol: param.symbol};
       }),
       args: filledGenericArgs(ts, checker, written, info.argTypes),
+      argTypes: info.argTypes,
     };
     const genericEntry = {label, type: resolved, symbol: info.symbol, generic};
     trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
@@ -320,6 +322,12 @@ function appendHeaderToken(header, token, current) {
     header.append(link);
   }
 }
+function appendHeadline(text) {
+  const headline = document.createElement('div');
+  headline.className = 'dig-headline';
+  headline.textContent = text;
+  digRowsBox.append(headline);
+}
 function renderDig() {
   digTrailBox.replaceChildren();
   digRowsBox.replaceChildren();
@@ -362,6 +370,7 @@ function renderDig() {
   } else {
     header.textContent = current.header;
   }
+  appendHeadline('Type');
   digRowsBox.append(header);
   let declaration;
   if (current.generic === undefined) {
@@ -370,9 +379,32 @@ function renderDig() {
     declaration = digDeclaration(undefined, current.symbol);
   }
   if (declaration !== undefined) {
+    appendHeadline('Declaration');
     const preview = document.createElement('pre');
     preview.className = 'dig-preview';
-    preview.textContent = declaration.getText().split('\n').slice(0, 8).join('\n');
+    if (current.generic === undefined) {
+      preview.textContent = declaration.getText().split('\n').slice(0, 8).join('\n');
+    } else {
+      const symbols = current.generic.params.map((param) => param.symbol);
+      previewParamTokens(ts, checker, declaration, symbols).forEach((token) => {
+        if (token.param === undefined) {
+          preview.append(document.createTextNode(token.text));
+        } else {
+          const index = token.param;
+          const link = document.createElement('span');
+          link.className = 'dig-token dig-token-type';
+          link.textContent = token.text;
+          link.onclick = () => {
+            const argType = current.generic.argTypes[index];
+            if (argType !== undefined) {
+              const target = current.generic.params[index];
+              openRow({label: target.name + ' = ' + current.generic.args[index], type: argType, symbol: target.symbol, kind: 'typeparam'});
+            }
+          };
+          preview.append(link);
+        }
+      });
+    }
     digRowsBox.append(preview);
     const copy = document.createElement('button');
     copy.className = 'dig-copy';
@@ -405,6 +437,7 @@ function renderDig() {
   }
   if (current.generic !== undefined) {
     const generic = current.generic;
+    appendHeadline('Inputs');
     const argsBox = document.createElement('div');
     argsBox.className = 'dig-args';
     const inputs = generic.params.map((param) => {
@@ -438,6 +471,7 @@ function renderDig() {
       }
     });
     digRowsBox.append(argsBox);
+    appendHeadline('Dig deeper');
     const liveBox = document.createElement('div');
     digRowsBox.append(liveBox);
     let pending;
@@ -480,6 +514,7 @@ function renderDig() {
     digRowsBox.append(empty);
     return;
   }
+  appendHeadline('Dig deeper');
   const buttons = rows.map((row) => appendDigRow(digRowsBox, row));
   if (current.focus !== undefined) {
     const focused = buttons[current.focus];
