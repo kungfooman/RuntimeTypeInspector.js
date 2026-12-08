@@ -9,7 +9,7 @@
  * Splits a hovered type into clickable header tokens, because the single
  * line header `{ title: string; completed: boolean; }` should dig where it
  * points instead of wasting vertical space on rows that repeat it. Property
- * names link to their values and type names to their shapes, while
+ * names link to the property itself and type names to their shapes, while
  * punctuation stays plain text. Only a real object breaks into properties:
  * primitives keep one linked token even though apparent members like the
  * String methods exist.

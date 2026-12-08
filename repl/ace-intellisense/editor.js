@@ -25,6 +25,7 @@ import {
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
+  propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
   typeReferenceAtName,
@@ -102,8 +103,10 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // bound type arguments, one checked row per argument, and the return type.
 // Clicking an argument opens the same dig with that argument's check row
 // highlighted. Clicking a type's name opens the instantiation with its
-// inputs tracked, plus editable inputs that specialize it live, while every
-// other token digs the hovered type as before.
+// inputs tracked, plus editable inputs that specialize it live. Clicking a
+// property opens the property itself, name plus clickable type with one type
+// row, so the value members stay a click deeper, while every other token digs the
+// hovered type as before.
 let trail = {entries: [], index: -1};
 const digTrailBox = document.getElementById('digtrail');
 const digRowsBox = document.getElementById('digrows');
@@ -264,6 +267,16 @@ function openRow(row) {
   if (row.type === undefined) {
     return;
   }
+  if (row.kind === 'property') {
+    const checker = services.getProgram().getTypeChecker();
+    const entry = propertyDigEntry(ts, checker, row);
+    if (entry === undefined) {
+      return;
+    }
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+    return;
+  }
   const entry = {label: row.label, type: row.type, symbol: row.symbol};
   if (row.rows !== undefined) {
     entry.rows = row.rows;
@@ -290,6 +303,20 @@ function appendDigRow(container, row) {
   };
   container.append(button);
   return button;
+}
+function appendHeaderToken(header, token, current) {
+  const self = token.type === current.type && current.tokens === undefined;
+  if (token.link === undefined || token.type === undefined || self) {
+    header.append(document.createTextNode(token.text));
+  } else {
+    const link = document.createElement('span');
+    link.className = 'dig-token dig-token-' + token.link;
+    link.textContent = token.text;
+    link.onclick = () => {
+      openRow({label: token.text, type: token.type, symbol: token.symbol, kind: token.link});
+    };
+    header.append(link);
+  }
 }
 function renderDig() {
   digTrailBox.replaceChildren();
@@ -322,19 +349,13 @@ function renderDig() {
   }
   const header = document.createElement('div');
   header.className = 'dig-header';
-  if (current.header === undefined) {
+  if (current.tokens !== undefined) {
+    current.tokens.forEach((token) => {
+      appendHeaderToken(header, token, current);
+    });
+  } else if (current.header === undefined) {
     headerTokens(ts, checker, current.type).forEach((token) => {
-      if (token.link === undefined || token.type === undefined || token.type === current.type) {
-        header.append(document.createTextNode(token.text));
-      } else {
-        const link = document.createElement('span');
-        link.className = 'dig-token dig-token-' + token.link;
-        link.textContent = token.text;
-        link.onclick = () => {
-          openRow({label: token.text, type: token.type, symbol: token.symbol});
-        };
-        header.append(link);
-      }
+      appendHeaderToken(header, token, current);
     });
   } else {
     header.textContent = current.header;

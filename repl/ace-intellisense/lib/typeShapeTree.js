@@ -1,7 +1,7 @@
 /**
  * @typedef {object} TypeShapeRow
  * @property {string} label - The row text the sidebar shows.
- * @property {string} kind - One of member, element, property, typeparam, argument or return.
+ * @property {string} kind - One of member, element, property, typeparam, argument, return or type.
  * @property {import('typescript').Symbol|undefined} symbol - The named handle, if any.
  * @property {import('typescript').Type|undefined} type - The type the row digs into.
  */
