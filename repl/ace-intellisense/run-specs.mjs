@@ -19,8 +19,8 @@ import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
 import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
 import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
 import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
+import {tests as boxTokensTests} from './lib/boxTokens.spec.js';
 import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
-import {tests as previewParamTokensTests} from './lib/previewParamTokens.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
 import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
 import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
@@ -51,8 +51,8 @@ const suites = [
   ['expandedTypeString', expandedTypeStringTests],
   ['fetchRealLibFiles', fetchRealLibFilesTests],
   ['filePickerEntries', filePickerEntriesTests],
+  ['boxTokens', boxTokensTests],
   ['filledGenericArgs', filledGenericArgsTests],
-  ['previewParamTokens', previewParamTokensTests],
   ['genericTargetInfo', genericTargetInfoTests],
   ['headerTokens', headerTokensTests],
   ['hoverDisplayHtml', hoverDisplayHtmlTests],

@@ -213,7 +213,13 @@ body {
   color: #4ec9b0;
 }
 #digrows .dig-token:hover {
-  text-decoration: underline;
+  text-decoration: none;
+  outline: 1px solid #007acc;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+#digrows .dig-token:has(.dig-token:hover) {
+  outline: none;
 }
 #digrows .dig-args {
   padding: 8px 14px;

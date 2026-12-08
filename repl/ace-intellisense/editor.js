@@ -7,6 +7,7 @@ window.module = {exports: {}};
 import {
   annotationInfo,
   argumentIndexAtOffset,
+  boxTokens,
   callExpressionAtCallee,
   callOverloadRows,
   callShapeTree,
@@ -26,7 +27,6 @@ import {
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
-  previewParamTokens,
   propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
@@ -233,23 +233,14 @@ function startDigAt(row, column) {
       renderDig();
       return;
     }
-    let written = [];
+    let written = info.aliasArgs.slice();
     if (reference.typeArguments !== undefined) {
       written = reference.typeArguments.map((arg) => arg.getText());
     }
     const generic = {
       qualified: reference.typeName.getText(),
       params: info.params.map((param) => {
-        let constraint;
-        let constraintType;
-        if (param.constraint !== undefined) {
-          constraint = expandedTypeString(ts, param.constraint, checker, true, 0);
-          constraintType = param.constraint;
-        } else {
-          constraint = undefined;
-          constraintType = undefined;
-        }
-        return {name: param.name, constraint, constraintType, symbol: param.symbol};
+        return {name: param.name, symbol: param.symbol, constraintNode: param.constraintNode};
       }),
       args: filledGenericArgs(ts, checker, written, info.argTypes),
       argTypes: info.argTypes,
@@ -291,6 +282,14 @@ function openRow(row) {
   trail = digTrail(trail, {direction: 'push', entry});
   renderDig();
 }
+function digBoundTarget(generic, index) {
+  const argType = generic.argTypes[index];
+  if (argType === undefined) {
+    return;
+  }
+  const target = generic.params[index];
+  openRow({label: target.name + ' = ' + generic.args[index], type: argType, symbol: target.symbol, kind: 'typeparam'});
+}
 function appendDigRow(container, row) {
   const button = document.createElement('button');
   button.className = 'dig-row';
@@ -327,6 +326,58 @@ function appendHeadline(text) {
   headline.className = 'dig-headline';
   headline.textContent = text;
   digRowsBox.append(headline);
+}
+function boxLabel(token) {
+  const firstLine = token.text.split('\n')[0];
+  if (firstLine === token.text) {
+    return token.text;
+  }
+  return firstLine + '...';
+}
+function appendBoxToken(container, token, generic) {
+  if (token.parts === undefined) {
+    if (token.param !== undefined) {
+      const position = token.param;
+      const link = document.createElement('span');
+      link.className = 'dig-token dig-token-type';
+      link.textContent = token.text;
+      link.onclick = (event) => {
+        event.stopPropagation();
+        digBoundTarget(generic, position);
+      };
+      container.append(link);
+    } else if (token.type !== undefined) {
+      const target = token.type;
+      const handle = token.symbol;
+      const label = boxLabel(token);
+      const link = document.createElement('span');
+      link.className = 'dig-token dig-token-type';
+      link.textContent = token.text;
+      link.onclick = (event) => {
+        event.stopPropagation();
+        openRow({label, type: target, symbol: handle, kind: 'type'});
+      };
+      container.append(link);
+    } else {
+      container.append(document.createTextNode(token.text));
+    }
+    return;
+  }
+  const box = document.createElement('span');
+  if (token.type !== undefined) {
+    const whole = token.type;
+    const handle = token.symbol;
+    const label = boxLabel(token);
+    box.className = 'dig-token dig-token-type';
+    box.onclick = (event) => {
+      event.stopPropagation();
+      openRow({label, type: whole, symbol: handle, kind: 'type'});
+    };
+  }
+  token.parts.forEach((part) => {
+    appendBoxToken(box, part, generic);
+  });
+  container.append(box);
 }
 function renderDig() {
   digTrailBox.replaceChildren();
@@ -386,23 +437,8 @@ function renderDig() {
       preview.textContent = declaration.getText().split('\n').slice(0, 8).join('\n');
     } else {
       const symbols = current.generic.params.map((param) => param.symbol);
-      previewParamTokens(ts, checker, declaration, symbols).forEach((token) => {
-        if (token.param === undefined) {
-          preview.append(document.createTextNode(token.text));
-        } else {
-          const index = token.param;
-          const link = document.createElement('span');
-          link.className = 'dig-token dig-token-type';
-          link.textContent = token.text;
-          link.onclick = () => {
-            const argType = current.generic.argTypes[index];
-            if (argType !== undefined) {
-              const target = current.generic.params[index];
-              openRow({label: target.name + ' = ' + current.generic.args[index], type: argType, symbol: target.symbol, kind: 'typeparam'});
-            }
-          };
-          preview.append(link);
-        }
+      boxTokens(ts, checker, declaration, symbols, 8).forEach((token) => {
+        appendBoxToken(preview, token, current.generic);
       });
     }
     digRowsBox.append(preview);
@@ -440,23 +476,27 @@ function renderDig() {
     appendHeadline('Inputs');
     const argsBox = document.createElement('div');
     argsBox.className = 'dig-args';
-    const inputs = generic.params.map((param) => {
+    const symbols = generic.params.map((param) => param.symbol);
+    const inputs = generic.params.map((param, index) => {
       const nameLabel = document.createElement('span');
       nameLabel.className = 'dig-kind';
-      nameLabel.textContent = param.name;
-      if (param.constraint !== undefined) {
+      const bound = generic.argTypes[index];
+      if (bound !== undefined) {
+        const nameLink = document.createElement('span');
+        nameLink.className = 'dig-token dig-token-type';
+        nameLink.textContent = param.name;
+        nameLink.onclick = () => {
+          digBoundTarget(generic, index);
+        };
+        nameLabel.append(nameLink);
+      } else {
+        nameLabel.append(document.createTextNode(param.name));
+      }
+      if (param.constraintNode !== undefined) {
         nameLabel.append(document.createTextNode(' extends '));
-        if (param.constraintType !== undefined) {
-          const constraintLink = document.createElement('span');
-          constraintLink.className = 'dig-token dig-token-type';
-          constraintLink.textContent = param.constraint;
-          constraintLink.onclick = () => {
-            openRow({label: param.constraint, type: param.constraintType, kind: 'type'});
-          };
-          nameLabel.append(constraintLink);
-        } else {
-          nameLabel.append(document.createTextNode(param.constraint));
-        }
+        boxTokens(ts, checker, param.constraintNode, symbols).forEach((token) => {
+          appendBoxToken(nameLabel, token, generic);
+        });
       }
       const input = document.createElement('input');
       input.className = 'dig-input';

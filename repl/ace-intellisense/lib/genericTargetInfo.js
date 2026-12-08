@@ -2,6 +2,7 @@
  * @typedef {object} GenericTargetParam
  * @property {string} name - The parameter name the rows and inputs show.
  * @property {import('typescript').Type|undefined} constraint - The declared constraint, if any.
+ * @property {import('typescript').TypeNode|undefined} constraintNode - The constraint syntax, if written.
  * @property {import('typescript').Symbol|undefined} symbol - The parameter handle, if any.
  */
 /**
@@ -10,6 +11,7 @@
  * @property {import('typescript').Symbol|undefined} symbol - The target handle for the declaration preview.
  * @property {Array<GenericTargetParam>} params - One entry per type parameter.
  * @property {readonly import('typescript').Type[]} argTypes - The evaluated inputs, positionally.
+ * @property {Array<string>} aliasArgs - The arguments written in the alias, if alias-mediated.
  */
 /**
  * Describes the generic target behind a hovered type, because the sidebar
@@ -33,6 +35,8 @@ export function genericTargetInfo(ts, type, typeChecker) {
   let argTypes;
   /** @type {import('typescript').Type|undefined} */
   let target;
+  /** @type {Array<string>} */
+  let aliasArgs = [];
   const directArgs = typeChecker.getTypeArguments(type);
   if (directArgs !== undefined && directArgs.length > 0 && type.target !== undefined) {
     target = type.target;
@@ -55,6 +59,7 @@ export function genericTargetInfo(ts, type, typeChecker) {
         if (aliasTarget !== undefined) {
           target = aliasTarget;
           argTypes = referenceArgs.map((arg) => typeChecker.getTypeFromTypeNode(arg));
+          aliasArgs = referenceArgs.map((arg) => arg.getText());
         }
       }
     }
@@ -76,14 +81,18 @@ export function genericTargetInfo(ts, type, typeChecker) {
   }
   const params = paramNodes.map((param) => {
     let constraint;
+    let constraintNode;
     if (param.constraint !== undefined) {
       constraint = typeChecker.getTypeFromTypeNode(param.constraint);
+      constraintNode = param.constraint;
     } else {
       constraint = undefined;
+      constraintNode = undefined;
     }
     return {
       name: param.name.getText(),
       constraint,
+      constraintNode,
       symbol: typeChecker.getSymbolAtLocation(param.name),
     };
   });
@@ -92,5 +101,6 @@ export function genericTargetInfo(ts, type, typeChecker) {
     symbol: holder,
     params,
     argTypes,
+    aliasArgs,
   };
 }

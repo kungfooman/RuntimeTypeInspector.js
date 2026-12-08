@@ -25,7 +25,7 @@ export * from './argumentIndexAtOffset.js';
 export * from './callOverloadRows.js';
 export * from './typeReferenceAtName.js';
 export * from './genericTargetInfo.js';
+export * from './boxTokens.js';
 export * from './headerTokens.js';
 export * from './filledGenericArgs.js';
-export * from './previewParamTokens.js';
 export * from './propertyDigEntry.js';

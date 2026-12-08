@@ -40,8 +40,29 @@ function testMissingTypeOffersNoTarget() {
   const {ts, checker} = specProgram(`const answer = 42;`);
   return genericTargetInfo(ts, undefined, checker) === undefined;
 }
+// We want: the alias-written arguments to survive in source order, because
+// the inputs prefill from them instead of the sorted rendering.
+function testAliasArgsKeepSourceOrder() {
+  const {info} = infoForTypeNode(shapes, 'Pick<Todo');
+  return info !== undefined && info.aliasArgs.length === 2 && info.aliasArgs[0] === 'Todo' && info.aliasArgs[1] === '"title" | "completed"';
+}
+// We want: direct references to carry no alias arguments, because their
+// inputs already come from the written reference itself.
+function testDirectReferenceHasNoAliasArgs() {
+  const {info} = infoForTypeNode(shapes, 'Box<string>');
+  return info !== undefined && info.aliasArgs.length === 0;
+}
+// We want: the constraint syntax to ride along, because the inputs box
+// every part of `extends keyof T` instead of showing one dead string.
+function testConstraintNodeRidesAlong() {
+  const {ts, info} = infoForTypeNode(shapes, 'Pick<Todo');
+  return info !== undefined && info.params[1].constraintNode !== undefined && ts.isTypeNode(info.params[1].constraintNode) && info.params[0].constraintNode === undefined;
+}
 const tests = [
   testPickReferenceTracksTargetAndInputs,
+  testAliasArgsKeepSourceOrder,
+  testDirectReferenceHasNoAliasArgs,
+  testConstraintNodeRidesAlong,
   testDirectReferenceTracksInputs,
   testPlainInterfaceOffersNoTarget,
   testMissingTypeOffersNoTarget,
