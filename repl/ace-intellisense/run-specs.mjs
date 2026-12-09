@@ -21,6 +21,7 @@ import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
 import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
 import {tests as aliasMemberInfoTests} from './lib/aliasMemberInfo.spec.js';
 import {tests as boxTokensTests} from './lib/boxTokens.spec.js';
+import {tests as syntaxRowsTests} from './lib/syntaxRows.spec.js';
 import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
 import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
@@ -54,6 +55,7 @@ const suites = [
   ['fetchRealLibFiles', fetchRealLibFilesTests],
   ['filePickerEntries', filePickerEntriesTests],
   ['boxTokens', boxTokensTests],
+  ['syntaxRows', syntaxRowsTests],
   ['filledGenericArgs', filledGenericArgsTests],
   ['genericTargetInfo', genericTargetInfoTests],
   ['headerTokens', headerTokensTests],

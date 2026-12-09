@@ -31,6 +31,7 @@ import {
   propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
+  syntaxRows,
   typeReferenceAtName,
   typeShapeTree,
 } from './lib/index.js';
@@ -110,8 +111,10 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // none, plus editable inputs that specialize it live. Clicking a
 // property opens the property itself, name plus clickable type with one type
 // row, so the value members stay a click deeper. Clicking a union alias
-// opens its written members instead of the flattened shape, while every
-// other token digs the hovered type as before.
+// opens its written members instead of the flattened shape, and clicking a
+// box whose type shows nothing opens its written parts instead, with the
+// TYPE header itself rendering those boxes so every part stays clickable,
+// while every other token digs the hovered type as before.
 let trail = {entries: [], index: -1};
 const digTrailBox = document.getElementById('digtrail');
 const digRowsBox = document.getElementById('digrows');
@@ -284,6 +287,55 @@ function aliasEntry(checker, label, type, alias) {
     }),
   };
 }
+function openBoxWhole(token, generic) {
+  const current = trail.entries[trail.index];
+  if (current !== undefined && current.boxes !== undefined && current.boxes.indexOf(token) !== -1) {
+    return;
+  }
+  const checker = services.getProgram().getTypeChecker();
+  const whole = token.type;
+  if (whole === undefined) {
+    return;
+  }
+  const info = genericTargetInfo(ts, whole, checker);
+  if (info !== undefined) {
+    const args = filledGenericArgs(ts, checker, info.aliasArgs.slice(), info.argTypes);
+    const params = info.params.map((param) => {
+      return {name: param.name, symbol: param.symbol, constraintNode: param.constraintNode};
+    });
+    const label = boxLabel(token);
+    const inputs = {qualified: info.targetName, params, args, argTypes: info.argTypes};
+    const entry = {label, type: whole, symbol: info.symbol, generic: inputs};
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+    return;
+  }
+  const alias = aliasMemberInfo(ts, whole, checker);
+  if (alias !== undefined) {
+    const entry = aliasEntry(checker, boxLabel(token), whole, alias);
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+    return;
+  }
+  const rows = typeShapeTree(ts, whole, checker);
+  if (rows.length === 0 && token.parts !== undefined) {
+    const built = syntaxRows(token, generic);
+    if (built.length > 0) {
+      const entry = {
+        label: boxLabel(token),
+        boxes: [token],
+        type: whole,
+        symbol: token.symbol,
+        rows: built,
+        context: generic,
+      };
+      trail = digTrail(trail, {direction: 'push', entry});
+      renderDig();
+      return;
+    }
+  }
+  openRow({label: boxLabel(token), type: whole, symbol: token.symbol, kind: 'type'});
+}
 function openRow(row) {
   if (row.type === undefined) {
     return;
@@ -305,6 +357,26 @@ function openRow(row) {
     trail = digTrail(trail, {direction: 'push', entry});
     renderDig();
     return;
+  }
+  if (row.parts !== undefined) {
+    const rows = typeShapeTree(ts, row.type, checker);
+    if (rows.length === 0) {
+      const built = syntaxRows({text: row.label, type: row.type, parts: row.parts}, row.generic);
+      if (built.length > 0) {
+        const box = {text: row.label, type: row.type, symbol: row.symbol, parts: row.parts};
+        const entry = {
+          label: row.label,
+          boxes: [box],
+          type: row.type,
+          symbol: row.symbol,
+          rows: built,
+          context: row.generic,
+        };
+        trail = digTrail(trail, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+    }
   }
   const entry = {label: row.label, type: row.type, symbol: row.symbol};
   if (row.rows !== undefined) {
@@ -348,13 +420,10 @@ function appendHeaderToken(header, token, current) {
   if (token.parts !== undefined) {
     const box = document.createElement('span');
     if (token.type !== undefined) {
-      const whole = token.type;
-      const handle = token.symbol;
-      const label = boxLabel(token);
       box.className = 'dig-token dig-token-type';
       box.onclick = (event) => {
         event.stopPropagation();
-        openRow({label, type: whole, symbol: handle, kind: 'type'});
+        openBoxWhole(token, scopeOf(current));
       };
     }
     token.parts.forEach((part) => {
@@ -381,6 +450,12 @@ function appendHeadline(text) {
   headline.className = 'dig-headline';
   headline.textContent = text;
   digRowsBox.append(headline);
+}
+function scopeOf(entry) {
+  if (entry.context !== undefined) {
+    return entry.context;
+  }
+  return entry.generic;
 }
 function boxLabel(token) {
   const firstLine = token.text.split('\n')[0];
@@ -420,13 +495,10 @@ function appendBoxToken(container, token, generic) {
   }
   const box = document.createElement('span');
   if (token.type !== undefined) {
-    const whole = token.type;
-    const handle = token.symbol;
-    const label = boxLabel(token);
     box.className = 'dig-token dig-token-type';
     box.onclick = (event) => {
       event.stopPropagation();
-      openRow({label, type: whole, symbol: handle, kind: 'type'});
+      openBoxWhole(token, generic);
     };
   }
   token.parts.forEach((part) => {
@@ -465,7 +537,12 @@ function renderDig() {
   }
   const header = document.createElement('div');
   header.className = 'dig-header';
-  if (current.tokens !== undefined) {
+  if (current.boxes !== undefined) {
+    const scope = scopeOf(current);
+    current.boxes.forEach((token) => {
+      appendBoxToken(header, token, scope);
+    });
+  } else if (current.tokens !== undefined) {
     current.tokens.forEach((token) => {
       appendHeaderToken(header, token, current);
     });
