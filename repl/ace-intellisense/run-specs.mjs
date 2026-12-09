@@ -22,6 +22,9 @@ import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
 import {tests as aliasMemberInfoTests} from './lib/aliasMemberInfo.spec.js';
 import {tests as boxTokensTests} from './lib/boxTokens.spec.js';
 import {tests as syntaxRowsTests} from './lib/syntaxRows.spec.js';
+import {tests as abstractGenericInfoTests} from './lib/abstractGenericInfo.spec.js';
+import {tests as abstractGenericArgsTests} from './lib/abstractGenericArgs.spec.js';
+import {tests as signatureBoxesTests} from './lib/signatureBoxes.spec.js';
 import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
 import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
@@ -56,6 +59,9 @@ const suites = [
   ['filePickerEntries', filePickerEntriesTests],
   ['boxTokens', boxTokensTests],
   ['syntaxRows', syntaxRowsTests],
+  ['abstractGenericInfo', abstractGenericInfoTests],
+  ['abstractGenericArgs', abstractGenericArgsTests],
+  ['signatureBoxes', signatureBoxesTests],
   ['filledGenericArgs', filledGenericArgsTests],
   ['genericTargetInfo', genericTargetInfoTests],
   ['headerTokens', headerTokensTests],

@@ -5,6 +5,8 @@ window.module = {exports: {}};
 //   editor.html?ts=http://127.0.0.1:8000/built/local/typescript.js&code=code-01.js
 // Libs always load from the directory the compiler came from.
 import {
+  abstractGenericArgs,
+  abstractGenericInfo,
   aliasMemberInfo,
   annotationInfo,
   argumentIndexAtOffset,
@@ -31,6 +33,7 @@ import {
   propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
+  signatureBoxes,
   syntaxRows,
   typeReferenceAtName,
   typeShapeTree,
@@ -108,7 +111,10 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 // Clicking an argument opens the same dig with that argument's check row
 // highlighted. Clicking a type's name opens the instantiation with its
 // inputs tracked and prefilled from the alias when the reference writes
-// none, plus editable inputs that specialize it live. Clicking a
+// none, plus editable inputs that specialize it live. Clicking a generic
+// holder name opens its abstract form with one input per parameter, blank
+// or prefilled from its constraint, so typing specializes the live view.
+// Clicking a
 // property opens the property itself, name plus clickable type with one type
 // row, so the value members stay a click deeper. Clicking a union alias
 // opens its written members instead of the flattened shape, and clicking a
@@ -215,13 +221,14 @@ function startDigAt(row, column) {
       const header = checker.signatureToString(signature, call);
       const type = checker.getReturnTypeOfSignature(signature);
       const rows = callShapeTree(ts, checker, call);
+      const boxes = signatureBoxes(ts, checker, signature);
       const argument = callee === undefined ? argumentIndexAtOffset(call, tsPos) : undefined;
       let focus;
       if (argument !== undefined) {
         const typeParamCount = rows.filter((row) => row.kind === 'typeparam').length;
         focus = typeParamCount + argument;
       }
-      const entry = {label, type, rows, header, focus};
+      const entry = {label, type, rows, header, boxes, focus};
       trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
       renderDig();
       return;
@@ -235,6 +242,35 @@ function startDigAt(row, column) {
     if (info === undefined) {
       const alias = aliasMemberInfo(ts, resolved, checker);
       if (alias === undefined) {
+        const abstract = abstractGenericInfo(ts, resolved, checker);
+        if (abstract !== undefined && abstract.params.length > 0) {
+          const writtenNodes = reference.typeArguments === undefined ? [] : reference.typeArguments;
+          const abstractArgs = abstractGenericArgs(abstract.params);
+          const args = abstract.params.map((param, index) => {
+            if (writtenNodes[index] === undefined) {
+              return abstractArgs[index];
+            }
+            return writtenNodes[index].getText();
+          });
+          const argTypes = abstract.params.map((param, index) => {
+            if (writtenNodes[index] === undefined) {
+              return abstract.argTypes[index];
+            }
+            return checker.getTypeFromTypeNode(writtenNodes[index]);
+          });
+          const generic = {
+            qualified: reference.typeName.getText(),
+            params: abstract.params.map((param) => {
+              return {name: param.name, symbol: param.symbol, constraintNode: param.constraintNode};
+            }),
+            args,
+            argTypes,
+          };
+          const genericEntry = {label, type: resolved, symbol: abstract.symbol, generic};
+          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
+          renderDig();
+          return;
+        }
         const plainEntry = {label, type: resolved};
         trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: plainEntry});
         renderDig();
@@ -272,7 +308,22 @@ function startDigAt(row, column) {
     const entry = aliasEntry(checker, label, type, alias);
     trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
   } else {
-    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
+    const abstract = abstractGenericInfo(ts, type, checker);
+    if (abstract !== undefined && abstract.params.length > 0) {
+      const generic = {
+        qualified: abstract.targetName,
+        params: abstract.params.map((param) => {
+          return {name: param.name, symbol: param.symbol, constraintNode: param.constraintNode};
+        }),
+        args: abstractGenericArgs(abstract.params),
+        argTypes: abstract.argTypes,
+        abstract: true,
+      };
+      const entry = {label, type, symbol: abstract.symbol, generic};
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+    } else {
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
+    }
   }
   renderDig();
 }
@@ -385,6 +436,9 @@ function openRow(row) {
   if (row.header !== undefined) {
     entry.header = row.header;
   }
+  if (row.boxes !== undefined) {
+    entry.boxes = row.boxes;
+  }
   trail = digTrail(trail, {direction: 'push', entry});
   renderDig();
 }
@@ -393,7 +447,7 @@ function digBoundTarget(generic, index) {
     return;
   }
   const argType = generic.argTypes[index];
-  if (argType === undefined) {
+  if (argType === undefined || argType.isTypeParameter()) {
     return;
   }
   const target = generic.params[index];
@@ -419,15 +473,17 @@ function appendDigRow(container, row) {
 function appendHeaderToken(header, token, current) {
   if (token.parts !== undefined) {
     const box = document.createElement('span');
-    if (token.type !== undefined) {
+    const self = token.type === current.type && current.tokens === undefined;
+    if (token.type !== undefined && self === false) {
       box.className = 'dig-token dig-token-type';
       box.onclick = (event) => {
         event.stopPropagation();
         openBoxWhole(token, scopeOf(current));
       };
     }
+    const scope = scopeOf(current);
     token.parts.forEach((part) => {
-      appendBoxToken(box, part, current.generic);
+      appendBoxToken(box, part, scope);
     });
     header.append(box);
     return;
@@ -480,12 +536,13 @@ function appendBoxToken(container, token, generic) {
       const target = token.type;
       const handle = token.symbol;
       const label = boxLabel(token);
+      const kind = token.link === undefined ? 'type' : token.link;
       const link = document.createElement('span');
-      link.className = 'dig-token dig-token-type';
+      link.className = 'dig-token dig-token-' + kind;
       link.textContent = token.text;
       link.onclick = (event) => {
         event.stopPropagation();
-        openRow({label, type: target, symbol: handle, kind: 'type'});
+        openRow({label, type: target, symbol: handle, kind});
       };
       container.append(link);
     } else {
@@ -609,7 +666,7 @@ function renderDig() {
       const nameLabel = document.createElement('span');
       nameLabel.className = 'dig-kind';
       const bound = generic.argTypes[index];
-      if (bound !== undefined) {
+      if (bound !== undefined && bound.isTypeParameter() === false) {
         const nameLink = document.createElement('span');
         nameLink.className = 'dig-token dig-token-type';
         nameLink.textContent = param.name;
@@ -645,6 +702,14 @@ function renderDig() {
     let pending;
     const refresh = () => {
       const argTexts = inputs.map((input) => input.value);
+      if (argTexts.every((text) => text === '')) {
+        liveBox.replaceChildren();
+        const hint = document.createElement('div');
+        hint.className = 'dig-hint';
+        hint.textContent = 'Type an argument above to see the specialization.';
+        liveBox.append(hint);
+        return;
+      }
       const probed = probeSpecialization(generic.qualified, argTexts);
       liveBox.replaceChildren();
       if (probed.type === undefined || probed.problems.length > 0) {
@@ -672,7 +737,13 @@ function renderDig() {
       };
     });
     refresh();
-    return;
+    if (generic.abstract !== true) {
+      return;
+    }
+    appendHeadline('Abstract shape');
+    typeShapeTree(ts, current.type, checker).forEach((row) => {
+      appendDigRow(digRowsBox, row);
+    });
   }
   const rows = current.rows === undefined ? typeShapeTree(ts, current.type, checker) : current.rows;
   if (rows.length === 0) {

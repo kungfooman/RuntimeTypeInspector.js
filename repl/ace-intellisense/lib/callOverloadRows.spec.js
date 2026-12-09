@@ -34,8 +34,25 @@ function testPlainCallOffersSingleCandidate() {
   const rows = call === undefined ? [] : callOverloadRows(ts, checker, call, tried);
   return signature !== undefined && tried.length === 1 && rows.length === 1 && rows[0].kind === 'overload' && rows[0].rows !== undefined && rows[0].rows.length === 3;
 }
+// We want: each overload row to carry its declaration boxes, because the
+// call header renders boxes instead of dead text and every part must click.
+function testOverloadRowsCarryDeclarationBoxes() {
+  const src = overloads + `const D1 = draw("point", 1, 2);`;
+  const {ts, checker, sourceFile} = specService(src);
+  const call = callExpressionAtCallee(ts, sourceFile, src.indexOf('draw("point", 1, 2)'));
+  /** @type {Array<import('typescript').Signature>} */
+  const tried = [];
+  if (call !== undefined) {
+    checker.getResolvedSignature(call, tried);
+  }
+  const rows = call === undefined ? [] : callOverloadRows(ts, checker, call, tried);
+  const first = rows.length === 2 ? rows[0].boxes : undefined;
+  const flat = first === undefined ? '' : first.map((token) => token.text).join('');
+  return first !== undefined && first.length > 0 && flat.includes('(kind: "point"');
+}
 const tests = [
   testOverloadedCallOffersOneRowPerCandidate,
   testPlainCallOffersSingleCandidate,
+  testOverloadRowsCarryDeclarationBoxes,
 ];
 export {tests};

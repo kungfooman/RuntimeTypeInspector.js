@@ -47,12 +47,106 @@ function testBooleanHeaderStaysOneToken() {
   const {tokens, joined} = tokensFor(src, 'flag: boolean');
   return joined === 'boolean' && tokens.length === 1 && tokens[0].link === 'type';
 }
-// We want: a function to stay one linked token, because its parameters live
-// in rows and the header only names the signature.
-function testFunctionHeaderStaysOneToken() {
+// We want: a function to link its return type, because a single token for
+// the viewed function points at the screen itself and the guard renders it
+// dead, while the return token leads somewhere. The rows keep the
+// parameters, but the header must stay fruitful on its own.
+function testFunctionHeaderLinksReturnType() {
   const src = `type F = () => string;\nconst f: F = () => "hi";`;
+  const {ts, checker, hovered, tokens, joined} = tokensFor(src, 'f: F');
+  const plain = hovered === undefined ? false : joined === expandedTypeString(ts, hovered, checker, false, 0);
+  const shape = allTokens(tokens).find((token) => token.text === 'string');
+  return plain && joined === '() => string' && shape !== undefined && shape.link === 'type' && shape.type !== undefined;
+}
+// We want: a function to link every parameter type, because clicking
+// `string` must dig the shape while the parameter name stays plain text.
+function testFunctionHeaderLinksParameterTypes() {
+  const src = `declare function take(cb: (a: string, b: number) => boolean): void;`;
+  const {ts, checker, hovered, tokens, joined} = tokensFor(src, 'cb: (a: string');
+  const plain = hovered === undefined ? false : joined === expandedTypeString(ts, hovered, checker, false, 0);
+  const flat = allTokens(tokens);
+  const shapes = flat.filter((token) => token.link === 'type');
+  const names = flat.filter((token) => token.text === 'a: ' || token.text === 'b: ');
+  return plain && joined === '(a: string, b: number) => boolean' && shapes.length === 3 && names.every((name) => name.link === undefined);
+}
+// We want: overloads to break into signatures, because the viewed overload
+// set is dead as one token while every signature part leads somewhere.
+function testOverloadedFunctionHeaderBreaksSignatures() {
+  const src = `type Over = { (a: string): number; (a: number): string };\ndeclare const o: Over;`;
+  const {ts, checker, hovered, tokens, joined} = tokensFor(src, 'o: Over');
+  const plain = hovered === undefined ? false : joined === expandedTypeString(ts, hovered, checker, false, 0);
+  const shapes = allTokens(tokens).filter((token) => token.link === 'type');
+  return plain && joined === '{ (a: string): number; (a: number): string; }' && shapes.length === 4;
+}
+// We want: the function header to nest boxes, because the whole signature
+// digs the function while the return token digs the shape on its own.
+function testFunctionHeaderNestsWholeAndParts() {
+  const src = `type F = () => string;\nconst f: F = () => "hi";`;
+  const {tokens} = tokensFor(src, 'f: F');
+  const whole = tokens.length === 1 ? tokens[0] : undefined;
+  const inner = whole === undefined || whole.parts === undefined ? undefined : allTokens(whole.parts).find((token) => token.text === 'string');
+  const kept = whole !== undefined && whole.symbol !== undefined && whole.symbol.name === 'F';
+  return whole !== undefined && whole.type !== undefined && whole.text === '() => string' && kept && inner !== undefined && inner.type !== undefined;
+}
+// We want: a self-referential function to terminate, because the alias
+// names itself and the breakdown would otherwise recurse forever.
+function testSelfReferentialFunctionHeaderTerminates() {
+  const src = `type F = () => F;\ndeclare const f: F;`;
   const {tokens, joined} = tokensFor(src, 'f: F');
-  return joined === '() => string' && tokens.length === 1 && tokens[0].link === 'type' && tokens[0].type !== undefined;
+  const shape = allTokens(tokens).find((token) => token.text === 'F');
+  return joined === '() => F' && shape !== undefined && shape.link === 'type';
+}
+// We want: the viewed method to break into parts, because its single token
+// points at the screen itself and the guard renders it dead, while the
+// crumb keeps the name and the number token leads somewhere.
+function testViewedMethodHeaderLinksReturnType() {
+  const {ts, checker, fn} = methodType(`interface M { m(a: string): number; }\ndeclare const mm: M;`, 'mm: M', 'm');
+  const tokens = fn === undefined ? [] : headerTokens(ts, checker, fn, true);
+  const joined = tokens.map((token) => token.text).join('');
+  const shape = allTokens(tokens).find((token) => token.text === 'number');
+  const dropped = tokens.length === 1 && tokens[0].symbol === undefined;
+  return joined === '(a: string) => number' && dropped && shape !== undefined && shape.link === 'type' && shape.type !== undefined;
+}
+// We want: a nested method to break into parts too, because one line of
+// parts never floods the way nested objects would, and the number token
+// must stay clickable in the property view itself.
+function testNestedMethodHeaderBreaksIntoParts() {
+  const {ts, checker, fn} = methodType(`interface M { m(a: string): number; }\ndeclare const mm: M;`, 'mm: M', 'm');
+  const tokens = fn === undefined ? [] : headerTokens(ts, checker, fn);
+  const joined = tokens.map((token) => token.text).join('');
+  const shape = allTokens(tokens).find((token) => token.text === 'number');
+  return joined === '(a: string) => number' && shape !== undefined && shape.link === 'type' && shape.type !== undefined;
+}
+/** @import {HeaderToken} from './headerTokens.js'; */
+/** @param {Array<HeaderToken>} tokens @returns {Array<HeaderToken>} */
+function allTokens(tokens) {
+  /** @type {Array<HeaderToken>} */
+  const flat = [];
+  tokens.forEach((token) => {
+    flat.push(token);
+    if (token.parts !== undefined) {
+      allTokens(token.parts).forEach((nested) => {
+        flat.push(nested);
+      });
+    }
+  });
+  return flat;
+}
+function methodType(src, marker, name) {
+  const {ts, checker, sourceFile} = specProgram(src);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker), [{kind: 'text', text: ''}]);
+  const properties = hovered === undefined ? [] : hovered.getProperties();
+  const prop = properties.find((property) => property.name === name);
+  const fn = prop === undefined ? undefined : checker.getTypeOfSymbol(prop);
+  return {ts, checker, fn};
+}
+// We want: a mutual function cycle to terminate, because two aliases can
+// name each other and each unfolding must still end at a linked token.
+function testMutualFunctionCycleTerminates() {
+  const src = `type A = () => B;\ntype B = () => A;\ndeclare const a: A;`;
+  const {tokens, joined} = tokensFor(src, 'a: A');
+  const shapes = allTokens(tokens).filter((token) => token.link === 'type');
+  return joined === '() => () => A' && shapes.length === 1 && shapes[0].type !== undefined;
 }
 // We want: a nested header to match the flat renderer, because parity keeps
 // the token line a strict subset of the old text.
@@ -114,7 +208,14 @@ const tests = [
   testNamedTypeStaysOneToken,
   testUnionHeaderMatchesFlatRenderer,
   testBooleanHeaderStaysOneToken,
-  testFunctionHeaderStaysOneToken,
+  testFunctionHeaderLinksReturnType,
+  testFunctionHeaderNestsWholeAndParts,
+  testFunctionHeaderLinksParameterTypes,
+  testOverloadedFunctionHeaderBreaksSignatures,
+  testSelfReferentialFunctionHeaderTerminates,
+  testMutualFunctionCycleTerminates,
+  testViewedMethodHeaderLinksReturnType,
+  testNestedMethodHeaderBreaksIntoParts,
   testNestedHeaderMatchesFlatRenderer,
   testPrimitiveHeaderStaysOneToken,
 ];

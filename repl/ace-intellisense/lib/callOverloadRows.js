@@ -12,10 +12,12 @@
  * callOverloadRows(ts, checker, callNode, candidates); // returns one row per overload
  */
 import {callShapeTree} from './callShapeTree.js';
+import {signatureBoxes} from './signatureBoxes.js';
 export function callOverloadRows(ts, typeChecker, callNode, candidates) {
   return candidates.map((candidate) => {
     const label = typeChecker.signatureToString(candidate, callNode);
     const rows = callShapeTree(ts, typeChecker, callNode, candidate);
+    const boxes = signatureBoxes(ts, typeChecker, candidate);
     return {
       label,
       kind: 'overload',
@@ -23,6 +25,7 @@ export function callOverloadRows(ts, typeChecker, callNode, candidates) {
       type: typeChecker.getReturnTypeOfSignature(candidate),
       rows,
       header: label,
+      boxes,
       matches: undefined,
     };
   });

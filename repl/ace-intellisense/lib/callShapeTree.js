@@ -7,6 +7,7 @@
  * @property {boolean|undefined} matches - The per-argument check verdict, if any.
  * @property {Array<CallShapeRow>|undefined} rows - Precomputed child rows, if any.
  * @property {string|undefined} header - Precomputed header, if any.
+ * @property {Array<import('./boxTokens.js').BoxToken>|undefined} boxes - Clickable header boxes, if any.
  */
 /**
  * Breaks a call into clickable dig rows, because the hovered function type
