@@ -69,7 +69,12 @@ export function headerTokens(ts, typeChecker, type, isRoot, seen) {
     });
     return tokens;
   }
-  const isTuple = ((type.objectFlags & ts.ObjectFlags.Tuple) !== 0);
+  // A reference to a tuple alias carries Reference on itself with the
+  // Tuple flag on its target, so without unwrapping the header falls
+  // through to dumping every array member as plain text.
+  const target = type.target;
+  const targetTuple = target !== undefined && ((target.objectFlags & ts.ObjectFlags.Tuple) !== 0);
+  const isTuple = (((type.objectFlags & ts.ObjectFlags.Tuple) !== 0) || targetTuple);
   if (isTuple) {
     const elements = typeChecker.getTypeArguments(type);
     /** @type {Array<HeaderToken>} */

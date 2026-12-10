@@ -21,4 +21,13 @@ const todo: TodoPreview = {
   completed: false,
 };
 todo;
+// Ctrl+click Double: the abstract shape first, then a Value input to
+// specialize it live, then the members of the specialization.
+type Double<Value> = [Value, Value];
+type DoubleString = Double<string>;
+const doubled: DoubleString = ["a", "b"];
+doubled;
+// A nested generic reference inside a variadic tuple: the explorer must
+// specialize through the spread, not just the top level alias.
+type Triple<Value> = [Value, ...Double<Value>];
           

@@ -1,5 +1,6 @@
 import {abstractGenericInfo} from './abstractGenericInfo.js';
 import {deepestNodeAtPosition} from './deepestNodeAtPosition.js';
+import {holderSymbolAtPosition} from './holderSymbolAtPosition.js';
 import {specProgram} from '../spec-program.js';
 function holderFor(src, marker) {
   const {ts, checker, sourceFile} = specProgram(src);
@@ -44,10 +45,22 @@ function testGenericInterfaceQualifies() {
   const info = hovered === undefined ? undefined : abstractGenericInfo(ts, hovered, checker);
   return info !== undefined && info.targetName === 'Box' && info.params.length === 1;
 }
+// We want: the holder symbol to stand in for an unlinkable type, because a
+// variadic spread leaves the hovered alias with neither alias nor symbol,
+// while the name at the cursor still resolves to the holder.
+function testHolderSymbolCoversUnlinkableAlias() {
+  const src = `type Double<Value> = [Value, Value];\ntype Triple<Value> = [Value, ...Double<Value>];`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const position = src.indexOf('Triple<') + 1;
+  const symbol = sourceFile === undefined ? undefined : holderSymbolAtPosition(ts, sourceFile, position, checker);
+  const info = symbol === undefined ? undefined : abstractGenericInfo(ts, undefined, checker, symbol);
+  return info !== undefined && info.targetName === 'Triple' && info.params.length === 1 && info.params[0].name === 'Value';
+}
 export const tests = [
   testAbstractAliasExposesParameter,
   testAbstractAliasKeepsConstraintNode,
   testAbstractAliasKeepsHolderSymbol,
   testPlainAliasStaysUndefined,
   testGenericInterfaceQualifies,
+  testHolderSymbolCoversUnlinkableAlias,
 ];

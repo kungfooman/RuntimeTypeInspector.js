@@ -7,6 +7,7 @@ window.module = {exports: {}};
 import {
   abstractGenericArgs,
   abstractGenericInfo,
+  abstractHeaderTokens,
   aliasMemberInfo,
   annotationInfo,
   argumentIndexAtOffset,
@@ -27,6 +28,7 @@ import {
   filledGenericArgs,
   genericTargetInfo,
   headerTokens,
+  holderSymbolAtPosition,
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
@@ -136,16 +138,17 @@ function probeSpecialization(qualified, argTexts) {
   virtualFiles[exampleFile] = original + probeText;
   versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
   let probed;
+  let probeChecker;
   try {
     const program = services.getProgram();
-    const probedChecker = program.getTypeChecker();
+    probeChecker = program.getTypeChecker();
     const probedFile = program.getSourceFile(exampleFile);
     if (probedFile !== undefined) {
       const probeDecl = probedFile.statements.find((statement) => {
         return ts.isTypeAliasDeclaration(statement) && statement.name.getText() === probeName;
       });
       if (probeDecl !== undefined && ts.isTypeAliasDeclaration(probeDecl)) {
-        probed = probedChecker.getTypeFromTypeNode(probeDecl.type);
+        probed = probeChecker.getTypeFromTypeNode(probeDecl.type);
         const semantic = program.getSemanticDiagnostics(probedFile);
         const syntactic = program.getSyntacticDiagnostics(probedFile);
         const diagnostics = semantic.concat(syntactic);
@@ -162,7 +165,10 @@ function probeSpecialization(qualified, argTexts) {
     virtualFiles[exampleFile] = original;
     versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
   }
-  return {type: probed, problems};
+  // The reference resolves its arguments only through its own program's
+  // checker: a later checker falls back to the target's outer parameters,
+  // so the checker travels with the type.
+  return {type: probed, problems, checker: probeChecker};
 }
 function copyText(text, button) {
   const done = () => {
@@ -266,7 +272,13 @@ function startDigAt(row, column) {
             args,
             argTypes,
           };
-          const genericEntry = {label, type: resolved, symbol: abstract.symbol, generic};
+          const genericEntry = {
+            label,
+            type: resolved,
+            symbol: abstract.symbol,
+            generic,
+            tokens: abstractHeaderTokens(abstract.targetName, abstract.params),
+          };
           trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
           renderDig();
           return;
@@ -308,7 +320,13 @@ function startDigAt(row, column) {
     const entry = aliasEntry(checker, label, type, alias);
     trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
   } else {
-    const abstract = abstractGenericInfo(ts, type, checker);
+    let abstract = abstractGenericInfo(ts, type, checker);
+    if (abstract === undefined) {
+      const holder = holderSymbolAtPosition(ts, sourceFile, tsPos, checker);
+      if (holder !== undefined) {
+        abstract = abstractGenericInfo(ts, undefined, checker, holder);
+      }
+    }
     if (abstract !== undefined && abstract.params.length > 0) {
       const generic = {
         qualified: abstract.targetName,
@@ -319,7 +337,13 @@ function startDigAt(row, column) {
         argTypes: abstract.argTypes,
         abstract: true,
       };
-      const entry = {label, type, symbol: abstract.symbol, generic};
+      const entry = {
+        label,
+        type,
+        symbol: abstract.symbol,
+        generic,
+        tokens: abstractHeaderTokens(abstract.targetName, abstract.params),
+      };
       trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
     } else {
       trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
@@ -700,6 +724,15 @@ function renderDig() {
     const liveBox = document.createElement('div');
     digRowsBox.append(liveBox);
     let pending;
+    const restoreHeader = () => {
+      if (current.tokens === undefined) {
+        return;
+      }
+      header.replaceChildren();
+      current.tokens.forEach((token) => {
+        appendHeaderToken(header, token, current);
+      });
+    };
     const refresh = () => {
       const argTexts = inputs.map((input) => input.value);
       if (argTexts.every((text) => text === '')) {
@@ -708,9 +741,22 @@ function renderDig() {
         hint.className = 'dig-hint';
         hint.textContent = 'Type an argument above to see the specialization.';
         liveBox.append(hint);
+        restoreHeader();
         return;
       }
-      const probed = probeSpecialization(generic.qualified, argTexts);
+      let probed;
+      try {
+        probed = probeSpecialization(generic.qualified, argTexts);
+      } catch (error) {
+        liveBox.replaceChildren();
+        const crashed = document.createElement('div');
+        crashed.className = 'dig-error';
+        const detail = error instanceof Error ? error.message : String(error);
+        crashed.textContent = 'The live probe crashed: ' + detail;
+        liveBox.append(crashed);
+        restoreHeader();
+        return;
+      }
       liveBox.replaceChildren();
       if (probed.type === undefined || probed.problems.length > 0) {
         const message = document.createElement('div');
@@ -721,9 +767,30 @@ function renderDig() {
           message.textContent = probed.problems.join(' ');
         }
         liveBox.append(message);
+        restoreHeader();
         return;
       }
-      const liveChecker = services.getProgram().getTypeChecker();
+      // The rows, the readout and the header must read through the probe's
+      // own checker, because only it sees the reference's arguments: a
+      // later checker falls back to the target's outer parameters and every
+      // member would show the bare parameter again.
+      const liveChecker = probed.checker;
+      // The header follows the input with the resolved shape, because the
+      // user tests the alias by typing and the viewed line must evaluate
+      // instead of staying abstract.
+      if (current.tokens !== undefined) {
+        header.replaceChildren();
+        headerTokens(ts, liveChecker, probed.type).forEach((token) => {
+          appendHeaderToken(header, token, current);
+        });
+      }
+      // The readout expands the probe alias, because typeToString would
+      // print the probe's own name instead of the evaluation.
+      const result = document.createElement('div');
+      result.className = 'dig-result';
+      result.textContent = generic.qualified + '<' + argTexts.join(', ') + '> = ' +
+        expandedTypeString(ts, probed.type, liveChecker, false, 0);
+      liveBox.append(result);
       typeShapeTree(ts, probed.type, liveChecker).forEach((row) => {
         appendDigRow(liveBox, row);
       });
@@ -737,13 +804,16 @@ function renderDig() {
       };
     });
     refresh();
-    if (generic.abstract !== true) {
-      return;
+    if (generic.abstract === true) {
+      appendHeadline('Abstract shape');
+      typeShapeTree(ts, current.type, checker).forEach((row) => {
+        appendDigRow(digRowsBox, row);
+      });
     }
-    appendHeadline('Abstract shape');
-    typeShapeTree(ts, current.type, checker).forEach((row) => {
-      appendDigRow(digRowsBox, row);
-    });
+    // Generic entries end here: falling through would render the resolved
+    // shape a second time under another Dig deeper headline, burying the
+    // live readout above it.
+    return;
   }
   const rows = current.rows === undefined ? typeShapeTree(ts, current.type, checker) : current.rows;
   if (rows.length === 0) {

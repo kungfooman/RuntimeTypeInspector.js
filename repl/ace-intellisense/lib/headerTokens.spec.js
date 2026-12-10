@@ -199,6 +199,15 @@ function testRootNestedObjectStaysInline() {
   const {joined} = tokensFor(src, 'o: { inner', true);
   return joined === '{\n  inner: { x: number; };\n  tag: string;\n}';
 }
+// We want: a reference to a tuple alias to bracket its elements, because
+// the Tuple flag lives on the target while the reference itself only
+// carries Reference, and without unwrapping the header dumps every array
+// member as plain text.
+function testTupleReferenceHeaderBracketsElements() {
+  const src = `type Double<Value> = [Value, Value];\ndeclare const d: Double<string>;`;
+  const {joined} = renderedFor(src, 'd: Double<string>');
+  return joined === '[string, string]';
+}
 const tests = [
   testObjectHeaderLinksEveryName,
   testRootNamedTypeExpandsMembers,
@@ -218,5 +227,6 @@ const tests = [
   testNestedMethodHeaderBreaksIntoParts,
   testNestedHeaderMatchesFlatRenderer,
   testPrimitiveHeaderStaysOneToken,
+  testTupleReferenceHeaderBracketsElements,
 ];
 export {tests};

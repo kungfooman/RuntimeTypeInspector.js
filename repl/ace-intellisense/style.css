@@ -260,3 +260,11 @@ body {
   color: #8a8a8a;
   font-size: 12px;
 }
+#digrows .dig-result {
+  padding: 8px 14px;
+  color: #4ec9b0;
+  font-size: 12px;
+  user-select: text;
+  -moz-user-select: text;
+  -webkit-user-select: text;
+}

@@ -24,10 +24,12 @@ import {tests as boxTokensTests} from './lib/boxTokens.spec.js';
 import {tests as syntaxRowsTests} from './lib/syntaxRows.spec.js';
 import {tests as abstractGenericInfoTests} from './lib/abstractGenericInfo.spec.js';
 import {tests as abstractGenericArgsTests} from './lib/abstractGenericArgs.spec.js';
+import {tests as abstractHeaderTokensTests} from './lib/abstractHeaderTokens.spec.js';
 import {tests as signatureBoxesTests} from './lib/signatureBoxes.spec.js';
 import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
 import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
+import {tests as holderSymbolAtPositionTests} from './lib/holderSymbolAtPosition.spec.js';
 import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
 import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
 import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.js';
@@ -37,6 +39,7 @@ import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
 import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 import {tests as typeReferenceAtNameTests} from './lib/typeReferenceAtName.spec.js';
 import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
+import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
   ['aliasMemberInfo', aliasMemberInfoTests],
   ['annotationInfo', annotationInfoTests],
@@ -61,10 +64,12 @@ const suites = [
   ['syntaxRows', syntaxRowsTests],
   ['abstractGenericInfo', abstractGenericInfoTests],
   ['abstractGenericArgs', abstractGenericArgsTests],
+  ['abstractHeaderTokens', abstractHeaderTokensTests],
   ['signatureBoxes', signatureBoxesTests],
   ['filledGenericArgs', filledGenericArgsTests],
   ['genericTargetInfo', genericTargetInfoTests],
   ['headerTokens', headerTokensTests],
+  ['holderSymbolAtPosition', holderSymbolAtPositionTests],
   ['hoverDisplayHtml', hoverDisplayHtmlTests],
   ['hoverTypeAtPosition', hoverTypeAtPositionTests],
   ['isReadonlyArrayType', isReadonlyArrayTypeTests],
@@ -74,6 +79,7 @@ const suites = [
   ['rowColumnToOffset', rowColumnToOffsetTests],
   ['typeReferenceAtName', typeReferenceAtNameTests],
   ['typeShapeTree', typeShapeTreeTests],
+  ['editorDig', editorDigTests],
 ];
 let passed = 0;
 let failed = 0;

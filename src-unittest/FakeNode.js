@@ -8,6 +8,7 @@ class FakeNode {
     this.style = {};
     this.dataset = {};
     this.classList = {add: () => {}, remove: () => {}};
+    this.listeners = {};
   }
   append(...nodes) {
     for (const node of nodes.flat(Infinity)) {
@@ -47,10 +48,33 @@ class FakeNode {
   get innerHTML() {
     return this.html ?? '';
   }
-  addEventListener() {}
-  removeEventListener() {}
-  querySelector() {
-    return null;
+  replaceChildren(...nodes) {
+    this.children = [];
+    this.append(...nodes);
+  }
+  contains(node) {
+    if (node === this) {
+      return true;
+    }
+    return this.children.some((child) => child instanceof FakeNode && child.contains(node));
+  }
+  scrollIntoView() {}
+  addEventListener(type, fn) {
+    (this.listeners[type] ??= []).push(fn);
+  }
+  removeEventListener(type, fn) {
+    this.listeners[type] = (this.listeners[type] ?? []).filter((_) => _ !== fn);
+  }
+  fire(type, event = {}) {
+    const full = {target: this, ...event};
+    // Like a real dispatch, the on-event property fires alongside listeners.
+    const property = this['on' + type];
+    if (typeof property === 'function') {
+      property.call(this, full);
+    }
+    for (const fn of this.listeners[type] ?? []) {
+      fn(full);
+    }
   }
 }
 export {FakeNode};
