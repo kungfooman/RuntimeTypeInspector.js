@@ -8,6 +8,7 @@ import {
   abstractGenericArgs,
   abstractGenericInfo,
   abstractHeaderTokens,
+  abstractReferenceEntry,
   aliasMemberInfo,
   annotationInfo,
   argumentIndexAtOffset,
@@ -248,37 +249,10 @@ function startDigAt(row, column) {
     if (info === undefined) {
       const alias = aliasMemberInfo(ts, resolved, checker);
       if (alias === undefined) {
-        const abstract = abstractGenericInfo(ts, resolved, checker);
-        if (abstract !== undefined && abstract.params.length > 0) {
-          const writtenNodes = reference.typeArguments === undefined ? [] : reference.typeArguments;
-          const abstractArgs = abstractGenericArgs(abstract.params);
-          const args = abstract.params.map((param, index) => {
-            if (writtenNodes[index] === undefined) {
-              return abstractArgs[index];
-            }
-            return writtenNodes[index].getText();
-          });
-          const argTypes = abstract.params.map((param, index) => {
-            if (writtenNodes[index] === undefined) {
-              return abstract.argTypes[index];
-            }
-            return checker.getTypeFromTypeNode(writtenNodes[index]);
-          });
-          const generic = {
-            qualified: reference.typeName.getText(),
-            params: abstract.params.map((param) => {
-              return {name: param.name, symbol: param.symbol, constraintNode: param.constraintNode};
-            }),
-            args,
-            argTypes,
-          };
-          const genericEntry = {
-            label,
-            type: resolved,
-            symbol: abstract.symbol,
-            generic,
-            tokens: abstractHeaderTokens(abstract.targetName, abstract.params),
-          };
+        const written = reference.typeArguments === undefined ? [] : reference.typeArguments.map((arg) => arg.getText());
+        const built = abstractReferenceEntry(ts, checker, resolved, written, undefined);
+        if (built !== undefined) {
+          const genericEntry = {label, type: resolved, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
           trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
           renderDig();
           return;
@@ -392,6 +366,15 @@ function openBoxWhole(token, generic) {
     renderDig();
     return;
   }
+  const argTypes = checker.getTypeArguments(whole);
+  const written = argTypes.map((arg) => checker.typeToString(arg));
+  const built = abstractReferenceEntry(ts, checker, whole, written, generic);
+  if (built !== undefined) {
+    const entry = {label: boxLabel(token), type: whole, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+    return;
+  }
   const rows = typeShapeTree(ts, whole, checker);
   if (rows.length === 0 && token.parts !== undefined) {
     const built = syntaxRows(token, generic);
@@ -429,6 +412,15 @@ function openRow(row) {
   const alias = aliasMemberInfo(ts, row.type, checker);
   if (alias !== undefined) {
     const entry = aliasEntry(checker, row.label, row.type, alias);
+    trail = digTrail(trail, {direction: 'push', entry});
+    renderDig();
+    return;
+  }
+  const argTypes = checker.getTypeArguments(row.type);
+  const written = argTypes.map((arg) => checker.typeToString(arg));
+  const built = abstractReferenceEntry(ts, checker, row.type, written, row.generic);
+  if (built !== undefined) {
+    const entry = {label: row.label, type: row.type, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
     trail = digTrail(trail, {direction: 'push', entry});
     renderDig();
     return;
@@ -735,6 +727,9 @@ function renderDig() {
     };
     const refresh = () => {
       const argTexts = inputs.map((input) => input.value);
+      // The entry keeps the live values, so digging deeper carries the
+      // current specialization instead of the initial prefill.
+      generic.args = argTexts;
       if (argTexts.every((text) => text === '')) {
         liveBox.replaceChildren();
         const hint = document.createElement('div');

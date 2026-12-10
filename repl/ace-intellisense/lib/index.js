@@ -34,6 +34,6 @@ export * from './signatureBoxes.js';
 export * from './boxTokens.js';
 export * from './holderSymbolAtPosition.js';
 export * from './headerTokens.js';
-export * from './holderSymbolAtPosition.js';
+export * from './abstractReferenceEntry.js';
 export * from './filledGenericArgs.js';
 export * from './propertyDigEntry.js';

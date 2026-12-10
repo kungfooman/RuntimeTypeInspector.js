@@ -29,6 +29,7 @@ import {tests as signatureBoxesTests} from './lib/signatureBoxes.spec.js';
 import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
 import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
+import {tests as abstractReferenceEntryTests} from './lib/abstractReferenceEntry.spec.js';
 import {tests as holderSymbolAtPositionTests} from './lib/holderSymbolAtPosition.spec.js';
 import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
 import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
@@ -69,6 +70,7 @@ const suites = [
   ['filledGenericArgs', filledGenericArgsTests],
   ['genericTargetInfo', genericTargetInfoTests],
   ['headerTokens', headerTokensTests],
+  ['abstractReferenceEntry', abstractReferenceEntryTests],
   ['holderSymbolAtPosition', holderSymbolAtPositionTests],
   ['hoverDisplayHtml', hoverDisplayHtmlTests],
   ['hoverTypeAtPosition', hoverTypeAtPositionTests],

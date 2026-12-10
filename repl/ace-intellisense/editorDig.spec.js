@@ -349,5 +349,91 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue];
 export {bootEditor, allByClass};
+/**
+ * Wakes the nested Double through the Quad line: finds the inner reference
+ * and digs it, the way Ctrl+click does on a fresh view.
+ * @param {object} mod - The booted editor module.
+ * @param {string} src - The demo source.
+ * @returns {void} Nothing.
+ */
+function digNestedDouble(mod, src) {
+  const lines = src.split('\n');
+  const line = lines.findIndex((text) => text.includes('type Quad<'));
+  mod.editor.setValue(src);
+  mod.editor.selection.moveTo(line, lines[line].indexOf('Double') + 1);
+  mod.editor.execCommand('digType');
+}
+/**
+ * The nested reference blanks its unbound input instead of probing the
+ * bare name, because Value is Quad's parameter and means nothing at the
+ * top level, while a blank input invites a type that evaluates.
+ * @returns {Promise<boolean>} True when the nested input renders blank.
+ */
+async function testNestedReferenceBlanksUnboundInput() {
+  const {mod, done} = await bootEditor('nested-blank');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digNestedDouble(mod, src);
+    const rows = globalThis.document.getElementById('digrows');
+    const [input] = allByClass(rows, 'dig-input');
+    const text = dump(rows);
+    if (input === undefined || input.value !== '') {
+      console.warn('expected a blank Value input, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-hint').length !== 1 || allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected a hint with no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The nested reference keeps the outer live value: Quad evaluated with
+ * boolean carries it into Double, so the nested view specializes at once
+ * instead of restarting from the bare name.
+ * @returns {Promise<boolean>} True when the nested input inherits boolean.
+ */
+async function testNestedReferenceKeepsOuterValue() {
+  const {mod, done} = await bootEditor('nested-outer');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAliasName(mod, src, 'Quad');
+    const rows = globalThis.document.getElementById('digrows');
+    const [outer] = allByClass(rows, 'dig-input');
+    if (outer === undefined) {
+      console.warn('expected a Quad input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    outer.value = 'boolean';
+    outer.fire('input');
+    await sleep(450);
+    const boxes = allByClass(rows, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('Double'))
+      .sort((left, right) => dump(left).length - dump(right).length);
+    if (boxes.length === 0) {
+      console.warn('expected a clickable inner Double, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    const [input] = allByClass(rows, 'dig-input');
+    const text = dump(rows);
+    if (input === undefined || input.value !== 'boolean') {
+      console.warn('expected an inherited boolean input, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('Double<boolean> = [boolean, boolean]') === false) {
+      console.warn('expected a nested readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}

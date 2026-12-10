@@ -30,4 +30,7 @@ doubled;
 // A nested generic reference inside a variadic tuple: the explorer must
 // specialize through the spread, not just the top level alias.
 type Triple<Value> = [Value, ...Double<Value>];
+// Two spreads of the same generic reference: digging either Double must
+// keep the Value input, so the nested evaluation never loses its context.
+type Quad<Value> = [...Double<Value>, ...Double<Value>];
           
