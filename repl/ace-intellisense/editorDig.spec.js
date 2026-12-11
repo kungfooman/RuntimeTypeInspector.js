@@ -349,7 +349,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -430,6 +430,447 @@ async function testNestedReferenceKeepsOuterValue() {
     }
     if (text.includes('Double<boolean> = [boolean, boolean]') === false) {
       console.warn('expected a nested readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Wakes an alias through its declaration line: finds the non-comment line
+ * declaring the name with or without parameters and digs the name itself,
+ * because fixture comments name the aliases too and must never aim the cursor.
+ * @param {object} mod - The booted editor module.
+ * @param {string} src - The demo source.
+ * @param {string} name - The alias name.
+ * @returns {void} Nothing.
+ */
+function digDeclarationName(mod, src, name) {
+  const lines = src.split('\n');
+  const line = lines.findIndex((text) => {
+    if (text.trimStart().startsWith('//')) {
+      return false;
+    }
+    const at = text.indexOf('type ' + name);
+    if (at === -1) {
+      return false;
+    }
+    const after = text[at + 'type '.length + name.length];
+    return after === '<' || after === ' ' || after === '=';
+  });
+  mod.editor.setValue(src);
+  mod.editor.selection.moveTo(line, lines[line].indexOf(name) + 1);
+  mod.editor.execCommand('digType');
+}
+/**
+ * Wakes an annotation use site: finds the non-comment line holding the
+ * marker and digs the referenced name inside it.
+ * @param {object} mod - The booted editor module.
+ * @param {string} src - The demo source.
+ * @param {string} marker - The line text holding the use site.
+ * @param {string} name - The referenced name to dig.
+ * @returns {void} Nothing.
+ */
+function digAnnotation(mod, src, marker, name) {
+  const lines = src.split('\n');
+  const line = lines.findIndex((text) => {
+    return text.trimStart().startsWith('//') === false && text.includes(marker);
+  });
+  mod.editor.setValue(src);
+  mod.editor.selection.moveTo(line, lines[line].indexOf(name) + 1);
+  mod.editor.execCommand('digType');
+}
+/**
+ * Types into every live input and waits past the debounce, because the
+ * journeys below share the same fill and settle rhythm.
+ * @param {Array} inputs - The input nodes in document order.
+ * @param {Array<string>} values - One value per input, positionally.
+ * @returns {Promise<void>} Nothing.
+ */
+async function fillInputs(inputs, values) {
+  values.forEach((value, index) => {
+    inputs[index].value = value;
+    inputs[index].fire('input');
+  });
+  await sleep(500);
+}
+/**
+ * A half-filled DSDF waits instead of probing: Second alone must show the
+ * hint with no checker syntax error, and filling First too must evaluate
+ * both spreads with the fixed keyof tail surviving.
+ * @returns {Promise<boolean>} True when the partial fill waits and the full fill reads out.
+ */
+async function testDSDFPartialFillWaitsThenSpecializes() {
+  const {mod, done} = await bootEditor('dsdf-partial');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'DSDF');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 2) {
+      console.warn('expected First and Second inputs, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    await fillInputs([inputs[1]], ['number']);
+    const waiting = dump(rows);
+    if (allByClass(rows, 'dig-hint').length !== 1 || allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected a patient hint, got: ' + waiting.slice(0, 500));
+      return false;
+    }
+    await fillInputs([inputs[0]], ['string']);
+    const text = dump(rows);
+    if (text.includes('DSDF<string, number> = [number, number, keyof Todo, keyof Todo]') === false) {
+      console.warn('expected the DSDF readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0 || text.includes('element3:') === false) {
+      console.warn('expected four live members, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Digging partial through its own alias keeps the user's line: the preview
+ * shows the PartialTodo declaration with its Reveal jump instead of the lib
+ * Partial source, while T still specializes the holder live.
+ * @returns {Promise<boolean>} True when the preview stays local and T evaluates.
+ */
+async function testPartialTodoPreviewStaysOnOwnDecl() {
+  const {mod, done} = await bootEditor('partial-preview');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const partial:', 'PartialTodo');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('type PartialTodo = Partial<Todo>;') === false) {
+      console.warn('expected the own-alias preview, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-reveal').length !== 1 || text.includes('lib.es5.d.ts')) {
+      console.warn('expected a local Reveal instead of a lib origin, got: ' + text.slice(0, 500));
+      return false;
+    }
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 1) {
+      console.warn('expected one T input, got: ' + text.slice(0, 500));
+      return false;
+    }
+    await fillInputs(inputs, ['Todo']);
+    const specialized = dump(rows);
+    if (specialized.includes('Partial<Todo> = { title?: string | undefined;') === false) {
+      console.warn('expected the Partial readout, got: ' + specialized.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + specialized.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The recursive Json alias renders instead of hanging: the union header
+ * names the Json[] cycle and every member gets its row.
+ * @returns {Promise<boolean>} True when Json digs finite with named members.
+ */
+async function testJsonRendersNamedCycle() {
+  const {mod, done} = await bootEditor('json-cycle');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const json:', 'Json');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('Json[]') === false || allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected the named cycle, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-row').length < 5) {
+      console.warn('expected one row per member, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A recursive type as a live input stays a readout: Double with Json must
+ * print Double<Json> = [Json, Json] instead of overflowing the expansion.
+ * @returns {Promise<boolean>} True when the recursive input evaluates.
+ */
+async function testRecursiveInputNamesCycle() {
+  const {mod, done} = await bootEditor('json-input');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Double');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 1) {
+      console.warn('expected one Value input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    await fillInputs(inputs, ['Json']);
+    const text = dump(rows);
+    if (text.includes('Double<Json> = [Json, Json]') === false) {
+      console.warn('expected the named readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Head infers through the conditional: the Values input prefills the
+ * unknown[] constraint, and a tuple value resolves to its first element.
+ * @returns {Promise<boolean>} True when Head<[string, number]> is string.
+ */
+async function testHeadInfersFromTuple() {
+  const {mod, done} = await bootEditor('head-infer');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Head');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 1 || inputs[0].value !== 'unknown[]') {
+      console.warn('expected the constraint prefill, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    await fillInputs(inputs, ['[string, number]']);
+    const text = dump(rows);
+    if (text.includes('Head<[string, number]> = string') === false) {
+      console.warn('expected the inferred readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * IsTitle resolves the conditional over indexed access: string extends
+ * Todo["title"] is true.
+ * @returns {Promise<boolean>} True when IsTitle<string> is true.
+ */
+async function testIsTitleResolvesConditional() {
+  const {mod, done} = await bootEditor('istitle-true');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'IsTitle');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 1) {
+      console.warn('expected one Value input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    await fillInputs(inputs, ['string']);
+    const text = dump(rows);
+    if (text.includes('IsTitle<string> = true') === false) {
+      console.warn('expected the true readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Greet builds the template literal: the Name input prefills string and a
+ * literal value renders the greeted text.
+ * @returns {Promise<boolean>} True when Greet<"Bob"> reads hello Bob.
+ */
+async function testGreetBuildsTemplateLiteral() {
+  const {mod, done} = await bootEditor('greet-tpl');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Greet');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 1 || inputs[0].value !== 'string') {
+      console.warn('expected the string prefill, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    await fillInputs(inputs, ['"Bob"']);
+    const text = dump(rows);
+    if (text.includes('Greet<"Bob"> = "hello Bob"') === false) {
+      console.warn('expected the greeted readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Boxed evaluates through its constraint prefill at once: Value starts as
+ * string, so the abstract view already reads Boxed<string>.
+ * @returns {Promise<boolean>} True when the prefilled view evaluates.
+ */
+async function testBoxedPrefillsConstraint() {
+  const {mod, done} = await bootEditor('boxed-default');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Boxed');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('Boxed<string> = { value: string; }') === false) {
+      console.warn('expected the prefilled readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0 || text.includes('value: string') === false) {
+      console.warn('expected the value row, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * TodoKeys lists the keys with no inputs: a keyof alias takes no
+ * parameters, so the view is all members and no Inputs section.
+ * @returns {Promise<boolean>} True when the three keys render member rows.
+ */
+async function testTodoKeysListsMembers() {
+  const {mod, done} = await bootEditor('keys-members');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoKeys');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (allByClass(rows, 'dig-input').length !== 0) {
+      console.warn('expected no inputs, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('"title"') === false || text.includes('"completed"') === false || text.includes('"description"') === false) {
+      console.warn('expected all three keys, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * RoPair keeps readonly in the Type headline: the declaration spells it
+ * too, so the test reads the headline node to prove the header kept it.
+ * @returns {Promise<boolean>} True when the headline opens with readonly.
+ */
+async function testRoPairKeepsReadonlyHeader() {
+  const {mod, done} = await bootEditor('ro-readonly');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'RoPair');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    const text = header === undefined ? '' : dump(header);
+    if (text.startsWith('readonly [') === false) {
+      console.warn('expected the readonly headline, got: ' + text.slice(0, 300));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Stringify shows the call shape: the abstract view carries the argument
+ * and the return, and a number value specializes the signature.
+ * @returns {Promise<boolean>} True when the signature specializes.
+ */
+async function testStringifyShowsSignature() {
+  const {mod, done} = await bootEditor('stringify-sig');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Stringify');
+    const rows = globalThis.document.getElementById('digrows');
+    const opened = dump(rows);
+    if (opened.includes('return: string') === false) {
+      console.warn('expected the return row, got: ' + opened.slice(0, 500));
+      return false;
+    }
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 1) {
+      console.warn('expected one Value input, got: ' + opened.slice(0, 500));
+      return false;
+    }
+    await fillInputs(inputs, ['number']);
+    const text = dump(rows);
+    if (text.includes('Stringify<number> = (value: number) => string') === false) {
+      console.warn('expected the specialized signature, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The intersection keeps both sides: Pick's member and the object member
+ * each get their row instead of collapsing to one side.
+ * @returns {Promise<boolean>} True when both members render.
+ */
+async function testTodoTitleOrDoneMergesMembers() {
+  const {mod, done} = await bootEditor('both-sides');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (allByClass(rows, 'dig-row').length !== 2) {
+      console.warn('expected two member rows, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('Pick<Todo, "title">') === false || text.includes('{completed: boolean}') === false) {
+      console.warn('expected both sides, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * TitleOf resolves through indexed access to string: the header is the
+ * resolved shape with its clickable members, not a crash on the
+ * symbol-less node.
+ * @returns {Promise<boolean>} True when string members render.
+ */
+async function testTitleOfResolvesToString() {
+  const {mod, done} = await bootEditor('titleof-string');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const titleOf:', 'TitleOf');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('charAt: (pos: number) => string') === false) {
+      console.warn('expected string members, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
       return false;
     }
     return true;

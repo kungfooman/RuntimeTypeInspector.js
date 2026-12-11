@@ -49,6 +49,18 @@ function testBooleanUnionCollapses() {
   const src = `interface Todo { completed: boolean; }\ntype only = Todo["completed"];`;
   return expandedOfAlias(src, 'only', false) === 'boolean';
 }
+// We want: a recursive alias to name its cycle, because Json reaches
+// itself through Json[] and the old code expanded until the stack
+// overflowed, while the preserving mode must print Json[] instead.
+function testRecursiveAliasNamesCycle() {
+  const src = `type Json = string | number | boolean | null | Json[] | {[key: string]: Json};`;
+  const kept = expandedOfAlias(src, 'Json', true);
+  if (kept !== 'Json[] | false | null | number | string | true | { [key: string]: Json; }') {
+    return false;
+  }
+  const stripped = expandedOfAlias(src, 'Json', false);
+  return stripped.includes('Json[]') && stripped.includes('null') && stripped.length < 5000;
+}
 // We want: an empty input to render empty, because missing positions must
 // not throw inside the hover handler.
 function testEmptyTypeRendersEmpty() {
@@ -63,6 +75,7 @@ const tests = [
   testStripExpandsNestedAlias,
   testReadonlyArrayKeepsPrefix,
   testBooleanUnionCollapses,
+  testRecursiveAliasNamesCycle,
   testEmptyTypeRendersEmpty,
 ];
 export {tests};

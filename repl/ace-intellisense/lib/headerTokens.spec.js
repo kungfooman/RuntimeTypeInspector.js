@@ -208,6 +208,14 @@ function testTupleReferenceHeaderBracketsElements() {
   const {joined} = renderedFor(src, 'd: Double<string>');
   return joined === '[string, string]';
 }
+// We want: a readonly tuple to keep its prefix, because the flag lives on
+// the target while the reference only carries Reference, and the expansion
+// keeps readonly while the header silently printed a mutable tuple.
+function testReadonlyTupleHeaderKeepsPrefix() {
+  const src = `type RoPair = readonly [name: string, age?: number];\ndeclare const pair: RoPair;`;
+  const {joined} = renderedFor(src, 'pair: RoPair');
+  return joined === 'readonly [string, number]';
+}
 const tests = [
   testObjectHeaderLinksEveryName,
   testRootNamedTypeExpandsMembers,
@@ -228,5 +236,6 @@ const tests = [
   testNestedHeaderMatchesFlatRenderer,
   testPrimitiveHeaderStaysOneToken,
   testTupleReferenceHeaderBracketsElements,
+  testReadonlyTupleHeaderKeepsPrefix,
 ];
 export {tests};

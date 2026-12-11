@@ -33,6 +33,7 @@ export * from './abstractHeaderTokens.js';
 export * from './signatureBoxes.js';
 export * from './boxTokens.js';
 export * from './holderSymbolAtPosition.js';
+export * from './previewSymbol.js';
 export * from './headerTokens.js';
 export * from './abstractReferenceEntry.js';
 export * from './filledGenericArgs.js';

@@ -78,7 +78,14 @@ export function headerTokens(ts, typeChecker, type, isRoot, seen) {
   if (isTuple) {
     const elements = typeChecker.getTypeArguments(type);
     /** @type {Array<HeaderToken>} */
-    const tokens = [{text: '['}];
+    const tokens = [];
+    // A readonly tuple reference carries the flag on its target, so the
+    // header must read it there the way the expansion does, or readonly
+    // aliases print as mutable.
+    if (target !== undefined && target.readonly === true) {
+      tokens.push({text: 'readonly '});
+    }
+    tokens.push({text: '['});
     elements.forEach((element, index) => {
       if (index > 0) {
         tokens.push({text: ', '});

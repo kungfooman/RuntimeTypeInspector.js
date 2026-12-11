@@ -30,6 +30,7 @@ import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
 import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
 import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
 import {tests as abstractReferenceEntryTests} from './lib/abstractReferenceEntry.spec.js';
+import {tests as previewSymbolTests} from './lib/previewSymbol.spec.js';
 import {tests as holderSymbolAtPositionTests} from './lib/holderSymbolAtPosition.spec.js';
 import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
 import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
@@ -72,6 +73,7 @@ const suites = [
   ['headerTokens', headerTokensTests],
   ['abstractReferenceEntry', abstractReferenceEntryTests],
   ['holderSymbolAtPosition', holderSymbolAtPositionTests],
+  ['previewSymbol', previewSymbolTests],
   ['hoverDisplayHtml', hoverDisplayHtmlTests],
   ['hoverTypeAtPosition', hoverTypeAtPositionTests],
   ['isReadonlyArrayType', isReadonlyArrayTypeTests],

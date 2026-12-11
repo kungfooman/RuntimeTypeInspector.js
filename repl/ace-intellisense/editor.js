@@ -19,6 +19,7 @@ import {
   clampTooltipPosition,
   completionsAtOffset,
   createLanguageServiceHost,
+  deepestNodeAtPosition,
   digDeclaration,
   digTrail,
   editorLanguage,
@@ -33,6 +34,7 @@ import {
   hoverDisplayHtml,
   hoverTypeAtPosition,
   offsetToRowColumn,
+  previewSymbol,
   propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
@@ -249,10 +251,14 @@ function startDigAt(row, column) {
     if (info === undefined) {
       const alias = aliasMemberInfo(ts, resolved, checker);
       if (alias === undefined) {
-        const written = reference.typeArguments === undefined ? [] : reference.typeArguments.map((arg) => arg.getText());
-        const built = abstractReferenceEntry(ts, checker, resolved, written, undefined);
-        if (built !== undefined) {
-          const genericEntry = {label, type: resolved, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
+      const written = reference.typeArguments === undefined ? [] : reference.typeArguments.map((arg) => arg.getText());
+      const built = abstractReferenceEntry(ts, checker, resolved, written, undefined);
+      if (built !== undefined) {
+        // The preview shows the alias the user clicked for the same reason
+        // as the generic path below: a look-through alias like PartialTodo
+        // specializes the holder's inputs behind its own line.
+        const nested = checker.getSymbolAtLocation(reference.typeName);
+        const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, built.symbol), generic: built.generic, tokens: built.tokens};
           trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
           renderDig();
           return;
@@ -279,7 +285,11 @@ function startDigAt(row, column) {
       args: filledGenericArgs(ts, checker, written, info.argTypes),
       argTypes: info.argTypes,
     };
-    const genericEntry = {label, type: resolved, symbol: info.symbol, generic};
+    // The preview shows the alias the user clicked, because a look-through
+    // alias like PartialTodo specializes the holder's inputs behind its own
+    // line, and the lib declaration explains nothing about that line.
+    const viewed = checker.getSymbolAtLocation(reference.typeName);
+    const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, viewed, info.symbol), generic};
     trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
     renderDig();
     return;
@@ -311,10 +321,15 @@ function startDigAt(row, column) {
         argTypes: abstract.argTypes,
         abstract: true,
       };
+      // The preview shows the alias the user clicked for the same reason
+      // as the reference path above: the hovered type may resolve through
+      // a look-through alias to the holder it specializes.
+      const deepest = deepestNodeAtPosition(ts, sourceFile, tsPos);
+      const atCursor = deepest === undefined ? undefined : checker.getSymbolAtLocation(deepest);
       const entry = {
         label,
         type,
-        symbol: abstract.symbol,
+        symbol: previewSymbol(ts, atCursor, abstract.symbol),
         generic,
         tokens: abstractHeaderTokens(abstract.targetName, abstract.params),
       };
@@ -730,7 +745,10 @@ function renderDig() {
       // The entry keeps the live values, so digging deeper carries the
       // current specialization instead of the initial prefill.
       generic.args = argTexts;
-      if (argTexts.every((text) => text === '')) {
+      // Any blank input waits for its argument, because probing a
+      // half-written specialization like DSDF<, number> can only answer
+      // with the checker's syntax error instead of a shape.
+      if (argTexts.some((text) => text === '')) {
         liveBox.replaceChildren();
         const hint = document.createElement('div');
         hint.className = 'dig-hint';
