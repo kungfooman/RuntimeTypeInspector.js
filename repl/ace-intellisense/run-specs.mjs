@@ -1,0 +1,110 @@
+// Runs every lib spec in this folder: each spec exports `tests`, an array of
+// sync functions returning boolean, mirroring the repo suite style. Async
+// specs are awaited so promise returning tests count as well.
+import {tests as annotationInfoTests} from './lib/annotationInfo.spec.js';
+import {tests as argumentIndexAtOffsetTests} from './lib/argumentIndexAtOffset.spec.js';
+import {tests as callExpressionAtCalleeTests} from './lib/callExpressionAtCallee.spec.js';
+import {tests as callOverloadRowsTests} from './lib/callOverloadRows.spec.js';
+import {tests as callShapeTreeTests} from './lib/callShapeTree.spec.js';
+import {tests as clampTooltipPositionTests} from './lib/clampTooltipPosition.spec.js';
+import {tests as completionDocHtmlTests} from './lib/completionDocHtml.spec.js';
+import {tests as completionsAtOffsetTests} from './lib/completionsAtOffset.spec.js';
+import {tests as createLanguageServiceHostTests} from './lib/createLanguageServiceHost.spec.js';
+import {tests as deepestNodeAtPositionTests} from './lib/deepestNodeAtPosition.spec.js';
+import {tests as digDeclarationTests} from './lib/digDeclaration.spec.js';
+import {tests as digTrailTests} from './lib/digTrail.spec.js';
+import {tests as editorLanguageTests} from './lib/editorLanguage.spec.js';
+import {tests as enclosingCallExpressionTests} from './lib/enclosingCallExpression.spec.js';
+import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
+import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
+import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
+import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
+import {tests as aliasMemberInfoTests} from './lib/aliasMemberInfo.spec.js';
+import {tests as boxTokensTests} from './lib/boxTokens.spec.js';
+import {tests as syntaxRowsTests} from './lib/syntaxRows.spec.js';
+import {tests as abstractGenericInfoTests} from './lib/abstractGenericInfo.spec.js';
+import {tests as abstractGenericArgsTests} from './lib/abstractGenericArgs.spec.js';
+import {tests as abstractHeaderTokensTests} from './lib/abstractHeaderTokens.spec.js';
+import {tests as signatureBoxesTests} from './lib/signatureBoxes.spec.js';
+import {tests as filledGenericArgsTests} from './lib/filledGenericArgs.spec.js';
+import {tests as genericTargetInfoTests} from './lib/genericTargetInfo.spec.js';
+import {tests as headerTokensTests} from './lib/headerTokens.spec.js';
+import {tests as abstractReferenceEntryTests} from './lib/abstractReferenceEntry.spec.js';
+import {tests as previewSymbolTests} from './lib/previewSymbol.spec.js';
+import {tests as holderSymbolAtPositionTests} from './lib/holderSymbolAtPosition.spec.js';
+import {tests as hoverDisplayHtmlTests} from './lib/hoverDisplayHtml.spec.js';
+import {tests as hoverTypeAtPositionTests} from './lib/hoverTypeAtPosition.spec.js';
+import {tests as isReadonlyArrayTypeTests} from './lib/isReadonlyArrayType.spec.js';
+import {tests as offsetToRowColumnTests} from './lib/offsetToRowColumn.spec.js';
+import {tests as propertyDigEntryTests} from './lib/propertyDigEntry.spec.js';
+import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
+import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
+import {tests as typeReferenceAtNameTests} from './lib/typeReferenceAtName.spec.js';
+import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
+import {tests as editorDigTests} from './editorDig.spec.js';
+const suites = [
+  ['aliasMemberInfo', aliasMemberInfoTests],
+  ['annotationInfo', annotationInfoTests],
+  ['argumentIndexAtOffset', argumentIndexAtOffsetTests],
+  ['callExpressionAtCallee', callExpressionAtCalleeTests],
+  ['callOverloadRows', callOverloadRowsTests],
+  ['callShapeTree', callShapeTreeTests],
+  ['clampTooltipPosition', clampTooltipPositionTests],
+  ['completionDocHtml', completionDocHtmlTests],
+  ['completionsAtOffset', completionsAtOffsetTests],
+  ['createLanguageServiceHost', createLanguageServiceHostTests],
+  ['deepestNodeAtPosition', deepestNodeAtPositionTests],
+  ['digDeclaration', digDeclarationTests],
+  ['digTrail', digTrailTests],
+  ['editorLanguage', editorLanguageTests],
+  ['enclosingCallExpression', enclosingCallExpressionTests],
+  ['escapeHtml', escapeHtmlTests],
+  ['expandedTypeString', expandedTypeStringTests],
+  ['fetchRealLibFiles', fetchRealLibFilesTests],
+  ['filePickerEntries', filePickerEntriesTests],
+  ['boxTokens', boxTokensTests],
+  ['syntaxRows', syntaxRowsTests],
+  ['abstractGenericInfo', abstractGenericInfoTests],
+  ['abstractGenericArgs', abstractGenericArgsTests],
+  ['abstractHeaderTokens', abstractHeaderTokensTests],
+  ['signatureBoxes', signatureBoxesTests],
+  ['filledGenericArgs', filledGenericArgsTests],
+  ['genericTargetInfo', genericTargetInfoTests],
+  ['headerTokens', headerTokensTests],
+  ['abstractReferenceEntry', abstractReferenceEntryTests],
+  ['holderSymbolAtPosition', holderSymbolAtPositionTests],
+  ['previewSymbol', previewSymbolTests],
+  ['hoverDisplayHtml', hoverDisplayHtmlTests],
+  ['hoverTypeAtPosition', hoverTypeAtPositionTests],
+  ['isReadonlyArrayType', isReadonlyArrayTypeTests],
+  ['offsetToRowColumn', offsetToRowColumnTests],
+  ['propertyDigEntry', propertyDigEntryTests],
+  ['resolveCodePath', resolveCodePathTests],
+  ['rowColumnToOffset', rowColumnToOffsetTests],
+  ['typeReferenceAtName', typeReferenceAtNameTests],
+  ['typeShapeTree', typeShapeTreeTests],
+  ['editorDig', editorDigTests],
+];
+let passed = 0;
+let failed = 0;
+for (const [name, tests] of suites) {
+  for (const test of tests) {
+    const label = name + ':' + test.name;
+    try {
+      const result = await test();
+      if (result === true) {
+        passed++;
+      } else {
+        failed++;
+        console.error('FAIL ' + label + ' returned ' + result);
+      }
+    } catch (error) {
+      failed++;
+      console.error('FAIL ' + label + ' threw ' + error.message);
+    }
+  }
+}
+console.log(passed + ' passed, ' + failed + ' failed');
+if (failed > 0) {
+  process.exit(1);
+}

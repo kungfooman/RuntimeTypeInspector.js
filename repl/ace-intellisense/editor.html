@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ACE Editor With IntelliSense</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="filepicker"><div class="picker-title">Explorer</div></div>
+  <div id="editor"></div>
+  <div id="typeexplorer">
+    <div class="picker-title">Type Explorer</div>
+    <div id="digtrail"><span class="dig-hint">Ctrl+click or F12 a type to dig in.</span></div>
+    <div id="digrows"></div>
+  </div>
+  <div id="tooltip"></div>
+    <script src="../node_modules/ace-builds/src-noconflict/ace.js"></script>
+    <script src="../node_modules/ace-builds/src-noconflict/ext-language_tools.js"></script>
+  <script type="module">
+    import * as Index from "./editor.js";
+    Object.assign(window, Index);
+  </script>
+</body>
+</html>
