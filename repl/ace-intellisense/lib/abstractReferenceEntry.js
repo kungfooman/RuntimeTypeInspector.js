@@ -14,25 +14,32 @@
  * @property {Array<HeaderToken>} tokens - The alias spelling header.
  */
 /**
- * Builds the abstract view for a generic reference whose arguments are
- * not all bound, because digging a nested `Double<Value>` must keep a
- * working Value input instead of probing the bare name or dropping the
- * inputs entirely. Written arguments naming outer parameters resolve
- * through the outer view: a live outer value substitutes in, while an
- * unbound parameter stays blank so the probe never sees a bare name.
+ * Builds the abstract view for a generic reference whose arguments are not
+ * all bound, because digging a nested `Double<Value>` must keep a working
+ * Value input instead of probing the bare name or dropping the inputs
+ * entirely. Written arguments naming outer parameters resolve through
+ * the outer view: a live outer value substitutes in, while an unbound
+ * parameter stays blank so the probe never sees a bare name. The type
+ * alone cannot always name its holder: clicking `Double<string>` inside
+ * the DoubleString preview resolves the instantiation through the viewed
+ * alias, so the caller passes the reference name handle and the holder
+ * behind it wins over the look-through alias. Parameter handles and
+ * look-through aliases without parameters keep the old resolution, so only
+ * a real holder redirects.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').TypeChecker} checker - The program checker.
  * @param {import('typescript').Type} resolved - The referenced type.
  * @param {Array<string>} written - The written argument texts, positionally.
  * @param {OuterGeneric|undefined} [outer] - The enclosing view parameters with live values.
+ * @param {import('typescript').Symbol|undefined} [holder] - The reference name handle, when the type alone misnames its holder.
  * @returns {AbstractReferenceView|undefined} The abstract view parts, if the target declares parameters.
  * @example
  * abstractReferenceEntry(ts, checker, doubleValue, ['Value']); // returns blank Value input parts
  */
 import {abstractGenericInfo} from './abstractGenericInfo.js';
 import {abstractHeaderTokens} from './abstractHeaderTokens.js';
-export function abstractReferenceEntry(ts, checker, resolved, written, outer) {
-  const abstract = abstractGenericInfo(ts, resolved, checker);
+export function abstractReferenceEntry(ts, checker, resolved, written, outer, holder) {
+  const abstract = abstractGenericInfo(ts, resolved, checker, holder);
   if (abstract === undefined || abstract.params.length === 0) {
     return undefined;
   }

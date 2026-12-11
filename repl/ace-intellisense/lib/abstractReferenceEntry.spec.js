@@ -76,10 +76,44 @@ function testHeaderSpellsAlias() {
   const texts = built === undefined ? [] : built.tokens.map((token) => token.text);
   return JSON.stringify(texts) === JSON.stringify(['Double', '<', 'Value', '>']);
 }
+// We want: the holder behind a look-through to win, because the Double
+// box inside the DoubleString preview resolves through the viewed alias
+// while only the reference name still points at Double, so without the
+// handle the view loops back onto DoubleString itself.
+function testHolderBehindLookThroughWins() {
+  const src = `type Double<Value> = [Value, Value];\ntype DoubleString = Double<string>;`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'DoubleString');
+  const resolved = symbol === undefined ? undefined : checker.getDeclaredTypeOfSymbol(symbol);
+  const holder = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'Double');
+  if (resolved === undefined || holder === undefined) {
+    return false;
+  }
+  const built = abstractReferenceEntry(ts, checker, resolved, ['string'], undefined, holder);
+  return built !== undefined && built.generic.qualified === 'Double' && JSON.stringify(built.generic.args) === JSON.stringify(['string']);
+}
+// We want: a parameter handle to decline, because it declares no previewable
+// line and the holder preview is what explains the enclosing view.
+function testParameterHolderDeclines() {
+  const src = `type Double<Value> = [Value, Value];\ntype Quad<Value> = [...Double<Value>, ...Double<Value>];`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const triple = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'Quad');
+  const decl = triple === undefined ? undefined : triple.getDeclarations()[0];
+  const params = decl !== undefined && ts.isTypeAliasDeclaration(decl) ? decl.typeParameters : undefined;
+  const first = params === undefined ? undefined : params[0];
+  const viewed = first === undefined ? undefined : checker.getSymbolAtLocation(first.name);
+  const {resolved} = referenceFor(src, 'type Quad<', 'Double<Value>');
+  if (resolved === undefined || viewed === undefined) {
+    return false;
+  }
+  return abstractReferenceEntry(ts, checker, resolved, ['Value'], undefined, viewed) === undefined;
+}
 export const tests = [
   testUnboundParameterBlanksInput,
   testLiveOuterValueSubstitutes,
   testConcreteSpellingPassesThrough,
   testPlainAliasDeclines,
   testHeaderSpellsAlias,
+  testHolderBehindLookThroughWins,
+  testParameterHolderDeclines,
 ];

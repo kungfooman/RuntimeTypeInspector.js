@@ -129,6 +129,7 @@ filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
 let trail = {entries: [], index: -1};
 const digTrailBox = document.getElementById('digtrail');
 const digRowsBox = document.getElementById('digrows');
+let liveInputs = [];
 // Resolves a handwritten specialization like Pick<Todo, "title"> without
 // touching the editor: a probe alias is appended to the language service
 // copy of the file, resolved, then removed, so typing an unknown name shows
@@ -383,7 +384,10 @@ function openBoxWhole(token, generic) {
   }
   const argTypes = checker.getTypeArguments(whole);
   const written = argTypes.map((arg) => checker.typeToString(arg));
-  const built = abstractReferenceEntry(ts, checker, whole, written, generic);
+  // The token handle names the holder when the type alone cannot, because
+  // the whole Double<string> box inside the DoubleString preview resolves
+  // through the viewed alias while only its name still points at Double.
+  const built = abstractReferenceEntry(ts, checker, whole, written, generic, token.symbol);
   if (built !== undefined) {
     const entry = {label: boxLabel(token), type: whole, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
     trail = digTrail(trail, {direction: 'push', entry});
@@ -433,7 +437,7 @@ function openRow(row) {
   }
   const argTypes = checker.getTypeArguments(row.type);
   const written = argTypes.map((arg) => checker.typeToString(arg));
-  const built = abstractReferenceEntry(ts, checker, row.type, written, row.generic);
+  const built = abstractReferenceEntry(ts, checker, row.type, written, row.generic, row.symbol);
   if (built !== undefined) {
     const entry = {label: row.label, type: row.type, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
     trail = digTrail(trail, {direction: 'push', entry});
@@ -473,12 +477,22 @@ function openRow(row) {
   trail = digTrail(trail, {direction: 'push', entry});
   renderDig();
 }
+function focusGenericInput(index) {
+  const input = liveInputs[index];
+  if (input === undefined) {
+    return;
+  }
+  if (typeof input.focus === 'function') {
+    input.focus();
+  }
+}
 function digBoundTarget(generic, index) {
   if (generic === undefined) {
     return;
   }
   const argType = generic.argTypes[index];
   if (argType === undefined || argType.isTypeParameter()) {
+    focusGenericInput(index);
     return;
   }
   const target = generic.params[index];
@@ -502,6 +516,16 @@ function appendDigRow(container, row) {
   return button;
 }
 function appendHeaderToken(header, token, current) {
+  if (token.param !== undefined) {
+    const link = document.createElement('span');
+    link.className = 'dig-token dig-token-type';
+    link.textContent = token.text;
+    link.onclick = () => {
+      focusGenericInput(token.param);
+    };
+    header.append(link);
+    return;
+  }
   if (token.parts !== undefined) {
     const box = document.createElement('span');
     const self = token.type === current.type && current.tokens === undefined;
@@ -597,6 +621,7 @@ function appendBoxToken(container, token, generic) {
 function renderDig() {
   digTrailBox.replaceChildren();
   digRowsBox.replaceChildren();
+  liveInputs = [];
   const checker = services.getProgram().getTypeChecker();
   trail.entries.forEach((entry, position) => {
     if (position > 0) {
@@ -726,6 +751,7 @@ function renderDig() {
         inputs[index].value = arg;
       }
     });
+    liveInputs = inputs;
     digRowsBox.append(argsBox);
     appendHeadline('Dig deeper');
     const liveBox = document.createElement('div');

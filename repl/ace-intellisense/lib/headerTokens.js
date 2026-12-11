@@ -1,6 +1,7 @@
 /**
  * @typedef {object} HeaderToken
  * @property {string} text - The rendered text.
+ * @property {number} [param] - The parameter index when bound to a tracked input.
  * @property {import('typescript').Type} [type] - The dig target, if clickable.
  * @property {import('typescript').Symbol} [symbol] - The named handle, if any.
  * @property {string} [link] - Property or type when clickable.

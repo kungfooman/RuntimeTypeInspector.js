@@ -26,17 +26,17 @@ function testAbstractHeaderSpellsAlias() {
   const texts = tokens.map((token) => token.text);
   return JSON.stringify(texts) === JSON.stringify(['Double', '<', 'Value', '>']);
 }
-// We want: the bare parameter to stay plain text, because with no
-// constraint there is no shape to dig and the Inputs section leaves it
-// plain too.
-function testAbstractHeaderLeavesBareParameterPlain() {
+// We want: the bare parameter to link its live input, because with no
+// constraint there is no shape to dig but there is still an input to type
+// into, and the Type header is where the user meets the parameter first.
+function testAbstractHeaderLinksBareParameterToInput() {
   const {info} = infoFor(`type Double<Value> = [Value, Value];\ndeclare const d: Double<string>;`, 'Double<string>');
   if (info === undefined) {
     return false;
   }
   const tokens = abstractHeaderTokens(info.targetName, info.params);
   const param = tokens[2];
-  return param.text === 'Value' && param.link === undefined && param.type === undefined;
+  return param.text === 'Value' && param.param === 0 && param.symbol?.name === 'Value';
 }
 // We want: the constrained parameter to link the constraint, because
 // Capped<Item extends string> digs string, the same type the Inputs
@@ -64,7 +64,7 @@ function testAbstractHeaderSeparatesParameters() {
 }
 export const tests = [
   testAbstractHeaderSpellsAlias,
-  testAbstractHeaderLeavesBareParameterPlain,
+  testAbstractHeaderLinksBareParameterToInput,
   testAbstractHeaderLinksConstraint,
   testAbstractHeaderSeparatesParameters,
 ];

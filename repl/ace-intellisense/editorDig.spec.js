@@ -349,7 +349,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -867,6 +867,100 @@ async function testTitleOfResolvesToString() {
     const text = dump(rows);
     if (text.includes('charAt: (pos: number) => string') === false) {
       console.warn('expected string members, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The Type header parameter focuses its input: digging the Double
+ * declaration shows Double<Value> with a clickable Value, because a bare
+ * parameter has no constraint shape to dig but still has an input to type
+ * into, and the header is where the user meets it first.
+ * @returns {Promise<boolean>} True when clicking Value focuses the input.
+ */
+async function testTypeHeaderParameterFocusesInput() {
+  const {mod, done} = await bootEditor('type-param-link');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Double');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    if (header === undefined) {
+      console.warn('expected a Type header, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const values = allByClass(header, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node) === 'Value');
+    if (values.length !== 1) {
+      console.warn('expected one clickable header Value, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    const [input] = allByClass(rows, 'dig-input');
+    if (input === undefined) {
+      console.warn('expected a Value input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    let focused = false;
+    input.focus = () => {
+      focused = true;
+    };
+    values[0].fire('click');
+    if (focused === false) {
+      console.warn('expected the Value click to focus its input');
+      return false;
+    }
+    const text = dump(rows);
+    if (text.includes('Double<Value>') === false || allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected the abstract view to survive the click, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The look-through box opens its holder: clicking Double<string> inside
+ * the DoubleString preview must land on Double with Value prefilled from
+ * the clicked spelling, because staying on DoubleString regresses into the
+ * same view forever with no way deeper.
+ * @returns {Promise<boolean>} True when the box click specializes Double.
+ */
+async function testLookThroughBoxOpensHolder() {
+  const {mod, done} = await bootEditor('lookthrough-box');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const doubled:', 'DoubleString');
+    const rows = globalThis.document.getElementById('digrows');
+    const boxes = allByClass(rows, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('Double<string>'))
+      .sort((left, right) => dump(left).length - dump(right).length);
+    if (boxes.length === 0) {
+      console.warn('expected a clickable Double<string> box, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    const [input] = allByClass(rows, 'dig-input');
+    const text = dump(rows);
+    if (input === undefined || input.value !== 'string') {
+      console.warn('expected a prefilled Value input, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (text.includes('Double<string> = [string, string]') === false) {
+      console.warn('expected the Double readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (text.includes('type Double<Value> = [Value, Value];') === false) {
+      console.warn('expected the holder declaration, got: ' + text.slice(0, 800));
       return false;
     }
     if (allByClass(rows, 'dig-error').length > 0) {
