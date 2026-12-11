@@ -27,6 +27,7 @@
  * @example
  * genericTargetInfo(ts, pickType, checker); // returns Pick with T and K plus their inputs
  */
+import {declarationParams} from './declarationParams.js';
 export function genericTargetInfo(ts, type, typeChecker) {
   if (type === undefined) {
     return undefined;
@@ -79,23 +80,7 @@ export function genericTargetInfo(ts, type, typeChecker) {
   if (paramNodes.length !== argTypes.length) {
     return undefined;
   }
-  const params = paramNodes.map((param) => {
-    let constraint;
-    let constraintNode;
-    if (param.constraint !== undefined) {
-      constraint = typeChecker.getTypeFromTypeNode(param.constraint);
-      constraintNode = param.constraint;
-    } else {
-      constraint = undefined;
-      constraintNode = undefined;
-    }
-    return {
-      name: param.name.getText(),
-      constraint,
-      constraintNode,
-      symbol: typeChecker.getSymbolAtLocation(param.name),
-    };
-  });
+  const params = declarationParams(ts, typeChecker, paramNodes);
   return {
     targetName: holder === undefined ? '' : holder.name,
     symbol: holder,

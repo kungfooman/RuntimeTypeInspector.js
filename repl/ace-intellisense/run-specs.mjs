@@ -41,6 +41,9 @@ import {tests as resolveCodePathTests} from './lib/resolveCodePath.spec.js';
 import {tests as rowColumnToOffsetTests} from './lib/rowColumnToOffset.spec.js';
 import {tests as typeReferenceAtNameTests} from './lib/typeReferenceAtName.spec.js';
 import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
+import {tests as writtenGenericInfoTests} from './lib/writtenGenericInfo.spec.js';
+import {tests as declarationParamsTests} from './lib/declarationParams.spec.js';
+import {tests as abstractEntryTests} from './lib/abstractEntry.spec.js';
 import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
   ['aliasMemberInfo', aliasMemberInfoTests],
@@ -83,6 +86,9 @@ const suites = [
   ['rowColumnToOffset', rowColumnToOffsetTests],
   ['typeReferenceAtName', typeReferenceAtNameTests],
   ['typeShapeTree', typeShapeTreeTests],
+  ['writtenGenericInfo', writtenGenericInfoTests],
+  ['declarationParams', declarationParamsTests],
+  ['abstractEntry', abstractEntryTests],
   ['editorDig', editorDigTests],
 ];
 let passed = 0;

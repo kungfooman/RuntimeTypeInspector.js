@@ -30,6 +30,7 @@
  * @example
  * abstractGenericInfo(ts, undefined, checker, tripleSymbol); // returns Triple with Value and no bound input
  */
+import {declarationParams} from './declarationParams.js';
 export function abstractGenericInfo(ts, type, checker, holder) {
   let resolved = holder;
   if (resolved === undefined && type !== undefined) {
@@ -55,23 +56,7 @@ export function abstractGenericInfo(ts, type, checker, holder) {
   if (typeParameters === undefined || typeParameters.length === 0) {
     return undefined;
   }
-  const params = typeParameters.map((param) => {
-    let constraint;
-    let constraintNode;
-    if (param.constraint !== undefined) {
-      constraint = checker.getTypeFromTypeNode(param.constraint);
-      constraintNode = param.constraint;
-    } else {
-      constraint = undefined;
-      constraintNode = undefined;
-    }
-    return {
-      name: param.name.getText(),
-      constraint,
-      constraintNode,
-      symbol: checker.getSymbolAtLocation(param.name),
-    };
-  });
+  const params = declarationParams(ts, checker, typeParameters);
   const declaredArgs = type === undefined ? undefined : checker.getTypeArguments(type);
   const argTypes = params.map((param, index) => {
     if (declaredArgs === undefined) {

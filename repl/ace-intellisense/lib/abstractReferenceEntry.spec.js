@@ -116,4 +116,22 @@ export const tests = [
   testHeaderSpellsAlias,
   testHolderBehindLookThroughWins,
   testParameterHolderDeclines,
+  testWrittenNodePrefillsLostArguments,
 ];
+// We want: the written node to prefill what the evaluated type lost,
+// because a mapped instantiation reports no type arguments while its
+// syntax still spells them.
+function testWrittenNodePrefillsLostArguments() {
+  const src = `type PartialTodo = Partial<Todo>;\ninterface Todo { title: string; }`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const position = src.indexOf('Partial<Todo>');
+  const node = sourceFile === undefined ? undefined : deepestNodeAtPosition(ts, sourceFile, position);
+  const reference = node === undefined ? undefined : node.parent;
+  if (reference === undefined || ts.isTypeReferenceNode(reference) === false) {
+    return false;
+  }
+  const resolved = checker.getTypeFromTypeNode(reference);
+  const holder = checker.getSymbolAtLocation(reference.typeName);
+  const built = abstractReferenceEntry(ts, checker, resolved, [], undefined, holder, reference);
+  return built !== undefined && JSON.stringify(built.generic.args) === JSON.stringify(['Todo']);
+}

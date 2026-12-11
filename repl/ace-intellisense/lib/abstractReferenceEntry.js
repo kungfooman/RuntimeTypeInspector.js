@@ -25,23 +25,39 @@
  * alias, so the caller passes the reference name handle and the holder
  * behind it wins over the look-through alias. Parameter handles and
  * look-through aliases without parameters keep the old resolution, so only
- * a real holder redirects.
+ * a real holder redirects. The evaluated type alone cannot always name its
+ * arguments either: a mapped instantiation like `Partial<Todo>` reports no
+ * type arguments at all, so the caller passes the written reference node
+ * and texts plus argument types resolve from its syntax instead.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').TypeChecker} checker - The program checker.
  * @param {import('typescript').Type} resolved - The referenced type.
  * @param {Array<string>} written - The written argument texts, positionally.
  * @param {OuterGeneric|undefined} [outer] - The enclosing view parameters with live values.
  * @param {import('typescript').Symbol|undefined} [holder] - The reference name handle, when the type alone misnames its holder.
+ * @param {import('typescript').TypeReferenceNode|undefined} [node] - The written reference, when the evaluated type spread its arguments away.
  * @returns {AbstractReferenceView|undefined} The abstract view parts, if the target declares parameters.
  * @example
  * abstractReferenceEntry(ts, checker, doubleValue, ['Value']); // returns blank Value input parts
  */
 import {abstractGenericInfo} from './abstractGenericInfo.js';
 import {abstractHeaderTokens} from './abstractHeaderTokens.js';
-export function abstractReferenceEntry(ts, checker, resolved, written, outer, holder) {
+export function abstractReferenceEntry(ts, checker, resolved, written, outer, holder, node) {
   const abstract = abstractGenericInfo(ts, resolved, checker, holder);
   if (abstract === undefined || abstract.params.length === 0) {
     return undefined;
+  }
+  const syntax = node === undefined ? undefined : node.typeArguments;
+  let texts = written;
+  let inputs = abstract.argTypes;
+  if (syntax !== undefined) {
+    try {
+      texts = syntax.map((arg) => arg.getText());
+      inputs = syntax.map((arg) => checker.getTypeFromTypeNode(arg));
+    } catch {
+      texts = written;
+      inputs = abstract.argTypes;
+    }
   }
   const live = new Map();
   if (outer !== undefined) {
@@ -53,11 +69,11 @@ export function abstractReferenceEntry(ts, checker, resolved, written, outer, ho
     });
   }
   const args = abstract.params.map((param, index) => {
-    const text = written[index];
+    const text = texts[index];
     if (text !== undefined && live.has(text)) {
       return live.get(text) ?? '';
     }
-    const input = abstract.argTypes[index];
+    const input = inputs[index];
     if (text === undefined || input === undefined || input.isTypeParameter()) {
       return '';
     }
@@ -69,7 +85,7 @@ export function abstractReferenceEntry(ts, checker, resolved, written, outer, ho
       return {name: param.name, symbol: param.symbol, constraintNode: param.constraintNode};
     }),
     args,
-    argTypes: abstract.argTypes,
+    argTypes: inputs,
   };
   return {
     symbol: abstract.symbol,

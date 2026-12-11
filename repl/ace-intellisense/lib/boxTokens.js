@@ -4,6 +4,7 @@
  * @property {number} [param] - The parameter index when bound to a tracked input.
  * @property {import('typescript').Type} [type] - The dig target, when the box names a type.
  * @property {import('typescript').Symbol} [symbol] - The handle, when the box names a type.
+ * @property {import('typescript').TypeReferenceNode} [node] - The written reference, when the box spells one.
  * @property {Array<BoxToken>} [parts] - The nested boxes, when the box contains clickable parts.
  */
 /**
@@ -11,8 +12,9 @@
  * should box every part instead of linking one flat string: tracked
  * parameters link their bound argument, named interfaces and plain aliases
  * link their declaration, every other type node links its resolved shape
- * while its parts stay clickable inside it, and keywords with punctuation
- * stay plain text. Clicking `keyof T` digs the key union while clicking `T`
+ * while its parts stay clickable inside it and reference boxes keep the
+ * written node so the click recovers arguments the evaluated type already
+ * spread away, and keywords with punctuation stay plain text. Clicking `keyof T` digs the key union while clicking `T`
  * alone digs the bound argument, so a box never hides what it contains. Symbol identity decides the parameter links, never name
  * matching, so shadowing cannot lie, and long declarations still cap.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
@@ -89,9 +91,16 @@ export function boxTokens(ts, checker, root, symbols, maxLines) {
       }
       const kids = boxChildren(node);
       let symbol;
-      if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
-        symbol = checker.getSymbolAtLocation(node.typeName);
+      let reference;
+      if (ts.isTypeReferenceNode(node)) {
+        reference = node;
+        if (ts.isIdentifier(node.typeName)) {
+          symbol = checker.getSymbolAtLocation(node.typeName);
+        } else {
+          symbol = undefined;
+        }
       } else {
+        reference = undefined;
         symbol = undefined;
       }
       const single = kids.length === 1 ? kids[0] : undefined;
@@ -105,12 +114,12 @@ export function boxTokens(ts, checker, root, symbols, maxLines) {
         if (whole === undefined) {
           return kids;
         }
-        return [{text: node.getText(), type: whole, symbol}];
+        return [{text: node.getText(), type: whole, symbol, node: reference}];
       }
       if (whole === undefined) {
         return kids;
       }
-      return [{text: node.getText(), type: whole, symbol, parts: kids}];
+      return [{text: node.getText(), type: whole, symbol, parts: kids, node: reference}];
     }
     return boxChildren(node);
   };

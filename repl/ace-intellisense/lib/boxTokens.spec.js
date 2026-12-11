@@ -196,5 +196,31 @@ const tests = [
   testDeclarationLosesNoText,
   testPreviewKeyofNests,
   testPreviewCapsLongPreviews,
+  testReferenceBoxCarriesWrittenNode,
+  testPlainBoxCarriesNoNode,
 ];
 export {tests};
+// We want: a reference box to carry its written node, because the click
+// recovers written arguments the evaluated type already spread away.
+function testReferenceBoxCarriesWrittenNode() {
+  const src = `type PartialTodo = Partial<Todo>;\ninterface Todo { title: string; }`;
+  const {ts, checker, sourceFile} = specProgram(src);
+  const decl = sourceFile === undefined ? undefined : sourceFile.statements.find((statement) => ts.isTypeAliasDeclaration(statement) && statement.name.getText() === 'PartialTodo');
+  if (decl === undefined || ts.isTypeAliasDeclaration(decl) === false) {
+    return false;
+  }
+  const tokens = boxTokens(ts, checker, decl, []);
+  const whole = tokens.find((token) => token.text === 'Partial<Todo>');
+  return whole !== undefined && whole.node !== undefined && ts.isTypeReferenceNode(whole.node) && whole.node.getText() === 'Partial<Todo>';
+}
+// We want: a plain box to carry no node, because only references spell
+// arguments worth recovering.
+function testPlainBoxCarriesNoNode() {
+  const {ts, checker, iface} = interfaceParts();
+  if (iface === undefined) {
+    return false;
+  }
+  const tokens = boxTokens(ts, checker, iface, []);
+  const shape = findBox(tokens, 'string');
+  return shape !== undefined && shape.type !== undefined && shape.node === undefined;
+}

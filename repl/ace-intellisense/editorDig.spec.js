@@ -295,21 +295,6 @@ async function testLiveInputSpecializes() {
   }
 }
 /**
- * Wakes the Triple alias through its name at the cursor: finds the
- * declaration line of an alias in demo source and digs its name.
- * @param {object} mod - The booted editor module.
- * @param {string} src - The demo source.
- * @param {string} name - The alias name.
- * @returns {void} Nothing.
- */
-function digAliasName(mod, src, name) {
-  const lines = src.split('\n');
-  const line = lines.findIndex((text) => text.includes('type ' + name + '<'));
-  mod.editor.setValue(src);
-  mod.editor.selection.moveTo(line, lines[line].indexOf(name) + 1);
-  mod.editor.execCommand('digType');
-}
-/**
  * The variadic alias offers its input and specializes through the spread:
  * Triple spreads a generic reference, so the hovered type links no
  * holder, yet typing boolean must still evaluate to three members.
@@ -319,7 +304,7 @@ async function testTripleAbstractInputSpecializes() {
   const {mod, done} = await bootEditor('triple');
   try {
     const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
-    digAliasName(mod, src, 'Triple');
+    digDeclarationName(mod, src, 'Triple');
     const rows = globalThis.document.getElementById('digrows');
     const [input] = allByClass(rows, 'dig-input');
     if (input === undefined) {
@@ -349,7 +334,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -402,7 +387,7 @@ async function testNestedReferenceKeepsOuterValue() {
   const {mod, done} = await bootEditor('nested-outer');
   try {
     const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
-    digAliasName(mod, src, 'Quad');
+    digDeclarationName(mod, src, 'Quad');
     const rows = globalThis.document.getElementById('digrows');
     const [outer] = allByClass(rows, 'dig-input');
     if (outer === undefined) {
@@ -961,6 +946,118 @@ async function testLookThroughBoxOpensHolder() {
     }
     if (text.includes('type Double<Value> = [Value, Value];') === false) {
       console.warn('expected the holder declaration, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A spread alias keeps its written inputs: digging DSDF<string, number>
+ * shows the written declaration with both inputs prefilled and the live
+ * readout, because the checker spreads the tuple to four element types
+ * with no alias link while the reference still spells two arguments.
+ * @returns {Promise<boolean>} True when the spread view keeps its inputs.
+ */
+async function testVariadicReferenceKeepsWrittenInputs() {
+  const {mod, done} = await bootEditor('variadic-written');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const dsdf:', 'DSDF');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 2 || inputs[0].value !== 'string' || inputs[1].value !== 'number') {
+      console.warn('expected First=string and Second=number inputs, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('type DSDF<First, Second>') === false || text.includes('Double<Second>') === false) {
+      console.warn('expected the written declaration, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (text.includes('DSDF<string, number> = [number, number,') === false) {
+      console.warn('expected the live readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A mapped box keeps its written input: clicking Partial<Todo> inside the
+ * PartialTodo preview prefills T with Todo, because the evaluated shape
+ * reports no type arguments while the written syntax still spells them.
+ * @returns {Promise<boolean>} True when the mapped box keeps its input.
+ */
+async function testPartialBoxKeepsWrittenInput() {
+  const {mod, done} = await bootEditor('partial-box');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const partial:', 'PartialTodo');
+    const rows = globalThis.document.getElementById('digrows');
+    const boxes = allByClass(rows, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('Partial<Todo>'))
+      .sort((left, right) => dump(left).length - dump(right).length);
+    if (boxes.length === 0) {
+      console.warn('expected a clickable Partial<Todo> box, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    const [input] = allByClass(rows, 'dig-input');
+    const text = dump(rows);
+    if (input === undefined || input.value !== 'Todo') {
+      console.warn('expected a prefilled Todo input, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (text.includes('Partial<Todo> = { title?:') === false) {
+      console.warn('expected the Partial readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A mapped reference keeps its written input: Ctrl+clicking Partial inside
+ * the PartialTodo declaration prefills T with Todo, because the reference
+ * node still spells the argument the evaluated shape lost.
+ * @returns {Promise<boolean>} True when the reference keeps its input.
+ */
+async function testPartialReferenceKeepsWrittenInput() {
+  const {mod, done} = await bootEditor('partial-reference');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    const lines = src.split('\n');
+    const line = lines.findIndex((text) => text.trimStart().startsWith('//') === false && text.includes('type PartialTodo ='));
+    mod.editor.setValue(src);
+    mod.editor.selection.moveTo(line, lines[line].indexOf('Partial<Todo>') + 1);
+    mod.editor.execCommand('digType');
+    const rows = globalThis.document.getElementById('digrows');
+    const [input] = allByClass(rows, 'dig-input');
+    const text = dump(rows);
+    if (input === undefined || input.value !== 'Todo') {
+      console.warn('expected a prefilled Todo input, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (text.includes('Partial<Todo> = { title?:') === false) {
+      console.warn('expected the Partial readout, got: ' + text.slice(0, 800));
       return false;
     }
     if (allByClass(rows, 'dig-error').length > 0) {

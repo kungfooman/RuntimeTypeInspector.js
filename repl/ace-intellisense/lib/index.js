@@ -38,3 +38,6 @@ export * from './headerTokens.js';
 export * from './abstractReferenceEntry.js';
 export * from './filledGenericArgs.js';
 export * from './propertyDigEntry.js';
+export * from './writtenGenericInfo.js';
+export * from './declarationParams.js';
+export * from './abstractEntry.js';

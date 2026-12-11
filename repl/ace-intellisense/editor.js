@@ -5,6 +5,7 @@ window.module = {exports: {}};
 //   editor.html?ts=http://127.0.0.1:8000/built/local/typescript.js&code=code-01.js
 // Libs always load from the directory the compiler came from.
 import {
+  abstractEntry,
   abstractGenericArgs,
   abstractGenericInfo,
   abstractHeaderTokens,
@@ -42,6 +43,7 @@ import {
   syntaxRows,
   typeReferenceAtName,
   typeShapeTree,
+  writtenGenericInfo,
 } from './lib/index.js';
 const params = new URLSearchParams(location.search);
 export const tsUrl = params.get('ts') || new URL('../node_modules/typescript/lib/typescript.js', import.meta.url).href;
@@ -253,13 +255,24 @@ function startDigAt(row, column) {
       const alias = aliasMemberInfo(ts, resolved, checker);
       if (alias === undefined) {
       const written = reference.typeArguments === undefined ? [] : reference.typeArguments.map((arg) => arg.getText());
-      const built = abstractReferenceEntry(ts, checker, resolved, written, undefined);
-      if (built !== undefined) {
+      const built = abstractReferenceEntry(ts, checker, resolved, written, undefined, undefined, reference);
+        if (built !== undefined) {
         // The preview shows the alias the user clicked for the same reason
         // as the generic path below: a look-through alias like PartialTodo
         // specializes the holder's inputs behind its own line.
         const nested = checker.getSymbolAtLocation(reference.typeName);
         const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, built.symbol), generic: built.generic, tokens: built.tokens};
+          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
+          renderDig();
+          return;
+        }
+        // The checker spreads variadic tuples before the sidebar sees them,
+        // so the evaluated shape lost the alias link and the argument count:
+        // the written reference still spells both and rebuilds the inputs.
+        const fallback = writtenGenericInfo(ts, checker, reference);
+        if (fallback !== undefined) {
+          const nested = checker.getSymbolAtLocation(reference.typeName);
+          const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, fallback.symbol), generic: fallback.generic};
           trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
           renderDig();
           return;
@@ -382,14 +395,8 @@ function openBoxWhole(token, generic) {
     renderDig();
     return;
   }
-  const argTypes = checker.getTypeArguments(whole);
-  const written = argTypes.map((arg) => checker.typeToString(arg));
-  // The token handle names the holder when the type alone cannot, because
-  // the whole Double<string> box inside the DoubleString preview resolves
-  // through the viewed alias while only its name still points at Double.
-  const built = abstractReferenceEntry(ts, checker, whole, written, generic, token.symbol);
-  if (built !== undefined) {
-    const entry = {label: boxLabel(token), type: whole, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
+  const entry = abstractEntry(ts, checker, boxLabel(token), whole, generic, token.symbol, token.node);
+  if (entry !== undefined) {
     trail = digTrail(trail, {direction: 'push', entry});
     renderDig();
     return;
@@ -435,11 +442,8 @@ function openRow(row) {
     renderDig();
     return;
   }
-  const argTypes = checker.getTypeArguments(row.type);
-  const written = argTypes.map((arg) => checker.typeToString(arg));
-  const built = abstractReferenceEntry(ts, checker, row.type, written, row.generic, row.symbol);
-  if (built !== undefined) {
-    const entry = {label: row.label, type: row.type, symbol: built.symbol, generic: built.generic, tokens: built.tokens};
+  const entry = abstractEntry(ts, checker, row.label, row.type, row.generic, row.symbol);
+  if (entry !== undefined) {
     trail = digTrail(trail, {direction: 'push', entry});
     renderDig();
     return;
@@ -464,17 +468,17 @@ function openRow(row) {
       }
     }
   }
-  const entry = {label: row.label, type: row.type, symbol: row.symbol};
+  const fallback = {label: row.label, type: row.type, symbol: row.symbol};
   if (row.rows !== undefined) {
-    entry.rows = row.rows;
+    fallback.rows = row.rows;
   }
   if (row.header !== undefined) {
-    entry.header = row.header;
+    fallback.header = row.header;
   }
   if (row.boxes !== undefined) {
-    entry.boxes = row.boxes;
+    fallback.boxes = row.boxes;
   }
-  trail = digTrail(trail, {direction: 'push', entry});
+  trail = digTrail(trail, {direction: 'push', entry: fallback});
   renderDig();
 }
 function focusGenericInput(index) {
@@ -521,7 +525,7 @@ function appendHeaderToken(header, token, current) {
     link.className = 'dig-token dig-token-type';
     link.textContent = token.text;
     link.onclick = () => {
-      focusGenericInput(token.param);
+      digBoundTarget(scopeOf(current), token.param);
     };
     header.append(link);
     return;
