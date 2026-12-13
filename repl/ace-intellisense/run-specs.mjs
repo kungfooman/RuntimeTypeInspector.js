@@ -44,6 +44,9 @@ import {tests as typeShapeTreeTests} from './lib/typeShapeTree.spec.js';
 import {tests as writtenGenericInfoTests} from './lib/writtenGenericInfo.spec.js';
 import {tests as declarationParamsTests} from './lib/declarationParams.spec.js';
 import {tests as abstractEntryTests} from './lib/abstractEntry.spec.js';
+import {tests as keyofAliasInfoTests} from './lib/keyofAliasInfo.spec.js';
+import {tests as aliasWrittenReferenceTests} from './lib/aliasWrittenReference.spec.js';
+import {tests as isPlainAliasTests} from './lib/isPlainAlias.spec.js';
 import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
   ['aliasMemberInfo', aliasMemberInfoTests],
@@ -89,6 +92,9 @@ const suites = [
   ['writtenGenericInfo', writtenGenericInfoTests],
   ['declarationParams', declarationParamsTests],
   ['abstractEntry', abstractEntryTests],
+  ['keyofAliasInfo', keyofAliasInfoTests],
+  ['aliasWrittenReference', aliasWrittenReferenceTests],
+  ['isPlainAlias', isPlainAliasTests],
   ['editorDig', editorDigTests],
 ];
 let passed = 0;

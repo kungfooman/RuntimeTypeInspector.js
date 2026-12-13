@@ -43,10 +43,24 @@ function testBareHandlesResolveToUndefined() {
   const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
   return digDeclaration(hovered, undefined) === undefined && digDeclaration(undefined, undefined) === undefined;
 }
+// We want: a handle with no declarations to fall through, because a
+// library alias may report nothing in a partial program and the dig must
+// show the symbol line instead of crashing.
+function testMissingAliasDeclarationsFallThrough() {
+  const src = `type Mine = { q: 1 };`;
+  const {checker, sourceFile, ts} = specService(src);
+  const offset = src.indexOf('Mine');
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'aliasName', text: 'Mine'}]);
+  const symbol = hovered.aliasSymbol;
+  const ghost = {aliasSymbol: {getDeclarations: () => undefined}};
+  const declaration = digDeclaration(ghost, symbol);
+  return declaration !== undefined && ts.isTypeAliasDeclaration(declaration) && declaration.name.text === 'Mine';
+}
 const tests = [
   testAliasTypeResolvesToAliasLine,
   testPropertySymbolResolvesToSignature,
   testAliasWinsOverMemberSymbol,
   testBareHandlesResolveToUndefined,
+  testMissingAliasDeclarationsFallThrough,
 ];
 export {tests};

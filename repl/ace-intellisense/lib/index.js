@@ -41,3 +41,6 @@ export * from './propertyDigEntry.js';
 export * from './writtenGenericInfo.js';
 export * from './declarationParams.js';
 export * from './abstractEntry.js';
+export * from './keyofAliasInfo.js';
+export * from './aliasWrittenReference.js';
+export * from './isPlainAlias.js';

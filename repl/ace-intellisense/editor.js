@@ -11,6 +11,7 @@ import {
   abstractHeaderTokens,
   abstractReferenceEntry,
   aliasMemberInfo,
+  aliasWrittenReference,
   annotationInfo,
   argumentIndexAtOffset,
   boxTokens,
@@ -34,6 +35,8 @@ import {
   holderSymbolAtPosition,
   hoverDisplayHtml,
   hoverTypeAtPosition,
+  isPlainAlias,
+  keyofAliasInfo,
   offsetToRowColumn,
   previewSymbol,
   propertyDigEntry,
@@ -254,6 +257,25 @@ function startDigAt(row, column) {
     if (info === undefined) {
       const alias = aliasMemberInfo(ts, resolved, checker);
       if (alias === undefined) {
+      const viewed = checker.getSymbolAtLocation(reference.typeName);
+      const keys = keyofAliasInfo(ts, checker, viewed);
+      if (keys !== undefined) {
+        const entry = aliasEntry(checker, label, resolved, keys);
+        trail = digTrail(trail, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+      // A bare plain alias is not a specialization: PartialTodo in an
+      // annotation names no arguments and declares no parameters, so it
+      // digs the resolved shape with its own declaration and no Inputs.
+      // Only the reference that spells its arguments (Partial<Todo>) or a
+      // genuinely generic name opens inputs.
+      if (reference.typeArguments === undefined && isPlainAlias(ts, viewed)) {
+        const entry = {label, type: resolved, symbol: viewed};
+        trail = digTrail(trail, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
       const written = reference.typeArguments === undefined ? [] : reference.typeArguments.map((arg) => arg.getText());
       const built = abstractReferenceEntry(ts, checker, resolved, written, undefined, undefined, reference);
         if (built !== undefined) {
@@ -318,6 +340,53 @@ function startDigAt(row, column) {
     const entry = aliasEntry(checker, label, type, alias);
     trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
   } else {
+    const cursor = deepestNodeAtPosition(ts, sourceFile, tsPos);
+    const named = cursor === undefined ? undefined : checker.getSymbolAtLocation(cursor);
+    const keys = keyofAliasInfo(ts, checker, named);
+    if (keys !== undefined) {
+      const entry = aliasEntry(checker, label, type, keys);
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+      renderDig();
+      return;
+    }
+    // A declaration name resolves the alias away: the evaluated type names
+    // Partial while the alias symbol still spells Partial<Todo>, so the
+    // written reference rebuilds the filled inputs the plain view drops.
+    // The holder stays undefined like the reference path above: the alias
+    // itself declares no parameters, while the type alone names its target.
+    const written = aliasWrittenReference(ts, named);
+    if (written !== undefined) {
+      // A bare plain alias is not a specialization either: clicking the
+      // PartialTodo name digs the resolved shape with its own declaration
+      // and no Inputs, and the Partial<Todo> box in the preview is the way
+      // to the T input.
+      if (isPlainAlias(ts, named)) {
+        const resolved = checker.getTypeFromTypeNode(written);
+        const entry = {label, type: resolved, symbol: named};
+        trail = digTrail(trail, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+      const resolved = checker.getTypeFromTypeNode(written);
+      const spelled = written.typeArguments === undefined ? [] : written.typeArguments.map((arg) => arg.getText());
+      const built = abstractReferenceEntry(ts, checker, resolved, spelled, undefined, undefined, written);
+      if (built !== undefined) {
+        const entry = {label, type: resolved, symbol: previewSymbol(ts, named, built.symbol), generic: built.generic, tokens: built.tokens};
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+      const fallback = writtenGenericInfo(ts, checker, written);
+      if (fallback !== undefined) {
+        const entry = {label, type: resolved, symbol: previewSymbol(ts, named, fallback.symbol), generic: fallback.generic};
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type: resolved, symbol: named}});
+      renderDig();
+      return;
+    }
     let abstract = abstractGenericInfo(ts, type, checker);
     if (abstract === undefined) {
       const holder = holderSymbolAtPosition(ts, sourceFile, tsPos, checker);
@@ -670,16 +739,24 @@ function renderDig() {
   } else {
     header.textContent = current.header;
   }
-  appendHeadline('Type');
+  // The first section is the final shape: generics open from their template,
+  // but the label names what the section evaluates to once inputs resolve.
+  appendHeadline('Final Type');
   digRowsBox.append(header);
   let declaration;
   if (current.generic === undefined) {
-    declaration = digDeclaration(current.type, current.symbol);
+    // The clicked plain alias wins the preview: PartialTodo resolves to
+    // Partial, but the crumb came from the user's own line, so the preview
+    // shows that line with its Reveal jump instead of the lib declaration.
+    const own = previewSymbol(ts, current.symbol, undefined);
+    declaration = own === undefined ? digDeclaration(current.type, current.symbol) : digDeclaration(undefined, own);
   } else {
     declaration = digDeclaration(undefined, current.symbol);
   }
   if (declaration !== undefined) {
-    appendHeadline('Declaration');
+    // The preview is the clicked type's own declaration: provenance for the
+    // shape above, not a second type.
+    appendHeadline('Clicked Type');
     const preview = document.createElement('pre');
     preview.className = 'dig-preview';
     const symbols = current.generic === undefined ? [] : current.generic.params.map((param) => param.symbol);

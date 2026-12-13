@@ -334,7 +334,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -519,10 +519,12 @@ async function testDSDFPartialFillWaitsThenSpecializes() {
   }
 }
 /**
- * Digging partial through its own alias keeps the user's line: the preview
- * shows the PartialTodo declaration with its Reveal jump instead of the lib
- * Partial source, while T still specializes the holder live.
- * @returns {Promise<boolean>} True when the preview stays local and T evaluates.
+ * Digging partial through its own alias keeps the user's line with no
+ * Inputs: PartialTodo declares no parameters, so the preview shows the
+ * PartialTodo declaration with its Reveal jump instead of the lib Partial
+ * source, and the Final Type is the evaluated Partial<Todo> shape. The
+ * Partial<Todo> box in the preview is the way to the T input.
+ * @returns {Promise<boolean>} True when the preview stays local and plain.
  */
 async function testPartialTodoPreviewStaysOnOwnDecl() {
   const {mod, done} = await bootEditor('partial-preview');
@@ -539,19 +541,18 @@ async function testPartialTodoPreviewStaysOnOwnDecl() {
       console.warn('expected a local Reveal instead of a lib origin, got: ' + text.slice(0, 500));
       return false;
     }
-    const inputs = allByClass(rows, 'dig-input');
-    if (inputs.length !== 1) {
-      console.warn('expected one T input, got: ' + text.slice(0, 500));
+    if (allByClass(rows, 'dig-input').length !== 0) {
+      console.warn('expected no inputs for the bare alias, got: ' + text.slice(0, 500));
       return false;
     }
-    await fillInputs(inputs, ['Todo']);
-    const specialized = dump(rows);
-    if (specialized.includes('Partial<Todo> = { title?: string | undefined;') === false) {
-      console.warn('expected the Partial readout, got: ' + specialized.slice(0, 800));
+    if (text.includes('title') === false || text.includes('completed') === false) {
+      console.warn('expected the evaluated Partial shape, got: ' + text.slice(0, 800));
       return false;
     }
-    if (allByClass(rows, 'dig-error').length > 0) {
-      console.warn('expected no error, got: ' + specialized.slice(0, 500));
+    const boxes = allByClass(rows, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('Partial<Todo>'));
+    if (boxes.length === 0) {
+      console.warn('expected a clickable Partial<Todo> box, got: ' + text.slice(0, 500));
       return false;
     }
     return true;
@@ -1058,6 +1059,77 @@ async function testPartialReferenceKeepsWrittenInput() {
     }
     if (text.includes('Partial<Todo> = { title?:') === false) {
       console.warn('expected the Partial readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A keyof reference keeps its operator: digging TodoKeys shows the written
+ * `keyof Todo` in Type with one row per resolved key, because resolving the
+ * alias drops the alias link while the reference name still points at it.
+ * @returns {Promise<boolean>} True when the operator and the keys share one screen.
+ */
+async function testKeyofReferenceKeepsOperatorAndKeys() {
+  const {mod, done} = await bootEditor('keyof-operator');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const todoKeys:', 'TodoKeys');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    const [header] = allByClass(rows, 'dig-header');
+    if (header === undefined || dump(header).includes('keyof Todo') === false) {
+      console.warn('expected the written operator, got: ' + dump(header ?? rows).slice(0, 500));
+      return false;
+    }
+    if (text.includes('type TodoKeys = keyof Todo;') === false) {
+      console.warn('expected the own declaration, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-row').length !== 3 || text.includes('"title"') === false || text.includes('"description"') === false || text.includes('"completed"') === false) {
+      console.warn('expected one row per key, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-input').length !== 0 || allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no inputs and no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A declaration name opens plain: digging PartialTodo where it is declared
+ * shows the evaluated shape with its own declaration and no Inputs, because
+ * the alias declares no parameters. The Partial<Todo> box in the preview is
+ * the way to the T input.
+ * @returns {Promise<boolean>} True when the declared alias opens plain.
+ */
+async function testPartialAliasNameShowsNoInputs() {
+  const {mod, done} = await bootEditor('partial-alias-name');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'PartialTodo');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    const [header] = allByClass(rows, 'dig-header');
+    if (header === undefined || dump(header).includes('title') === false) {
+      console.warn('expected the evaluated Partial shape, got: ' + dump(header ?? rows).slice(0, 500));
+      return false;
+    }
+    if (text.includes('type PartialTodo = Partial<Todo>;') === false) {
+      console.warn('expected the own declaration, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-input').length !== 0) {
+      console.warn('expected no inputs for the bare alias, got: ' + text.slice(0, 500));
       return false;
     }
     if (allByClass(rows, 'dig-error').length > 0) {
