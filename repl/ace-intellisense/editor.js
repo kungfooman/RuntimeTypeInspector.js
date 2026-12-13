@@ -222,13 +222,17 @@ function startDigAt(row, column) {
   if (call !== undefined) {
     const candidates = [];
     const signature = checker.getResolvedSignature(call, candidates);
+    // A call previews its callee for the same reason every other entry
+    // keeps its cursor handle: the return type alone names no declaration,
+    // so without the callee the clicked type has nothing to show.
+    const target = checker.getSymbolAtLocation(call.expression);
     if (signature !== undefined) {
       const label = call.getText().split('\n')[0];
       if (candidates.length > 1) {
         const header = label + ': ' + candidates.length + ' overloads';
         const type = checker.getReturnTypeOfSignature(signature);
         const rows = callOverloadRows(ts, checker, call, candidates);
-        const entry = {label, type, rows, header};
+        const entry = {label, type, symbol: target, rows, header};
         trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
         renderDig();
         return;
@@ -243,7 +247,7 @@ function startDigAt(row, column) {
         const typeParamCount = rows.filter((row) => row.kind === 'typeparam').length;
         focus = typeParamCount + argument;
       }
-      const entry = {label, type, rows, header, boxes, focus};
+      const entry = {label, type, symbol: target, rows, header, boxes, focus};
       trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
       renderDig();
       return;
@@ -299,7 +303,7 @@ function startDigAt(row, column) {
           renderDig();
           return;
         }
-        const plainEntry = {label, type: resolved};
+        const plainEntry = {label, type: resolved, symbol: viewed};
         trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: plainEntry});
         renderDig();
         return;
@@ -418,7 +422,14 @@ function startDigAt(row, column) {
       };
       trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
     } else {
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type}});
+      // Every handle previews its own line: Todo["title"] evaluates to
+      // string with no handle of its own, so the fallback keeps the cursor
+      // symbol and the clicked type shows the user's own line instead of
+      // vanishing. Handles without declarations fall through inside
+      // digDeclaration, so keeping the symbol can only add previews, never
+      // move an existing one.
+      const fallback = {label, type, symbol: named};
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: fallback});
     }
   }
   renderDig();
@@ -745,13 +756,9 @@ function renderDig() {
   digRowsBox.append(header);
   let declaration;
   if (current.generic === undefined) {
-    // The clicked plain alias wins the preview: PartialTodo resolves to
-    // Partial, but the crumb came from the user's own line, so the preview
-    // shows that line with its Reveal jump instead of the lib declaration.
-    const own = previewSymbol(ts, current.symbol, undefined);
-    declaration = own === undefined ? digDeclaration(current.type, current.symbol) : digDeclaration(undefined, own);
+    declaration = digDeclaration(ts, current.type, current.symbol);
   } else {
-    declaration = digDeclaration(undefined, current.symbol);
+    declaration = digDeclaration(ts, undefined, current.symbol);
   }
   if (declaration !== undefined) {
     // The preview is the clicked type's own declaration: provenance for the

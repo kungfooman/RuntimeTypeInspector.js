@@ -334,7 +334,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -853,6 +853,139 @@ async function testTitleOfResolvesToString() {
     const text = dump(rows);
     if (text.includes('charAt: (pos: number) => string') === false) {
       console.warn('expected string members, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * An indexed alias name keeps its own declaration: digging TitleOf in
+ * `type TitleOf = Todo["title"]` shows the user's own line as the clicked
+ * type, because the evaluated string carries no handle and the fallback
+ * entry used to drop the alias symbol entirely.
+ * @returns {Promise<boolean>} True when the own declaration renders.
+ */
+async function testIndexedAliasNameShowsOwnDecl() {
+  const {mod, done} = await bootEditor('indexed-alias-name');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TitleOf');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('type TitleOf = Todo["title"];') === false) {
+      console.warn('expected the own declaration, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A variable name previews its own line: digging head in
+ * `const head: Head<[string, number]>` shows the variable declaration as the
+ * clicked type, because the evaluated string carries no handle and the
+ * fallback used to drop the cursor symbol entirely.
+ * @returns {Promise<boolean>} True when the variable line renders.
+ */
+async function testVariableNameShowsOwnDecl() {
+  const {mod, done} = await bootEditor('variable-name-decl');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const head:', 'head');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('head: Head<[string, number]> = "first"') === false) {
+      console.warn('expected the variable line, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * An interface name previews its own line: digging Todo in
+ * `interface Todo` shows the interface declaration as the clicked type,
+ * because a parameterless interface takes the same symbol-less fallback as
+ * any other handle the evaluated type cannot name.
+ * @returns {Promise<boolean>} True when the interface line renders.
+ */
+async function testInterfaceNameShowsOwnDecl() {
+  const {mod, done} = await bootEditor('interface-name-decl');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'interface Todo', 'Todo');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('interface Todo {') === false) {
+      console.warn('expected the interface line, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * An interface reference previews the interface: digging Todo in
+ * `const spare: Todo` shows the interface declaration as the clicked type,
+ * because the plain reference entry used to drop the viewed handle.
+ * @returns {Promise<boolean>} True when the interface line renders.
+ */
+async function testInterfaceReferenceShowsInterface() {
+  const {mod, done} = await bootEditor('interface-reference');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const spare: Todo =', 'Todo');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('interface Todo {') === false) {
+      console.warn('expected the interface line, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A call previews its callee: digging stringify in `stringify(42)` shows
+ * the variable line behind the signature as the clicked type, because the
+ * return type alone names no declaration.
+ * @returns {Promise<boolean>} True when the callee line renders.
+ */
+async function testCallShowsCalleeDecl() {
+  const {mod, done} = await bootEditor('call-callee');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const loud = stringify', 'stringify');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (text.includes('stringify: Stringify<number> = (value) => String(value)') === false) {
+      console.warn('expected the callee line, got: ' + text.slice(0, 500));
       return false;
     }
     if (allByClass(rows, 'dig-error').length > 0) {

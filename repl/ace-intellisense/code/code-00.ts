@@ -95,4 +95,9 @@ stringify;
 type TodoTitleOrDone = Pick<Todo, "title"> & {completed: boolean};
 const both: TodoTitleOrDone = {title: "Ship it", completed: true};
 both;
+// A plain interface use and a call: digging the Todo annotation previews
+// the interface itself, and digging the stringify call previews the callee
+// line, so neither view is left without a clicked type.
+const spare: Todo = {title: "A", description: "B", completed: true};
+const loud = stringify(42);
           
