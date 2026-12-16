@@ -15,11 +15,11 @@
  * variadic tuple alias like `DSDF<string, number>` spreads before the
  * sidebar ever sees it: the instantiation carries four element types and
  * no alias link, so the evaluated shape cannot name its two parameters
- * while the reference still spells them. The holder comes from the name
- * at the cursor and every argument from its written syntax, so the view
- * matches what the user clicked. References without arguments, names
- * outside an alias declaration and mismatched counts stay undefined, so
- * every existing path keeps its own resolution.
+ * while the reference still spells them. JSDoc typedefs spell their
+ * parameters on the sibling template tag, so the same written reference
+ * resolves there too. References without arguments, names outside an alias
+ * declaration and mismatched counts stay undefined, so every existing path
+ * keeps its own resolution.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').TypeChecker} checker - The program checker.
  * @param {import('typescript').TypeReferenceNode} reference - The clicked reference.
@@ -28,6 +28,7 @@
  * writtenGenericInfo(ts, checker, dsdfReference); // returns DSDF with First and Second inputs
  */
 import {declarationParams} from './declarationParams.js';
+import {typedefTypeParameters} from './typedefTypeParameters.js';
 export function writtenGenericInfo(ts, checker, reference) {
   const written = reference.typeArguments;
   if (written === undefined) {
@@ -42,10 +43,7 @@ export function writtenGenericInfo(ts, checker, reference) {
   }
   const declarations = viewed.getDeclarations();
   const decl = declarations === undefined || declarations.length === 0 ? undefined : declarations[0];
-  if (decl === undefined || ts.isTypeAliasDeclaration(decl) === false) {
-    return undefined;
-  }
-  const typeParameters = decl.typeParameters;
+  const typeParameters = typedefTypeParameters(ts, decl);
   if (typeParameters === undefined || typeParameters.length !== written.length) {
     return undefined;
   }

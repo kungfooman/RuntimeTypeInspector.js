@@ -31,6 +31,7 @@
  * abstractGenericInfo(ts, undefined, checker, tripleSymbol); // returns Triple with Value and no bound input
  */
 import {declarationParams} from './declarationParams.js';
+import {typedefTypeParameters} from './typedefTypeParameters.js';
 export function abstractGenericInfo(ts, type, checker, holder) {
   let resolved = holder;
   if (resolved === undefined && type !== undefined) {
@@ -47,12 +48,17 @@ export function abstractGenericInfo(ts, type, checker, holder) {
   }
   if (
     ts.isTypeAliasDeclaration(decl) === false &&
+    ts.isJSDocTypedefTag(decl) === false &&
     ts.isInterfaceDeclaration(decl) === false &&
     ts.isClassDeclaration(decl) === false
   ) {
     return undefined;
   }
-  const typeParameters = decl.typeParameters;
+  const typedefParams = typedefTypeParameters(ts, decl);
+  let typeParameters = typedefParams;
+  if (typeParameters === undefined && 'typeParameters' in decl) {
+    typeParameters = decl.typeParameters;
+  }
   if (typeParameters === undefined || typeParameters.length === 0) {
     return undefined;
   }

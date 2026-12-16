@@ -1,4 +1,4 @@
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 import {isPlainAlias} from './isPlainAlias.js';
 const shapes = `interface Todo {
   title: string;
@@ -70,4 +70,24 @@ function testMissingSymbolIsNotPlain() {
   const {ts} = specProgram(shapes);
   return isPlainAlias(ts, undefined) === false;
 }
-export const tests = [testBareAliasCountsAsPlain, testGenericAliasIsNotPlain, testInterfaceIsNotPlain, testMissingSymbolIsNotPlain];
+/**
+ * A JSDoc typedef without a template is plain, because no template tag
+ * means no parameters and the dig stays on the resolved shape.
+ * @returns {boolean} True when the JSDoc typedef counts as plain.
+ */
+function testJsdocBareTypedefCountsAsPlain() {
+  const program = specService(`/** @typedef {1 | 2} X */\nconst keep = 1;`, 'example.js');
+  const symbol = program.checker.getSymbolsInScope(program.sourceFile, program.ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'X');
+  return isPlainAlias(program.ts, symbol) === true;
+}
+/**
+ * A JSDoc typedef with a template is not plain, because the template tag
+ * declares the input the live view specializes.
+ * @returns {boolean} True when the JSDoc generic is left alone.
+ */
+function testJsdocGenericTypedefIsNotPlain() {
+  const program = specService(`/** @template T\n * @typedef {T} Box */\nconst keep = 1;`, 'example.js');
+  const symbol = program.checker.getSymbolsInScope(program.sourceFile, program.ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'Box');
+  return isPlainAlias(program.ts, symbol) === false;
+}
+export const tests = [testBareAliasCountsAsPlain, testGenericAliasIsNotPlain, testInterfaceIsNotPlain, testMissingSymbolIsNotPlain, testJsdocBareTypedefCountsAsPlain, testJsdocGenericTypedefIsNotPlain];

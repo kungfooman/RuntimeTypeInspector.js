@@ -34,10 +34,20 @@ function testOutsideReferenceResolvesNothing() {
   const offset = src.indexOf('answer');
   return typeReferenceAtName(ts, sourceFile, offset) === undefined;
 }
+// We want: a JSDoc reference name to resolve too, because clicking Box in
+// a typedef must open the instantiation with its inputs tracked.
+function testJsdocReferenceNameResolves() {
+  const src = `/** @template T\n * @typedef {T} Box */\n/** @typedef {Box<6>} X */\nconst keep = 1;`;
+  const {ts, sourceFile} = specService(src, 'example.js');
+  const offset = src.indexOf('Box<6>');
+  const reference = typeReferenceAtName(ts, sourceFile, offset);
+  return reference !== undefined && ts.isTypeReferenceNode(reference) && reference.getText() === 'Box<6>';
+}
 const tests = [
   testTypeNameResolvesReference,
   testArgumentResolvesNothing,
   testNestedNameResolvesInnerReference,
   testOutsideReferenceResolvesNothing,
+  testJsdocReferenceNameResolves,
 ];
 export {tests};

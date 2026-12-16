@@ -1,7 +1,7 @@
 import {abstractGenericInfo} from './abstractGenericInfo.js';
 import {deepestNodeAtPosition} from './deepestNodeAtPosition.js';
 import {holderSymbolAtPosition} from './holderSymbolAtPosition.js';
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 function holderFor(src, marker) {
   const {ts, checker, sourceFile} = specProgram(src);
   const position = src.indexOf(marker);
@@ -56,6 +56,16 @@ function testHolderSymbolCoversUnlinkableAlias() {
   const info = symbol === undefined ? undefined : abstractGenericInfo(ts, undefined, checker, symbol);
   return info !== undefined && info.targetName === 'Triple' && info.params.length === 1 && info.params[0].name === 'Value';
 }
+// We want: a JSDoc holder to expose its template parameter, because the
+// template tag next to the typedef declares the input the live view fills.
+function testJsdocHolderExposesParameter() {
+  const src = `/** @template T\n * @typedef {T} Box */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const position = src.indexOf('Box */') + 1;
+  const symbol = sourceFile === undefined ? undefined : holderSymbolAtPosition(ts, sourceFile, position, checker);
+  const info = symbol === undefined ? undefined : abstractGenericInfo(ts, undefined, checker, symbol);
+  return info !== undefined && info.targetName === 'Box' && info.params.length === 1 && info.params[0].name === 'T';
+}
 export const tests = [
   testAbstractAliasExposesParameter,
   testAbstractAliasKeepsConstraintNode,
@@ -63,4 +73,5 @@ export const tests = [
   testPlainAliasStaysUndefined,
   testGenericInterfaceQualifies,
   testHolderSymbolCoversUnlinkableAlias,
+  testJsdocHolderExposesParameter,
 ];

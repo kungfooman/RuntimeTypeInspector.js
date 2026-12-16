@@ -44,3 +44,8 @@ export * from './abstractEntry.js';
 export * from './keyofAliasInfo.js';
 export * from './aliasWrittenReference.js';
 export * from './isPlainAlias.js';
+export * from './developedAliasTokens.js';
+export * from './boxPath.js';
+export * from './specializeTemplateText.js';
+export * from './typedefTypeParameters.js';
+export * from './typedefWrittenType.js';

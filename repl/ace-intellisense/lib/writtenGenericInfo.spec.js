@@ -1,4 +1,4 @@
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 import {typeReferenceAtName} from './typeReferenceAtName.js';
 import {writtenGenericInfo} from './writtenGenericInfo.js';
 function referenceFor(src, marker) {
@@ -50,8 +50,22 @@ function testWrittenGenericDeclinesMissingArguments() {
   }
   return writtenGenericInfo(ts, checker, reference) === undefined;
 }
+// We want: a JSDoc reference to recover its written inputs, because the
+// template tag declares the parameter the reference spells at the cursor.
+function testJsdocReferenceSpellsInstantiation() {
+  const src = `/** @template T\n * @typedef {T} Box */\n/** @typedef {Box<6>} X */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const position = src.indexOf('Box<6>');
+  const reference = sourceFile === undefined ? undefined : typeReferenceAtName(ts, sourceFile, position);
+  if (reference === undefined) {
+    return false;
+  }
+  const view = writtenGenericInfo(ts, checker, reference);
+  return view !== undefined && view.symbol.name === 'Box' && view.generic.args.length === 1 && view.generic.args[0] === '6';
+}
 export const tests = [
   testWrittenGenericSpellsInstantiation,
   testWrittenGenericDeclinesMismatchedCount,
   testWrittenGenericDeclinesMissingArguments,
+  testJsdocReferenceSpellsInstantiation,
 ];

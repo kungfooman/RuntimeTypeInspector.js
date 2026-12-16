@@ -14,8 +14,10 @@
  * Describes the written members behind a union or intersection alias,
  * because digging `z` in `type z = y | 4` should box `y` and `4` instead
  * of flattening everything to literals: the written names are what the
- * user can name, so they are what the sidebar must link. Mapped and plain
- * aliases offer no members and stay on their existing paths.
+ * user can name, so they are what the sidebar must link. JSDoc typedefs
+ * wrap the same union one level deeper in the type expression, so both
+ * spellings read through one helper. Mapped and plain aliases offer no
+ * members and stay on their existing paths.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').Type|undefined} type - The hovered type, if any.
  * @param {import('typescript').TypeChecker} checker - The program checker.
@@ -23,6 +25,7 @@
  * @example
  * aliasMemberInfo(ts, zType, checker); // returns y and 4 with their types
  */
+import {typedefWrittenType} from './typedefWrittenType.js';
 export function aliasMemberInfo(ts, type, checker) {
   if (type === undefined) {
     return undefined;
@@ -34,10 +37,11 @@ export function aliasMemberInfo(ts, type, checker) {
   const declarations = alias.getDeclarations();
   const missing = declarations === undefined || declarations.length === 0;
   const decl = missing ? undefined : declarations[0];
-  if (decl === undefined || ts.isTypeAliasDeclaration(decl) === false) {
+  const written = typedefWrittenType(ts, decl);
+  if (written === undefined) {
     return undefined;
   }
-  let aliased = decl.type;
+  let aliased = written;
   while (ts.isParenthesizedTypeNode(aliased)) {
     aliased = aliased.type;
   }

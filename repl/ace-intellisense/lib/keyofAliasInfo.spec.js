@@ -1,4 +1,4 @@
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 import {typeReferenceAtName} from './typeReferenceAtName.js';
 import {keyofAliasInfo} from './keyofAliasInfo.js';
 const shapes = `interface Todo { title: string; description: string; completed: boolean; }\ntype TodoKeys = keyof Todo;\ntype Boxed<Value> = [Value];\ntype Plain = number;\nconst keys: TodoKeys = "title";`;
@@ -58,9 +58,19 @@ function testKeyofPlainAliasDeclines() {
   const {ts, checker, symbol} = declSymbolFor('Plain');
   return keyofAliasInfo(ts, checker, symbol) === undefined;
 }
+// We want: a JSDoc keyof alias to list its keys too, because the typedef
+// tag wraps the same operator TypeScript spells directly.
+function testJsdocKeyofListsKeys() {
+  const src = `/** @typedef {{title: string}} Todo */\n/** @typedef {keyof Todo} TodoKeys */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'TodoKeys');
+  const info = keyofAliasInfo(ts, checker, symbol);
+  return info !== undefined && info.symbol.name === 'TodoKeys' && info.members.length === 1 && info.members[0].text === '"title"';
+}
 export const tests = [
   testKeyofReferenceKeepsOperatorAndKeys,
   testKeyofDeclarationNameRecovers,
   testKeyofGenericAliasDeclines,
   testKeyofPlainAliasDeclines,
+  testJsdocKeyofListsKeys,
 ];

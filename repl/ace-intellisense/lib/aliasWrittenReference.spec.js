@@ -1,4 +1,4 @@
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 import {aliasWrittenReference} from './aliasWrittenReference.js';
 const shapes = `interface Todo {
   title: string;
@@ -69,4 +69,15 @@ function testMissingSymbolDeclines() {
   const {ts} = specProgram(shapes);
   return aliasWrittenReference(ts, undefined) === undefined;
 }
-export const tests = [testReferenceRightHandSurvives, testKeyofRightHandDeclines, testInterfaceDeclines, testMissingSymbolDeclines];
+/**
+ * A JSDoc reference right hand side comes back intact, because the type
+ * expression wraps the same reference TypeScript spells directly.
+ * @returns {boolean} True when the JSDoc reference survives.
+ */
+function testJsdocReferenceSurvives() {
+  const {ts, checker, sourceFile} = specService(`/** @template T\n * @typedef {T} Box */\n/** @typedef {Box<6>} X */\nconst keep = 1;`, 'example.js');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'X');
+  const reference = aliasWrittenReference(ts, symbol);
+  return reference !== undefined && reference.typeName.getText() === 'Box' && reference.typeArguments?.length === 1;
+}
+export const tests = [testReferenceRightHandSurvives, testKeyofRightHandDeclines, testInterfaceDeclines, testMissingSymbolDeclines, testJsdocReferenceSurvives];

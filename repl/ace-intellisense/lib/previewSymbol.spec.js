@@ -1,5 +1,5 @@
 import {previewSymbol} from './previewSymbol.js';
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 function aliasInScope(checker, sourceFile, ts, name) {
   const symbols = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias);
   return symbols.find((candidate) => candidate.name === name);
@@ -47,5 +47,15 @@ function testParameterViewedKeepsHolder() {
   const picked = previewSymbol(ts, viewed, triple);
   return picked === triple;
 }
-const tests = [testLookThroughAliasWinsPreview, testHolderWithParamsKeepsPreview, testMissingViewedKeepsHolder, testParameterViewedKeepsHolder];
+// We want: a JSDoc look-through alias to win the preview too, because the
+// typedef without a template is plain the same way a parameterless alias is.
+function testJsdocLookThroughWinsPreview() {
+  const src = `/** @template T\n * @typedef {T} Box */\n/** @typedef {Box<6>} Boxed */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const viewed = aliasInScope(checker, sourceFile, ts, 'Boxed');
+  const holder = aliasInScope(checker, sourceFile, ts, 'Box');
+  const picked = previewSymbol(ts, viewed, holder);
+  return picked !== undefined && picked.name === 'Boxed';
+}
+const tests = [testLookThroughAliasWinsPreview, testHolderWithParamsKeepsPreview, testMissingViewedKeepsHolder, testParameterViewedKeepsHolder, testJsdocLookThroughWinsPreview];
 export {tests};

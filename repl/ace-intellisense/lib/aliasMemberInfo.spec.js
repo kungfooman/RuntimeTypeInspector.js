@@ -1,7 +1,7 @@
 import {aliasMemberInfo} from './aliasMemberInfo.js';
 import {typeReferenceAtName} from './typeReferenceAtName.js';
 import {hoverTypeAtPosition} from './hoverTypeAtPosition.js';
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 const shapes = `type x = 1 | 2;\ntype y = x | 3;\ntype z = y | 4;\ninterface Box<Value> { value: Value; }\ntype Pair = Box<string> & { tag: string };\nconst seen: z = 4;`;
 /** @param {string} marker */
 function infoForAlias(marker) {
@@ -59,11 +59,22 @@ function testAliasNameHoverMatchesReference() {
   const {info} = infoForHover('z = y');
   return info !== undefined && info.symbol.name === 'z' && info.members.length === 2 && info.members[0].text === 'y';
 }
+// We want: a JSDoc union alias to box its written members too, because the
+// type expression wraps the same union TypeScript spells directly.
+function testJsdocUnionKeepsWrittenMembers() {
+  const src = `/** @typedef {1 | 2} X */\n/** @typedef {X | 3} Y */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'Y');
+  const declared = symbol === undefined ? undefined : checker.getDeclaredTypeOfSymbol(symbol);
+  const info = aliasMemberInfo(ts, declared, checker);
+  return info !== undefined && info.symbol.name === 'Y' && info.members.length === 2 && info.members[0].text === 'X';
+}
 const tests = [
   testNestedAliasKeepsWrittenMembers,
   testChainedMemberKeepsOwnMembers,
   testIntersectionAliasKeepsMembers,
   testPlainInterfaceOffersNoMembers,
   testAliasNameHoverMatchesReference,
+  testJsdocUnionKeepsWrittenMembers,
 ];
 export {tests};

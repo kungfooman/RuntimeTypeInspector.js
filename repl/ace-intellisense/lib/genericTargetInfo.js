@@ -28,6 +28,8 @@
  * genericTargetInfo(ts, pickType, checker); // returns Pick with T and K plus their inputs
  */
 import {declarationParams} from './declarationParams.js';
+import {typedefTypeParameters} from './typedefTypeParameters.js';
+import {typedefWrittenType} from './typedefWrittenType.js';
 export function genericTargetInfo(ts, type, typeChecker) {
   if (type === undefined) {
     return undefined;
@@ -47,12 +49,7 @@ export function genericTargetInfo(ts, type, typeChecker) {
     const aliasDeclarations = aliasSymbol === undefined ? undefined : aliasSymbol.getDeclarations();
     const missingAlias = aliasDeclarations === undefined || aliasDeclarations.length === 0;
     const aliasDecl = missingAlias ? undefined : aliasDeclarations[0];
-    let aliasType;
-    if (aliasDecl !== undefined && ts.isTypeAliasDeclaration(aliasDecl)) {
-      aliasType = aliasDecl.type;
-    } else {
-      aliasType = undefined;
-    }
+    const aliasType = typedefWrittenType(ts, aliasDecl);
     if (aliasType !== undefined && ts.isTypeReferenceNode(aliasType)) {
       const referenceArgs = aliasType.typeArguments;
       if (referenceArgs !== undefined) {
@@ -75,8 +72,9 @@ export function genericTargetInfo(ts, type, typeChecker) {
   const holderDeclarations = holder === undefined ? undefined : holder.getDeclarations();
   const missingHolder = holderDeclarations === undefined || holderDeclarations.length === 0;
   const holderDecl = missingHolder ? undefined : holderDeclarations[0];
-  const noParams = holderDecl === undefined || holderDecl.typeParameters === undefined;
-  const paramNodes = noParams ? [] : holderDecl.typeParameters;
+  const holderParams = typedefTypeParameters(ts, holderDecl);
+  const fallbackParams = holderDecl !== undefined && 'typeParameters' in holderDecl ? holderDecl.typeParameters : undefined;
+  const paramNodes = holderParams === undefined ? (fallbackParams ?? []) : holderParams;
   if (paramNodes.length !== argTypes.length) {
     return undefined;
   }

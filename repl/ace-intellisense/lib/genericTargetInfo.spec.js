@@ -1,6 +1,6 @@
 import {genericTargetInfo} from './genericTargetInfo.js';
 import {deepestNodeAtPosition} from './deepestNodeAtPosition.js';
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 const shapes = `interface Todo { title: string; description: string; completed: boolean; }\ntype TodoPreview = Pick<Todo, "title" | "completed">;\nclass Box<T> { value!: T; }\nconst b: Box<string> = new Box<string>();\nconst todo: TodoPreview = { title: "Clean room", completed: false };\n`;
 function infoForTypeNode(src, marker) {
   const {ts, checker, sourceFile} = specProgram(src);
@@ -58,6 +58,16 @@ function testConstraintNodeRidesAlong() {
   const {ts, info} = infoForTypeNode(shapes, 'Pick<Todo');
   return info !== undefined && info.params[1].constraintNode !== undefined && ts.isTypeNode(info.params[1].constraintNode) && info.params[0].constraintNode === undefined;
 }
+// We want: a JSDoc alias to track its holder through the expression, because
+// the typedef tag wraps the same reference TypeScript spells directly.
+function testJsdocAliasTracksHolder() {
+  const src = `/** @template T\n * @typedef {{v: T}} Box */\n/** @typedef {Box<6>} X */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'X');
+  const type = symbol === undefined ? undefined : checker.getDeclaredTypeOfSymbol(symbol);
+  const info = genericTargetInfo(ts, type, checker);
+  return info !== undefined && info.targetName === 'Box' && info.argTypes.length === 1 && checker.typeToString(info.argTypes[0]) === '6';
+}
 const tests = [
   testPickReferenceTracksTargetAndInputs,
   testAliasArgsKeepSourceOrder,
@@ -66,5 +76,6 @@ const tests = [
   testDirectReferenceTracksInputs,
   testPlainInterfaceOffersNoTarget,
   testMissingTypeOffersNoTarget,
+  testJsdocAliasTracksHolder,
 ];
 export {tests};

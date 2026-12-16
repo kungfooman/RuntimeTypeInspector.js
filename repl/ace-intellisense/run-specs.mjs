@@ -47,6 +47,11 @@ import {tests as abstractEntryTests} from './lib/abstractEntry.spec.js';
 import {tests as keyofAliasInfoTests} from './lib/keyofAliasInfo.spec.js';
 import {tests as aliasWrittenReferenceTests} from './lib/aliasWrittenReference.spec.js';
 import {tests as isPlainAliasTests} from './lib/isPlainAlias.spec.js';
+import {tests as developedAliasTokensTests} from './lib/developedAliasTokens.spec.js';
+import {tests as boxPathTests} from './lib/boxPath.spec.js';
+import {tests as specializeTemplateTextTests} from './lib/specializeTemplateText.spec.js';
+import {tests as typedefTypeParametersTests} from './lib/typedefTypeParameters.spec.js';
+import {tests as typedefWrittenTypeTests} from './lib/typedefWrittenType.spec.js';
 import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
   ['aliasMemberInfo', aliasMemberInfoTests],
@@ -95,6 +100,11 @@ const suites = [
   ['keyofAliasInfo', keyofAliasInfoTests],
   ['aliasWrittenReference', aliasWrittenReferenceTests],
   ['isPlainAlias', isPlainAliasTests],
+  ['developedAliasTokens', developedAliasTokensTests],
+  ['boxPath', boxPathTests],
+  ['specializeTemplateText', specializeTemplateTextTests],
+  ['typedefTypeParameters', typedefTypeParametersTests],
+  ['typedefWrittenType', typedefWrittenTypeTests],
   ['editorDig', editorDigTests],
 ];
 let passed = 0;

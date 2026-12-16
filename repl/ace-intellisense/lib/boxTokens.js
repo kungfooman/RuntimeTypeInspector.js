@@ -4,6 +4,7 @@
  * @property {number} [param] - The parameter index when bound to a tracked input.
  * @property {import('typescript').Type} [type] - The dig target, when the box names a type.
  * @property {import('typescript').Symbol} [symbol] - The handle, when the box names a type.
+ * @property {number} [side] - The union or intersection member index, when the box is a formula side.
  * @property {import('typescript').TypeReferenceNode} [node] - The written reference, when the box spells one.
  * @property {Array<BoxToken>} [parts] - The nested boxes, when the box contains clickable parts.
  */
@@ -26,6 +27,7 @@
  * @example
  * boxTokens(ts, checker, constraintNode, [tSymbol, kSymbol]); // returns nested boxes
  */
+import {typedefTypeParameters} from './typedefTypeParameters.js';
 export function boxTokens(ts, checker, root, symbols, maxLines) {
   const full = root.getText();
   const base = root.getStart();
@@ -65,7 +67,8 @@ export function boxTokens(ts, checker, root, symbols, maxLines) {
           );
         });
         const plain = declarations === undefined ? undefined : declarations.find((decl) => {
-          return ts.isTypeAliasDeclaration(decl) && decl.typeParameters === undefined;
+          const params = typedefTypeParameters(ts, decl);
+          return params !== undefined && params.length === 0;
         });
         const target = named !== undefined ? named : plain;
         if (target !== undefined) {

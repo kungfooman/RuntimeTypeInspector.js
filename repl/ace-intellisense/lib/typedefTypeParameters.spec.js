@@ -1,0 +1,53 @@
+import {typedefTypeParameters} from './typedefTypeParameters.js';
+import {specService} from '../spec-program.js';
+// We want: a TypeScript generic to list its parameter, because inputs open
+// from the same list that names the declaration.
+function testTsGenericListsParam() {
+  const src = `type Box<T> = T;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.ts');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'Box');
+  const params = typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]);
+  return params !== undefined && params.length === 1 && params[0].getText() === 'T';
+}
+// We want: a TypeScript plain alias to list nothing, because with no
+// parameters the dig stays on the resolved shape and offers no inputs.
+function testTsPlainListsEmpty() {
+  const src = `type X = 1 | 2;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.ts');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'X');
+  const params = typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]);
+  return params !== undefined && params.length === 0;
+}
+// We want: a JSDoc generic to list its template parameter, because the
+// template tag next to the typedef declares the inputs the alias binds.
+function testJsdocGenericListsParam() {
+  const src = `/** @template T\n * @typedef {T} Box */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'Box');
+  const params = typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]);
+  return params !== undefined && params.length === 1 && params[0].getText() === 'T';
+}
+// We want: a JSDoc plain alias to list nothing, because without a template
+// tag there are no inputs to fill even though the typedef itself is real.
+function testJsdocPlainListsEmpty() {
+  const src = `/** @typedef {1 | 2} X */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias).find((candidate) => candidate.name === 'X');
+  const params = typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]);
+  return params !== undefined && params.length === 0;
+}
+// We want: a non typedef to resolve nothing, because interfaces keep their
+// own declaration path and must not borrow the alias inputs.
+function testNonTypedefResolvesUndefined() {
+  const src = `interface Box<Item> { value: Item; }`;
+  const {ts, checker, sourceFile} = specService(src, 'example.ts');
+  const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.Interface).find((candidate) => candidate.name === 'Box');
+  return typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]) === undefined;
+}
+export const tests = [
+  testTsGenericListsParam,
+  testTsPlainListsEmpty,
+  testJsdocGenericListsParam,
+  testJsdocPlainListsEmpty,
+  testNonTypedefResolvesUndefined,
+];

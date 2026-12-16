@@ -1,5 +1,5 @@
 import {deepestNodeAtPosition} from './deepestNodeAtPosition.js';
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 // We want: an offset inside an identifier to return that identifier, because
 // the hovered type must come from the exact token under the cursor.
 function testIdentifierResolves() {
@@ -20,9 +20,18 @@ function testPastEndReturnsUndefined() {
   const {ts, sourceFile} = specProgram('const hello = 1;');
   return deepestNodeAtPosition(ts, sourceFile, 999) === undefined;
 }
+// We want: a name inside a JSDoc typedef to resolve too, because the
+// typedef reference lives in comment trivia the stock walk never visits.
+function testJsdocTypedefNameResolves() {
+  const src = `/** @typedef {Box<6>} X */\nconst keep = 1;`;
+  const {ts, sourceFile} = specService(src, 'example.js');
+  const node = sourceFile === undefined ? undefined : deepestNodeAtPosition(ts, sourceFile, src.indexOf('Box'));
+  return node !== undefined && node.getText() === 'Box';
+}
 const tests = [
   testIdentifierResolves,
   testLiteralBeatsAncestor,
   testPastEndReturnsUndefined,
+  testJsdocTypedefNameResolves,
 ];
 export {tests};

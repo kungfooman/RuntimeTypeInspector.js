@@ -1,5 +1,5 @@
 import {holderSymbolAtPosition} from './holderSymbolAtPosition.js';
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 function holderFor(src, marker) {
   const {ts, checker, sourceFile} = specProgram(src);
   const position = src.indexOf(marker);
@@ -36,10 +36,30 @@ function testPropertyNameMisses() {
   const src = `interface Box<Item> { value: Item; }`;
   return holderFor(src, 'value:') === undefined;
 }
+// We want: a JSDoc generic name to resolve, because the template tag next
+// to the typedef declares the input the live view specializes.
+function testJsdocGenericNameResolves() {
+  const src = `/** @template T\n * @typedef {T} Box */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const position = src.indexOf('Box */') + 1;
+  const symbol = sourceFile === undefined ? undefined : holderSymbolAtPosition(ts, sourceFile, position, checker);
+  return symbol === undefined ? false : symbol.name === 'Box';
+}
+// We want: a JSDoc plain name to miss, because without a template tag there
+// is no input to offer and the dig stays on the resolved shape.
+function testJsdocPlainNameMisses() {
+  const src = `/** @typedef {1 | 2} X */\nconst keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const position = src.indexOf('X */');
+  const symbol = sourceFile === undefined ? undefined : holderSymbolAtPosition(ts, sourceFile, position, checker);
+  return symbol === undefined;
+}
 export const tests = [
   testVariadicAliasNameResolves,
   testGenericInterfaceNameResolves,
   testGenericClassNameResolves,
   testPlainAliasNameMisses,
   testPropertyNameMisses,
+  testJsdocGenericNameResolves,
+  testJsdocPlainNameMisses,
 ];
