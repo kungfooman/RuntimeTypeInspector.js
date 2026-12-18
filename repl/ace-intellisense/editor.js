@@ -15,6 +15,7 @@ import {
   annotationInfo,
   argumentIndexAtOffset,
   boxPath,
+  isDevelopable,
   probeAliasText,
   probeTypeNode,
   boxTokens,
@@ -47,7 +48,7 @@ import {
   resolveCodePath,
   rowColumnToOffset,
   signatureBoxes,
-  specializeTemplateText,
+  boxScopeProbe,
   syntaxRows,
   typeReferenceAtName,
   typeShapeTree,
@@ -146,10 +147,12 @@ let liveInputs = [];
 // copy of the file, resolved, then removed, so typing an unknown name shows
 // the checker's diagnostic instead of guessing.
 const probeName = '__DigProbe__';
-function probeSpecialization(qualified, argTexts, spelled) {
+function probeSpecialization(qualified, argTexts, spelled, prelude = '') {
   const problems = [];
   const reference = spelled === undefined ? qualified + '<' + argTexts.join(', ') + '>' : spelled;
-  const probeText = probeAliasText(exampleFile, probeName, reference);
+  // The prelude declares a scratch alias the reference applies, so its
+  // problems (a violated constraint) count as the probe's own.
+  const probeText = prelude + probeAliasText(exampleFile, probeName, reference);
   const original = virtualFiles[exampleFile];
   virtualFiles[exampleFile] = original + probeText;
   versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
@@ -448,11 +451,11 @@ function aliasEntry(checker, label, type, alias) {
     developed: [],
     tokens: developedAliasTokens(ts, checker, alias, []),
     rows: alias.members.map((member, index) => {
-      // A side earns its toggle only when developing changes the text:
-      // primitives develop to themselves, while objects, tuples, unions and
-      // references all spell something new worth expanding in place.
-      const spelled = headerTokens(ts, checker, member.type).map((token) => token.text).join('');
-      const developable = spelled !== member.text;
+      // A side earns its toggle only when developing shows something new,
+      // which the written syntax decides: alias references and type
+      // computations evaluate, keywords, literals and named interfaces do
+      // not, and containers follow what they hold.
+      const developable = isDevelopable(ts, checker, member.node);
       return {label: member.text, kind: 'member', symbol: undefined, type: member.type, side: index, developable};
     }),
   };
@@ -463,18 +466,18 @@ function openBoxWhole(token, generic) {
     return;
   }
   const checker = services.getProgram().getTypeChecker();
-  // A formula box develops in place when development changes its text:
+  // A formula box develops in place when development shows something new:
   // DoubleValue<"title"> becomes ["title", "title"] while its siblings
   // stay written, because drilling away destroys the view the click came
-  // from. Boxes whose development spells the same text (Todo, an unbound
-  // Double<Value>) keep drilling, and preview and probe boxes live outside
+  // from. Boxes that develop to themselves (an interface like Todo, a
+  // keyword, a literal object) keep drilling, and so do evaluated tokens
+  // with no written node behind them. Preview and probe boxes live outside
   // the rendered formula tree and never reach this branch.
   if (current !== undefined && current.alias !== undefined && token.type !== undefined) {
     const shown = current.rendered === undefined ? current.tokens : current.rendered;
     const path = shown === undefined ? undefined : boxPath(shown, token);
     if (path !== undefined) {
-      const spelled = headerTokens(ts, checker, token.type).map((part) => part.text).join('');
-      if (spelled !== token.text) {
+      if (token.written !== undefined && isDevelopable(ts, checker, token.written)) {
         const developed = current.developed === undefined ? [] : current.developed.slice();
         developed.push(path);
         current.developed = developed;
@@ -483,27 +486,29 @@ function openBoxWhole(token, generic) {
       }
     }
   }
-  // A template box specializes with the enclosing inputs: clicking
-  // `hello ${Name}` in the Greet preview evaluates to "hello Bob" when the
-  // view binds Name, because the declaration alone leaves every placeholder
-  // bare. Values that are still bare parameters or nest another template
-  // stay unresolved, so the box keeps its old drill instead of probing
-  // something half-bound.
-  if (current !== undefined) {
-    const specialized = specializeTemplateText(token.text, scopeOf(current));
-    if (specialized !== undefined) {
-      let probed;
-      try {
-        probed = probeSpecialization('', [], specialized);
-      } catch {
-        probed = undefined;
-      }
-      if (probed !== undefined && probed.type !== undefined && probed.problems.length === 0) {
-        const entry = {label: boxLabel(token), type: probed.type, symbol: current.symbol, rows: typeShapeTree(ts, probed.type, probed.checker)};
-        trail = digTrail(trail, {direction: 'push', entry});
-        renderDig();
-        return;
-      }
+  // A box that mentions the enclosing inputs evaluates under their values:
+  // clicking `hello ${Name}` in the Greet preview reads "hello Bob" and
+  // `[B, A]` in the Flip preview reads the swapped pair, because the
+  // checker applies a scratch alias around the box's written body. A box
+  // whose inputs are blank, or whose values the checker rejects, keeps its
+  // old drill instead of showing something half-bound.
+  let planned;
+  if (current !== undefined && token.written !== undefined) {
+    planned = boxScopeProbe(ts, checker, exampleFile, token.written, scopeOf(current));
+  }
+  if (current !== undefined && planned !== undefined) {
+    let probed;
+    try {
+      probed = probeSpecialization('', [], planned.reference, planned.prelude);
+    } catch {
+      probed = undefined;
+    }
+    if (probed !== undefined && probed.type !== undefined && probed.problems.length === 0) {
+      const rows = typeShapeTree(ts, probed.type, probed.checker);
+      const entry = {label: boxLabel(token), type: probed.type, symbol: current.symbol, rows, probed: true};
+      trail = digTrail(trail, {direction: 'push', entry});
+      renderDig();
+      return;
     }
   }
   const whole = token.type;
@@ -844,7 +849,11 @@ function renderDig() {
   appendHeadline('Final Type');
   digRowsBox.append(header);
   let declaration;
-  if (current.generic === undefined) {
+  if (current.probed === true) {
+    // A probed box evaluates through a scratch alias that is gone again, so
+    // the preview names the declaration the box came from instead.
+    declaration = digDeclaration(ts, undefined, current.symbol);
+  } else if (current.generic === undefined) {
     declaration = digDeclaration(ts, current.type, current.symbol);
   } else {
     declaration = digDeclaration(ts, undefined, current.symbol);

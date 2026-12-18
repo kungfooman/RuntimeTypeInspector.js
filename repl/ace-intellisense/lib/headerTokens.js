@@ -44,6 +44,11 @@
  */
 import {expandedTypeString} from './expandedTypeString.js';
 import {isReadonlyArrayType} from './isReadonlyArrayType.js';
+import {objectTokens} from './objectTokens.js';
+import {postfixTypeTokens} from './postfixTypeTokens.js';
+import {signatureTokens} from './signatureTokens.js';
+import {tupleTokens} from './tupleTokens.js';
+import {unionTokens} from './unionTokens.js';
 export function headerTokens(ts, typeChecker, type, isRoot, seen) {
   const ancestry = seen === undefined ? [] : seen;
   if (ancestry.indexOf(type) !== -1) {
@@ -51,52 +56,23 @@ export function headerTokens(ts, typeChecker, type, isRoot, seen) {
     return [{text, link: 'type', type, symbol: type.aliasSymbol}];
   }
   const next = ancestry.concat([type]);
+  // An enum is a union of its members to the checker, but a named type to
+  // the reader, so it stays one linked token the way interfaces do.
+  const enumType = type.symbol !== undefined && (type.symbol.flags & ts.SymbolFlags.Enum) !== 0;
+  if (type.isUnion() && enumType) {
+    return [{text: typeChecker.typeToString(type), link: 'type', type, symbol: type.symbol}];
+  }
   if (type.isUnion() || type.isIntersection()) {
-    const members = type.types;
-    const isBooleanLiteral = (member) => (member.flags & ts.TypeFlags.BooleanLiteral) !== 0;
-    if (members.length === 2 && members.every(isBooleanLiteral)) {
-      return [{text: 'boolean', link: 'type', type, symbol: type.aliasSymbol}];
-    }
-    const separator = type.isUnion() ? ' | ' : ' & ';
-    /** @type {Array<HeaderToken>} */
-    const tokens = [];
-    members.forEach((member, index) => {
-      if (index > 0) {
-        tokens.push({text: separator});
-      }
-      headerTokens(ts, typeChecker, member, undefined, next).forEach((token) => {
-        tokens.push(token);
-      });
-    });
-    return tokens;
+    return unionTokens(ts, typeChecker, type.types, type.isUnion(), type, next);
   }
   // A reference to a tuple alias carries Reference on itself with the
   // Tuple flag on its target, so without unwrapping the header falls
   // through to dumping every array member as plain text.
-  const target = type.target;
+  const {target} = type;
   const targetTuple = target !== undefined && ((target.objectFlags & ts.ObjectFlags.Tuple) !== 0);
   const isTuple = (((type.objectFlags & ts.ObjectFlags.Tuple) !== 0) || targetTuple);
   if (isTuple) {
-    const elements = typeChecker.getTypeArguments(type);
-    /** @type {Array<HeaderToken>} */
-    const tokens = [];
-    // A readonly tuple reference carries the flag on its target, so the
-    // header must read it there the way the expansion does, or readonly
-    // aliases print as mutable.
-    if (target !== undefined && target.readonly === true) {
-      tokens.push({text: 'readonly '});
-    }
-    tokens.push({text: '['});
-    elements.forEach((element, index) => {
-      if (index > 0) {
-        tokens.push({text: ', '});
-      }
-      headerTokens(ts, typeChecker, element, undefined, next).forEach((token) => {
-        tokens.push(token);
-      });
-    });
-    tokens.push({text: ']'});
-    return tokens;
+    return tupleTokens(ts, typeChecker, type, next);
   }
   const readonlyArray = isReadonlyArrayType(ts, typeChecker, type);
   if (readonlyArray || typeChecker.isArrayType(type)) {
@@ -106,50 +82,38 @@ export function headerTokens(ts, typeChecker, type, isRoot, seen) {
     if (readonlyArray) {
       tokens.push({text: 'readonly '});
     }
-    headerTokens(ts, typeChecker, element, undefined, next).forEach((token) => {
-      tokens.push(token);
-    });
-    tokens.push({text: '[]'});
+    tokens.push(...postfixTypeTokens(ts, typeChecker, element, '[]', next));
     return tokens;
   }
   const properties = type.getProperties();
-  const isCallable = type.getCallSignatures().length > 0;
+  const callSignatures = type.getCallSignatures();
+  const constructSignatures = type.getConstructSignatures();
+  const isCallable = callSignatures.length + constructSignatures.length > 0;
   const isObject = (type.flags & ts.TypeFlags.Object) !== 0;
   const symbol = type.aliasSymbol === undefined ? type.symbol : undefined;
   const hasName = symbol !== undefined && symbol.name !== '__type';
   if (isCallable && properties.length === 0) {
+    // A lone signature reads as an arrow, several (overloads, or call and
+    // construct together) as colon members inside braces, as TypeScript
+    // prints them.
+    const lone = callSignatures.length + constructSignatures.length === 1;
+    const signatures = callSignatures.map((signature) => {
+      return {signature, construct: false};
+    }).concat(constructSignatures.map((signature) => {
+      return {signature, construct: true};
+    }));
     /** @type {Array<HeaderToken>} */
     const parts = [];
-    const signatures = type.getCallSignatures();
-    if (signatures.length > 1) {
+    if (!lone) {
       parts.push({text: '{ '});
     }
-    signatures.forEach((signature, index) => {
+    signatures.forEach(({signature, construct}, index) => {
       if (index > 0) {
         parts.push({text: '; '});
       }
-      parts.push({text: '('});
-      signature.getParameters().forEach((param, paramIndex) => {
-        if (paramIndex > 0) {
-          parts.push({text: ', '});
-        }
-        const paramType = typeChecker.getTypeOfSymbol(param);
-        parts.push({text: param.name + ': '});
-        headerTokens(ts, typeChecker, paramType, undefined, next).forEach((token) => {
-          parts.push(token);
-        });
-      });
-      if (signatures.length > 1) {
-        parts.push({text: '): '});
-      } else {
-        parts.push({text: ') => '});
-      }
-      const returnType = typeChecker.getReturnTypeOfSignature(signature);
-      headerTokens(ts, typeChecker, returnType, undefined, next).forEach((token) => {
-        parts.push(token);
-      });
+      parts.push(...signatureTokens(ts, typeChecker, signature, {construct, arrow: lone}, next));
     });
-    if (signatures.length > 1) {
+    if (!lone) {
       parts.push({text: '; }'});
     }
     const text = parts.map((part) => part.text).join('');
@@ -163,28 +127,5 @@ export function headerTokens(ts, typeChecker, type, isRoot, seen) {
     const text = expandedTypeString(ts, type, typeChecker, false, 0);
     return [{text, link: 'type', type, symbol: type.aliasSymbol}];
   }
-  /** @type {Array<HeaderToken>} */
-  const tokens = [{text: isRoot === true ? '{' : '{ '}];
-  properties.forEach((property) => {
-    const propertyType = typeChecker.getTypeOfSymbol(property);
-    if (isRoot === true) {
-      tokens.push({text: '\n  '});
-    }
-    tokens.push({text: property.name, link: 'property', type: propertyType, symbol: property});
-    tokens.push({text: ': '});
-    headerTokens(ts, typeChecker, propertyType, undefined, next).forEach((token) => {
-      tokens.push(token);
-    });
-    if (isRoot === true) {
-      tokens.push({text: ';'});
-    } else {
-      tokens.push({text: '; '});
-    }
-  });
-  if (isRoot === true) {
-    tokens.push({text: '\n}'});
-  } else {
-    tokens.push({text: '}'});
-  }
-  return tokens;
+  return objectTokens(ts, typeChecker, type, isRoot === true, next);
 }

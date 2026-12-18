@@ -67,7 +67,25 @@ function testEmptyTypeRendersEmpty() {
   const {ts, checker} = specProgram(`type x = 1;`);
   return expandedTypeString(ts, undefined, checker, false, 0) === '';
 }
+// We want: a deferred generic alias to spell its definition exactly as
+// TypeScript's InTypeAlias printing does, because `Add<N, 1>` over an
+// unbound N cannot decide its condition, so the definition is the shape.
+function testDeferredAliasSpellsItsDefinition() {
+  const src = `type Add<A, B> = A extends number ? B : never;
+  type AddOne<N> = Add<N, 1>;`;
+  return expandedOfAlias(src, 'AddOne', false) === 'N extends number ? 1 : never';
+}
+// We want: the stripping mode to stop a recursive object member at the
+// alias name, because spelling the definition of the printed type must
+// not unroll the same alias again inside its own members.
+function testStrippedRecursionStopsAtName() {
+  const src = `type Json = string | number | boolean | null | Json[] | {[key: string]: Json};`;
+  const stripped = expandedOfAlias(src, 'Json', false);
+  return stripped === 'Json[] | false | null | number | string | true | { [key: string]: Json; }';
+}
 const tests = [
+  testDeferredAliasSpellsItsDefinition,
+  testStrippedRecursionStopsAtName,
   testChainedUnionFlattens,
   testNumberUnionSortsNumerically,
   testStringUnionSortsLexically,

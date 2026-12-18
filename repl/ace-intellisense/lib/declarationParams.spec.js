@@ -1,4 +1,4 @@
-import {specProgram} from '../spec-program.js';
+import {specProgram, specService} from '../spec-program.js';
 import {declarationParams} from './declarationParams.js';
 function paramsFor(src, name) {
   const {ts, checker, sourceFile} = specProgram(src);
@@ -36,7 +36,35 @@ function testDeclarationParamsEmptyStaysEmpty() {
   const {params} = paramsFor(`type Plain = number;`, 'Plain');
   return params.length === 0;
 }
+// We want: a JSDoc constraint to reach the entry like a TypeScript one,
+// because JSDoc hangs `{string}` on the template tag instead of the
+// parameter node, and reading only the node drops it, leaving the input
+// unconstrained and the header unlinked.
+function testDeclarationParamsReadsJsdocConstraint() {
+  const src = `/**
+   * @template {string} Item - The capped item
+   * @template Value - The free value
+   * @typedef {[Item, Value]} Capped
+   */
+  const keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbols = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias);
+  const symbol = symbols.find((candidate) => candidate.name === 'Capped');
+  const declaration = symbol === undefined ? undefined : symbol.getDeclarations()[0];
+  const nodes = declaration === undefined ? [] : ts.getEffectiveTypeParameterDeclarations(declaration);
+  const params = declarationParams(ts, checker, nodes);
+  const inputs = params.map((param) => {
+    return param.constraint === undefined ? 'bare' : checker.typeToString(param.constraint);
+  });
+  const [item] = params;
+  return (
+    JSON.stringify(inputs) === JSON.stringify(['string', 'bare']) &&
+    item.constraintNode !== undefined &&
+    item.constraintNode.getText() === 'string'
+  );
+}
 export const tests = [
+  testDeclarationParamsReadsJsdocConstraint,
   testDeclarationParamsReadsNamesAndConstraints,
   testDeclarationParamsKeepsConstraintNode,
   testDeclarationParamsEmptyStaysEmpty,

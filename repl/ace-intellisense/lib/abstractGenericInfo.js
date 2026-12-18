@@ -31,7 +31,6 @@
  * abstractGenericInfo(ts, undefined, checker, tripleSymbol); // returns Triple with Value and no bound input
  */
 import {declarationParams} from './declarationParams.js';
-import {typedefTypeParameters} from './typedefTypeParameters.js';
 export function abstractGenericInfo(ts, type, checker, holder) {
   let resolved = holder;
   if (resolved === undefined && type !== undefined) {
@@ -54,12 +53,10 @@ export function abstractGenericInfo(ts, type, checker, holder) {
   ) {
     return undefined;
   }
-  const typedefParams = typedefTypeParameters(ts, decl);
-  let typeParameters = typedefParams;
-  if (typeParameters === undefined && 'typeParameters' in decl) {
-    typeParameters = decl.typeParameters;
-  }
-  if (typeParameters === undefined || typeParameters.length === 0) {
+  // TypeScript reads the parameters of all four kinds alike, JSDoc template
+  // tags included, so no spelling needs a branch of its own here.
+  const typeParameters = ts.getEffectiveTypeParameterDeclarations(decl);
+  if (typeParameters.length === 0) {
     return undefined;
   }
   const params = declarationParams(ts, checker, typeParameters);

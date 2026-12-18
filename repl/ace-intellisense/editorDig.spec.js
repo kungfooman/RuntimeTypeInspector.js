@@ -402,7 +402,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint, testFlipBodyBoxEvaluatesInputs, testJsdocFlipBodyBoxEvaluatesInputs, testRejectedValueKeepsBoxDrill];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -1383,7 +1383,8 @@ async function testNamedBoxDrillsOn() {
  * A developed side keeps its sibling: expanding the Pick side of
  * TodoTitleOrDone renders `{ title: string; }` in place while the object
  * side stays on its written formula, because developing one member must
- * never collapse the other.
+ * never collapse the other. Only the Pick side offers a toggle: the written
+ * object literal develops to itself, so a toggle there would change nothing.
  * @returns {Promise<boolean>} True when the Pick side develops in place.
  */
 async function testDevelopedPickSideKeepsObjectSide() {
@@ -1398,8 +1399,8 @@ async function testDevelopedPickSideKeepsObjectSide() {
       return false;
     }
     const toggles = allByClass(rows, 'dig-toggle');
-    if (toggles.length !== 2) {
-      console.warn('expected two side toggles, got: ' + dump(rows).slice(0, 500));
+    if (toggles.length !== 1) {
+      console.warn('expected one toggle on the Pick side, got: ' + dump(rows).slice(0, 500));
       return false;
     }
     toggles[0].fire('click', {
@@ -2026,6 +2027,97 @@ async function testJsdocGreetReportsConstraint() {
   const outcome = await jsdocDeclarationOutcome('Greet', ['1']);
   if (outcome.errors !== 1 || outcome.results > 0) {
     console.warn('expected one constraint error, got: ' + outcome.text.slice(0, 800));
+    return false;
+  }
+  return true;
+}
+/**
+ * Fills a declaration's inputs and clicks one body box in its preview,
+ * returning the view the click leads to, because the body box journeys
+ * below differ only in language, source and values.
+ * @param {string} codeFile - The boot file, deciding the language.
+ * @param {string} src - The demo source.
+ * @param {string} marker - Text on the declaration line, ahead of the name.
+ * @param {string} name - The alias to wake.
+ * @param {Array<string>} values - One value per input, positionally.
+ * @param {string} boxText - The written text of the box to click.
+ * @returns {Promise<{found: boolean, text: string, header: string}>} The resulting view.
+ */
+async function previewBoxOutcome(codeFile, src, marker, name, values, boxText) {
+  const {mod, done} = await bootEditor('preview-box-' + codeFile + '-' + name, codeFile);
+  try {
+    digAnnotation(mod, src, marker, name);
+    const rows = globalThis.document.getElementById('digrows');
+    await fillInputs(allByClass(rows, 'dig-input'), values);
+    const [preview] = allByClass(rows, 'dig-preview');
+    const [box] = allByClass(preview, 'dig-token').filter((node) => {
+      return typeof node.onclick === 'function' && dump(node) === boxText;
+    });
+    if (box === undefined) {
+      return {found: false, text: dump(rows), header: ''};
+    }
+    box.fire('click', {
+      stopPropagation() {},
+    });
+    const [header] = allByClass(rows, 'dig-header');
+    return {found: true, text: dump(rows), header: header === undefined ? '' : dump(header)};
+  } finally {
+    done();
+  }
+}
+/**
+ * Clicking the `[B, A]` body of a filled Flip evaluates it with the typed
+ * values, because the checker applies a scratch alias around the written
+ * body, and the preview still names Flip, not the scratch alias.
+ * @returns {Promise<boolean>} True when the swapped pair reads out under Flip.
+ */
+async function testFlipBodyBoxEvaluatesInputs() {
+  const src = `type Flip<A, B> = [B, A];
+  const keep = 1;`;
+  const outcome = await previewBoxOutcome('code-errors.ts', src, 'type Flip<', 'Flip', ['string', '1'], '[B, A]');
+  const named = outcome.text.includes('type Flip<A, B> = [B, A];');
+  const leaked = outcome.text.includes('__Dig');
+  if (outcome.found === false || outcome.header !== '[1, string]' || named === false || leaked) {
+    console.warn('expected the evaluated Flip body, got: ' + outcome.text.slice(0, 500));
+    return false;
+  }
+  return true;
+}
+/**
+ * The JSDoc Flip body evaluates the same way, because the scratch alias is
+ * spelled as a typedef with one template tag per parameter there.
+ * @returns {Promise<boolean>} True when the swapped pair reads out under Flip.
+ */
+async function testJsdocFlipBodyBoxEvaluatesInputs() {
+  const src = `/**
+   * @template A
+   * @template B
+   * @typedef {[B, A]} Flip
+   */
+  const keep = 1;`;
+  const outcome = await previewBoxOutcome('code-00.js', src, '} Flip', 'Flip', ['string', '1'], '[B, A]');
+  const leaked = outcome.text.includes('__Dig');
+  if (outcome.found === false || outcome.header !== '[1, string]' || leaked) {
+    console.warn('expected the evaluated JSDoc Flip body, got: ' + outcome.text.slice(0, 500));
+    return false;
+  }
+  return true;
+}
+/**
+ * A value the checker rejects keeps the old drill: clicking the Greet body
+ * with Name = 1 shows the unevaluated template, because the probe reported
+ * the violated string constraint and a half-checked evaluation must never
+ * pass for the answer.
+ * @returns {Promise<boolean>} True when the template stays unevaluated.
+ */
+async function testRejectedValueKeepsBoxDrill() {
+  const src = `type Greet<Name extends string> = \`hello \${Name}\`;
+  const keep = 1;`;
+  const body = `\`hello \${Name}\``;
+  const outcome = await previewBoxOutcome('code-errors.ts', src, 'type Greet<', 'Greet', ['1'], body);
+  const leaked = outcome.text.includes('__Dig');
+  if (outcome.found === false || outcome.header !== body || leaked) {
+    console.warn('expected the unevaluated template, got: ' + outcome.text.slice(0, 500));
     return false;
   }
   return true;

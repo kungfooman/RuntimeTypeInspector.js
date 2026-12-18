@@ -6,6 +6,7 @@
  * @property {import('typescript').Symbol} [symbol] - The handle, when the box names a type.
  * @property {number} [side] - The union or intersection member index, when the box is a formula side.
  * @property {import('typescript').TypeReferenceNode} [node] - The written reference, when the box spells one.
+ * @property {import('typescript').TypeNode} [written] - The written type node behind every type box.
  * @property {Array<BoxToken>} [parts] - The nested boxes, when the box contains clickable parts.
  */
 /**
@@ -117,12 +118,13 @@ export function boxTokens(ts, checker, root, symbols, maxLines) {
         if (whole === undefined) {
           return kids;
         }
-        return [{text: node.getText(), type: whole, symbol, node: reference}];
+        return [{text: node.getText(), type: whole, symbol, node: reference, written: node}];
       }
       if (whole === undefined) {
         return kids;
       }
-      return [{text: node.getText(), type: whole, symbol, parts: kids, node: reference}];
+      const text = node.getText();
+      return [{text, type: whole, symbol, parts: kids, node: reference, written: node}];
     }
     return boxChildren(node);
   };

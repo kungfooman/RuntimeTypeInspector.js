@@ -28,6 +28,7 @@
  * @example
  * callShapeTree(ts, checker, callNode); // returns typeparam, argument and return rows
  */
+import {effectiveConstraintNode} from './effectiveConstraintNode.js';
 import {expandedTypeString} from './expandedTypeString.js';
 export function callShapeTree(ts, typeChecker, callNode, selectedSignature) {
   let signature = selectedSignature;
@@ -57,18 +58,19 @@ export function callShapeTree(ts, typeChecker, callNode, selectedSignature) {
   }
   /** @type {Array<import('typescript').TypeParameterDeclaration>} */
   const typeParamNodes = [];
-  if (declaration !== undefined && declaration.typeParameters !== undefined) {
-    declaration.typeParameters.forEach((typeParam) => {
-      typeParamNodes.push(typeParam);
-    });
+  // JSDoc functions declare their templates in tags, which only the
+  // effective lookup sees.
+  if (declaration !== undefined) {
+    typeParamNodes.push(...ts.getEffectiveTypeParameterDeclarations(declaration));
   }
   /** @type {Object<string, string>} */
   const constraintTexts = {};
   typeParamNodes.forEach((typeParam) => {
-    if (typeParam.constraint === undefined) {
+    const constraintNode = effectiveConstraintNode(ts, typeParam);
+    if (constraintNode === undefined) {
       return;
     }
-    const constraintType = typeChecker.getTypeFromTypeNode(typeParam.constraint);
+    const constraintType = typeChecker.getTypeFromTypeNode(constraintNode);
     const constraintString = expandedTypeString(ts, constraintType, typeChecker, true, 0);
     constraintTexts[typeParam.name.getText()] = ' (extends ' + constraintString + ')';
   });

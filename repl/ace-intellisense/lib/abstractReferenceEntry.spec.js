@@ -16,7 +16,28 @@ function referenceFor(src, declMarker, refText) {
   const resolved = checker.getTypeFromTypeNode(reference);
   const typeArguments = reference.typeArguments === undefined ? [] : reference.typeArguments;
   const written = typeArguments.map((arg) => arg.getText());
-  return {ts, checker, resolved, written};
+  return {ts, checker, sourceFile, resolved, written};
+}
+/**
+ * Builds the enclosing view scope for one alias the way the editor does:
+ * every parameter carries its checker symbol next to its name, because the
+ * nested reference matches its arguments to the outer inputs by symbol.
+ * @param {object} ts - The TypeScript compiler API.
+ * @param {object} checker - The program checker.
+ * @param {object} sourceFile - The demo file.
+ * @param {string} aliasName - The enclosing alias.
+ * @param {Array<string>} args - The live values, positionally.
+ * @returns {object} The outer scope.
+ */
+function outerScope(ts, checker, sourceFile, aliasName, args) {
+  const declaration = sourceFile.statements.find((statement) => {
+    return ts.isTypeAliasDeclaration(statement) && statement.name.text === aliasName;
+  });
+  const declared = declaration === undefined ? [] : ts.getEffectiveTypeParameterDeclarations(declaration);
+  const params = declared.map((param) => {
+    return {name: param.name.text, symbol: checker.getSymbolAtLocation(param.name)};
+  });
+  return {params, args};
 }
 // We want: the unbound parameter to blank the input, because probing the
 // bare Value name dies with unknown name while a blank input invites a
@@ -35,11 +56,11 @@ function testUnboundParameterBlanksInput() {
 // of restarting from the bare name.
 function testLiveOuterValueSubstitutes() {
   const src = `type Double<Value> = [Value, Value];\ntype Quad<Value> = [...Double<Value>, ...Double<Value>];`;
-  const {ts, checker, resolved, written} = referenceFor(src, 'type Quad<', 'Double<Value>');
+  const {ts, checker, sourceFile, resolved, written} = referenceFor(src, 'type Quad<', 'Double<Value>');
   if (resolved === undefined) {
     return false;
   }
-  const outer = {params: [{name: 'Value'}], args: ['boolean']};
+  const outer = outerScope(ts, checker, sourceFile, 'Quad', ['boolean']);
   const built = abstractReferenceEntry(ts, checker, resolved, written, outer);
   return built !== undefined && JSON.stringify(built.generic.args) === JSON.stringify(['boolean']);
 }
@@ -108,7 +129,38 @@ function testParameterHolderDeclines() {
   }
   return abstractReferenceEntry(ts, checker, resolved, ['Value'], undefined, viewed) === undefined;
 }
+// We want: a mapped key that shadows the outer parameter's name to stay
+// blank, because `Value` inside `[Value in "a"]` is the key, a different
+// declaration from Quad's Value, so the outer live value must not leak into
+// it just because the two are spelled alike.
+function testShadowingKeyIgnoresOuterValue() {
+  const src = `type Double<Value> = [Value, Value];
+  type Quad<Value> = {[Value in "a"]: Double<Value>};`;
+  const {ts, checker, sourceFile, resolved, written} = referenceFor(src, 'type Quad<', 'Double<Value>');
+  if (resolved === undefined) {
+    return false;
+  }
+  const outer = outerScope(ts, checker, sourceFile, 'Quad', ['boolean']);
+  const built = abstractReferenceEntry(ts, checker, resolved, written, outer);
+  return built !== undefined && JSON.stringify(built.generic.args) === JSON.stringify(['']);
+}
+// We want: two outer parameters to feed the nested reference by identity,
+// not by position or spelling, because Swap passes its second parameter
+// first and each input must follow the parameter it names.
+function testOuterValuesFollowTheirParameters() {
+  const src = `type Pair<First, Second> = [First, Second];
+  type Swap<First, Second> = Pair<Second, First>;`;
+  const {ts, checker, sourceFile, resolved, written} = referenceFor(src, 'type Swap<', 'Pair<Second');
+  if (resolved === undefined) {
+    return false;
+  }
+  const outer = outerScope(ts, checker, sourceFile, 'Swap', ['1', '2']);
+  const built = abstractReferenceEntry(ts, checker, resolved, written, outer);
+  return built !== undefined && JSON.stringify(built.generic.args) === JSON.stringify(['2', '1']);
+}
 export const tests = [
+  testShadowingKeyIgnoresOuterValue,
+  testOuterValuesFollowTheirParameters,
   testUnboundParameterBlanksInput,
   testLiveOuterValueSubstitutes,
   testConcreteSpellingPassesThrough,

@@ -1,4 +1,5 @@
 import {typedefTypeParameters} from './typedefTypeParameters.js';
+import {effectiveConstraintNode} from './effectiveConstraintNode.js';
 import {specService} from '../spec-program.js';
 // We want: a TypeScript generic to list its parameter, because inputs open
 // from the same list that names the declaration.
@@ -79,7 +80,33 @@ function testNonTypedefResolvesUndefined() {
   const symbol = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.Interface).find((candidate) => candidate.name === 'Box');
   return typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]) === undefined;
 }
+// We want: a described, constrained template to keep its constraint node,
+// because inputs prefill and check against it, and the description after
+// the dash is prose that must not leak into the parameter.
+function testJsdocConstraintSurvives() {
+  const src = `/**
+   * @template {string} Name - The greeted name
+   * @typedef {\`hello \${Name}\`} Greet
+   */
+  const keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbols = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias);
+  const symbol = symbols.find((candidate) => candidate.name === 'Greet');
+  const declaration = symbol === undefined ? undefined : symbol.getDeclarations()[0];
+  const params = typedefTypeParameters(ts, declaration) ?? [];
+  const [name] = params;
+  // JSDoc hangs the constraint on the template tag, so the effective lookup
+  // is the only reader that finds it.
+  const constraint = name === undefined ? undefined : effectiveConstraintNode(ts, name);
+  return (
+    params.length === 1 &&
+    name.name.text === 'Name' &&
+    constraint !== undefined &&
+    constraint.getText() === 'string'
+  );
+}
 export const tests = [
+  testJsdocConstraintSurvives,
   testTsGenericListsParam,
   testTsPlainListsEmpty,
   testJsdocGenericListsParam,

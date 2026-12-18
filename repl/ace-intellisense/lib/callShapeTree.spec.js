@@ -107,7 +107,28 @@ function testErroneousCallShowsRecoveryRow() {
   const rows = call === undefined ? [] : callShapeTree(ts, checker, call);
   return rows.length === 1 && rows[0].kind === 'return' && rows[0].label === 'return: any';
 }
+// We want: a JSDoc function template to show its constraint like a
+// TypeScript one, because a .js function declares `@template {string}` in
+// a tag, where the declaration's own typeParameters list never looks.
+function testJsdocFunctionTemplateShowsConstraint() {
+  const src = `/**
+   * @template {string} Name - The greeted name
+   * @param {Name} name - The name to greet
+   * @returns {\`hello \${Name}\`} The greeting
+   */
+  function greet(name) {
+    return /** @type {\`hello \${Name}\`} */ (\`hello \${name}\`);
+  }
+  const greeted = greet("Bob");`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const call = callExpressionAtCallee(ts, sourceFile, src.indexOf('greet("Bob")'));
+  const rows = call === undefined ? [] : callShapeTree(ts, checker, call);
+  const bound = rows.filter((row) => row.kind === 'typeparam');
+  const labels = bound.map((row) => row.label);
+  return JSON.stringify(labels) === JSON.stringify(['Name = "Bob" (extends string)']);
+}
 const tests = [
+  testJsdocFunctionTemplateShowsConstraint,
   testConstGenericCallBindsTypeParameters,
   testGoodCallPassesEveryArgument,
   testWrongArgumentFailsItsCheck,

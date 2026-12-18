@@ -1,6 +1,7 @@
 /**
  * @import {GenericTargetParam} from './genericTargetInfo.js'
  */
+import {effectiveConstraintNode} from './effectiveConstraintNode.js';
 /**
  * Reads one info entry per declared type parameter, because concrete
  * instantiations, abstract holders and written references all spell the
@@ -14,14 +15,12 @@
  */
 export function declarationParams(ts, checker, typeParameters) {
   return typeParameters.map((param) => {
+    // A JSDoc constraint lives on the template tag, not on the parameter
+    // node, so TypeScript's effective lookup reads both spellings.
+    const constraintNode = effectiveConstraintNode(ts, param);
     let constraint;
-    let constraintNode;
-    if (param.constraint !== undefined) {
-      constraint = checker.getTypeFromTypeNode(param.constraint);
-      constraintNode = param.constraint;
-    } else {
-      constraint = undefined;
-      constraintNode = undefined;
+    if (constraintNode !== undefined) {
+      constraint = checker.getTypeFromTypeNode(constraintNode);
     }
     return {
       name: param.name.getText(),

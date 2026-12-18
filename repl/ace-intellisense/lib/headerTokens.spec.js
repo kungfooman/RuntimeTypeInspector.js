@@ -208,15 +208,87 @@ function testTupleReferenceHeaderBracketsElements() {
   const {joined} = renderedFor(src, 'd: Double<string>');
   return joined === '[string, string]';
 }
-// We want: a readonly tuple to keep its prefix, because the flag lives on
-// the target while the reference only carries Reference, and the expansion
-// keeps readonly while the header silently printed a mutable tuple.
+// We want: a readonly tuple to keep its prefix, its labels and its
+// optional marker, because the flags live on the target while the reference
+// only carries Reference, and `readonly [string, number]` would claim a
+// required second element the type does not have.
 function testReadonlyTupleHeaderKeepsPrefix() {
   const src = `type RoPair = readonly [name: string, age?: number];\ndeclare const pair: RoPair;`;
   const {joined} = renderedFor(src, 'pair: RoPair');
-  return joined === 'readonly [string, number]';
+  return joined === 'readonly [name: string, age?: number]';
+}
+// We want: the header to spell every shape exactly as TypeScript prints
+// it, because each dropped modifier changes the type: optional and readonly
+// members, labeled, optional and rest tuple elements, call plus construct
+// signatures, generic functions, methods, optional and rest parameters,
+// postfix precedence and the union order and collapses all used to differ.
+// Strict mode is on, so optional positions carry TypeScript's own
+// `| undefined`.
+function testHeaderMatchesTypeScriptOnEveryShape() {
+  const shapes = [
+    '{a?: number, readonly b: string}',
+    '[a: 1, b?: 2, ...rest: 3[]]',
+    '{[key: string]: number}',
+    '{(x: number): string; new (): Date}',
+    '<T>(value: T) => T',
+    '{method(): void}',
+    '(a?: number, ...rest: string[]) => void',
+    '(string | number)[]',
+    '(() => void) | 1',
+    '[1, 2?]',
+    'readonly [x: string]',
+    '<T extends string>(value: T) => T',
+    'new () => Date',
+    '{m(a: string): number; m(a: number): string}',
+    '(boolean | 1)[]',
+    'boolean[]',
+    'Color | 1',
+    'Color.Red | null',
+    'string | null | undefined',
+    'Readonly<{a: 1, b?: 2}>',
+  ];
+  const declarations = shapes.map((shape, index) => {
+    return 'type Shape' + index + ' = ' + shape + ';\ndeclare const value' + index + ': Shape' + index + ';';
+  });
+  const src = 'enum Color {\n  Red,\n  Green,\n}\n' + declarations.join('\n');
+  const {ts, checker, sourceFile} = specProgram(src);
+  const variables = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.Variable);
+  const flags = ts.TypeFormatFlags.InTypeAlias | ts.TypeFormatFlags.NoTruncation;
+  const mismatches = shapes.filter((shape, index) => {
+    const symbol = variables.find((candidate) => candidate.name === 'value' + index);
+    const type = checker.getTypeOfSymbol(symbol);
+    const tokens = headerTokens(ts, checker, type);
+    const ours = tokens.map((token) => token.text).join('');
+    const theirs = checker.typeToString(type, undefined, flags);
+    if (ours !== theirs) {
+      console.warn('header differs from TypeScript for ' + shape + ': ' + ours + ' vs ' + theirs);
+      return true;
+    }
+    return false;
+  });
+  return mismatches.length === 0;
+}
+// We want: modifiers to stay plain text around a still linked member name,
+// because clicking `b` in `readonly b?: string` must dig the property while
+// `readonly` and `?` lead nowhere.
+function testModifiedMemberNameStaysLinked() {
+  const src = `type Lit = {readonly b?: string};
+  declare const lit: Lit;`;
+  const {tokens} = tokensFor(src, 'lit: Lit');
+  const name = tokens.find((token) => token.text === 'b');
+  const modifier = tokens.find((token) => token.text === 'readonly ');
+  return (
+    name !== undefined &&
+    name.link === 'property' &&
+    name.symbol !== undefined &&
+    name.symbol.name === 'b' &&
+    modifier !== undefined &&
+    modifier.link === undefined
+  );
 }
 const tests = [
+  testHeaderMatchesTypeScriptOnEveryShape,
+  testModifiedMemberNameStaysLinked,
   testObjectHeaderLinksEveryName,
   testRootNamedTypeExpandsMembers,
   testNestedNamedTypeStaysSingle,

@@ -49,11 +49,22 @@ import {tests as aliasWrittenReferenceTests} from './lib/aliasWrittenReference.s
 import {tests as isPlainAliasTests} from './lib/isPlainAlias.spec.js';
 import {tests as developedAliasTokensTests} from './lib/developedAliasTokens.spec.js';
 import {tests as boxPathTests} from './lib/boxPath.spec.js';
-import {tests as specializeTemplateTextTests} from './lib/specializeTemplateText.spec.js';
 import {tests as typedefTypeParametersTests} from './lib/typedefTypeParameters.spec.js';
 import {tests as typedefWrittenTypeTests} from './lib/typedefWrittenType.spec.js';
 import {tests as probeAliasTextTests} from './lib/probeAliasText.spec.js';
 import {tests as probeTypeNodeTests} from './lib/probeTypeNode.spec.js';
+import {tests as effectiveConstraintNodeTests} from './lib/effectiveConstraintNode.spec.js';
+import {tests as isDevelopableTests} from './lib/isDevelopable.spec.js';
+import {tests as scopeParamsInTests} from './lib/scopeParamsIn.spec.js';
+import {tests as scopeAliasTextTests} from './lib/scopeAliasText.spec.js';
+import {tests as boxScopeProbeTests} from './lib/boxScopeProbe.spec.js';
+import {tests as memberSpellingsTests} from './lib/memberSpellings.spec.js';
+import {tests as signatureTokensTests} from './lib/signatureTokens.spec.js';
+import {tests as unionDisplayMembersTests} from './lib/unionDisplayMembers.spec.js';
+import {tests as unionTokensTests} from './lib/unionTokens.spec.js';
+import {tests as postfixTypeTokensTests} from './lib/postfixTypeTokens.spec.js';
+import {tests as tupleTokensTests} from './lib/tupleTokens.spec.js';
+import {tests as objectTokensTests} from './lib/objectTokens.spec.js';
 import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
   ['aliasMemberInfo', aliasMemberInfoTests],
@@ -104,11 +115,22 @@ const suites = [
   ['isPlainAlias', isPlainAliasTests],
   ['developedAliasTokens', developedAliasTokensTests],
   ['boxPath', boxPathTests],
-  ['specializeTemplateText', specializeTemplateTextTests],
   ['typedefTypeParameters', typedefTypeParametersTests],
   ['typedefWrittenType', typedefWrittenTypeTests],
   ['probeAliasText', probeAliasTextTests],
   ['probeTypeNode', probeTypeNodeTests],
+  ['effectiveConstraintNode', effectiveConstraintNodeTests],
+  ['isDevelopable', isDevelopableTests],
+  ['scopeParamsIn', scopeParamsInTests],
+  ['scopeAliasText', scopeAliasTextTests],
+  ['boxScopeProbe', boxScopeProbeTests],
+  ['memberSpellings', memberSpellingsTests],
+  ['signatureTokens', signatureTokensTests],
+  ['unionDisplayMembers', unionDisplayMembersTests],
+  ['unionTokens', unionTokensTests],
+  ['postfixTypeTokens', postfixTypeTokensTests],
+  ['tupleTokens', tupleTokensTests],
+  ['objectTokens', objectTokensTests],
   ['editorDig', editorDigTests],
 ];
 let passed = 0;

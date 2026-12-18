@@ -4,7 +4,7 @@
  */
 /**
  * @typedef {object} OuterGeneric
- * @property {Array<{name: string}>} params - The enclosing view parameters.
+ * @property {Array<{name: string, symbol: import('typescript').Symbol|undefined}>} params - The enclosing view parameters with their checker handles.
  * @property {Array<string>} args - The enclosing live input values.
  */
 /**
@@ -17,8 +17,9 @@
  * Builds the abstract view for a generic reference whose arguments are not
  * all bound, because digging a nested `Double<Value>` must keep a working
  * Value input instead of probing the bare name or dropping the inputs
- * entirely. Written arguments naming outer parameters resolve through
- * the outer view: a live outer value substitutes in, while an unbound
+ * entirely. Arguments that are outer parameters resolve through the outer
+ * view by symbol, never by spelling, so a mapped key that merely shares an
+ * outer parameter's name stays its own: a live outer value substitutes in, while an unbound
  * parameter stays blank so the probe never sees a bare name. The type
  * alone cannot always name its holder: clicking `Double<string>` inside
  * the DoubleString preview resolves the instantiation through the viewed
@@ -64,16 +65,16 @@ export function abstractReferenceEntry(ts, checker, resolved, written, outer, ho
     outer.params.forEach((param, index) => {
       const value = outer.args[index];
       if (value !== undefined && value !== '') {
-        live.set(param.name, value);
+        live.set(param.symbol, value);
       }
     });
   }
   const args = abstract.params.map((param, index) => {
     const text = texts[index];
-    if (text !== undefined && live.has(text)) {
-      return live.get(text) ?? '';
-    }
     const input = inputs[index];
+    if (input !== undefined && input.isTypeParameter() && live.has(input.symbol)) {
+      return live.get(input.symbol) ?? '';
+    }
     if (text === undefined || input === undefined || input.isTypeParameter()) {
       return '';
     }

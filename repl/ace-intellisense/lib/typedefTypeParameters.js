@@ -1,12 +1,12 @@
 /**
  * Reads the declared type parameters behind a typedef, because TypeScript
- * spells them on the alias itself while JSDoc spells them on the sibling
- * template tag: `type Box<T> = T` keeps `T` on the declaration, while
- * `@template T` plus `@typedef {T} Box` keeps `T` on the template tag next
- * to the typedef. JSDoc may split the parameters over several template tags
- * (`@template A` then `@template B`), and every one of them belongs to the
- * typedef, the same way TypeScript reads them. Callers need one list for both
- * spellings, so only a real typedef resolves and anything else stays undefined.
+ * spells them on the alias itself while JSDoc spells them on the template
+ * tags of the typedef's comment, possibly split over several tags
+ * (`@template A` then `@template B`). TypeScript's own
+ * `getEffectiveTypeParameterDeclarations` already reads both spellings the
+ * way the checker does, so this helper only decides which declarations
+ * count: a real typedef resolves, anything else (an interface, a class)
+ * stays undefined so its callers keep their own declaration path.
  * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').Node|undefined} declaration - The typedef declaration, if any.
  * @returns {Array<import('typescript').TypeParameterDeclaration>|undefined} The parameters, empty when plain.
@@ -20,25 +20,8 @@ export function typedefTypeParameters(ts, declaration) {
   if (declaration === undefined) {
     return undefined;
   }
-  if (ts.isTypeAliasDeclaration(declaration)) {
-    const params = declaration.typeParameters;
-    if (params === undefined) {
-      return [];
-    }
-    return [...params];
-  }
-  if (ts.isJSDocTypedefTag(declaration)) {
-    const {parent} = declaration;
-    const tags = parent === undefined ? undefined : parent.tags;
-    if (tags === undefined) {
-      return [];
-    }
-    return tags.flatMap((tag) => {
-      if (!ts.isJSDocTemplateTag(tag)) {
-        return [];
-      }
-      return [...tag.typeParameters];
-    });
+  if (ts.isTypeAliasDeclaration(declaration) || ts.isJSDocTypedefTag(declaration)) {
+    return [...ts.getEffectiveTypeParameterDeclarations(declaration)];
   }
   return undefined;
 }

@@ -3,8 +3,11 @@
  * hovers as `1 | 2 | 3 | 4` instead of `y | 4`. Unions sort numerically when
  * every member is a number literal and lexically otherwise, tuples print
  * with their readonly prefix, and arrays print structurally, because the
- * tooltip must show the shape, never the name that hides it.
- * @param {import('typescript').TypeChecker} ts - The TypeScript compiler API.
+ * tooltip must show the shape, never the name that hides it. Leaves print
+ * their own structure through TypeScript's `InTypeAlias` format flag, which
+ * spells an alias's definition instead of its name, so the checker's type
+ * objects are only read, never modified.
+ * @param {typeof import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').Type} type - The type to render.
  * @param {import('typescript').TypeChecker} typeChecker - The program checker.
  * @param {boolean} preserveAlias - Keep alias names instead of expanding them.
@@ -43,10 +46,9 @@ export function expandedTypeString(ts, type, typeChecker, preserveAlias, formatF
   const aliasName = type.aliasSymbol === undefined ? undefined : type.aliasSymbol.name;
   const symbolName = type.symbol === undefined ? undefined : type.symbol.name;
   visited.set(type, aliasName === undefined ? symbolName : aliasName);
-  const saved = type.aliasSymbol;
-  if (!preserveAlias) {
-    type.aliasSymbol = undefined;
-  }
+  // InTypeAlias spells the definition of the type it prints instead of
+  // the alias name, which is exactly the stripping mode at this level.
+  const leafFlags = preserveAlias ? formatFlags : formatFlags | ts.TypeFormatFlags.InTypeAlias;
   let rendered;
   if (type.isUnion()) {
     const members = type.types.map(member => expandedTypeString(ts, member, typeChecker, preserveAlias, formatFlags, false, visited));
@@ -78,9 +80,8 @@ export function expandedTypeString(ts, type, typeChecker, preserveAlias, formatF
   } else if (typeChecker.isArrayType(type)) {
     rendered = expandedTypeString(ts, type.typeArguments[0], typeChecker, preserveAlias, formatFlags, false, visited) + '[]';
   } else {
-    rendered = typeChecker.typeToString(type, undefined, formatFlags);
+    rendered = typeChecker.typeToString(type, undefined, leafFlags);
   }
-  type.aliasSymbol = saved;
   visited.delete(type);
   return rendered;
 }

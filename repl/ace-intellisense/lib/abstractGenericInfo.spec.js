@@ -66,7 +66,25 @@ function testJsdocHolderExposesParameter() {
   const info = symbol === undefined ? undefined : abstractGenericInfo(ts, undefined, checker, symbol);
   return info !== undefined && info.targetName === 'Box' && info.params.length === 1 && info.params[0].name === 'T';
 }
+// We want: a JSDoc typedef with split template tags to open one input per
+// tag, because the abstract view reads the same parameter list the checker
+// does, and reading only the first tag leaves Flip one input short.
+function testJsdocSplitTemplatesOpenEveryInput() {
+  const src = `/**
+   * @template A
+   * @template B
+   * @typedef {[B, A]} Flip
+   */
+  const keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbols = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias);
+  const symbol = symbols.find((candidate) => candidate.name === 'Flip');
+  const info = abstractGenericInfo(ts, undefined, checker, symbol);
+  const names = info === undefined ? [] : info.params.map((param) => param.name);
+  return JSON.stringify(names) === JSON.stringify(['A', 'B']);
+}
 export const tests = [
+  testJsdocSplitTemplatesOpenEveryInput,
   testAbstractAliasExposesParameter,
   testAbstractAliasKeepsConstraintNode,
   testAbstractAliasKeepsHolderSymbol,
