@@ -49,3 +49,5 @@ export * from './boxPath.js';
 export * from './specializeTemplateText.js';
 export * from './typedefTypeParameters.js';
 export * from './typedefWrittenType.js';
+export * from './probeAliasText.js';
+export * from './probeTypeNode.js';

@@ -52,6 +52,8 @@ import {tests as boxPathTests} from './lib/boxPath.spec.js';
 import {tests as specializeTemplateTextTests} from './lib/specializeTemplateText.spec.js';
 import {tests as typedefTypeParametersTests} from './lib/typedefTypeParameters.spec.js';
 import {tests as typedefWrittenTypeTests} from './lib/typedefWrittenType.spec.js';
+import {tests as probeAliasTextTests} from './lib/probeAliasText.spec.js';
+import {tests as probeTypeNodeTests} from './lib/probeTypeNode.spec.js';
 import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
   ['aliasMemberInfo', aliasMemberInfoTests],
@@ -105,6 +107,8 @@ const suites = [
   ['specializeTemplateText', specializeTemplateTextTests],
   ['typedefTypeParameters', typedefTypeParametersTests],
   ['typedefWrittenType', typedefWrittenTypeTests],
+  ['probeAliasText', probeAliasTextTests],
+  ['probeTypeNode', probeTypeNodeTests],
   ['editorDig', editorDigTests],
 ];
 let passed = 0;

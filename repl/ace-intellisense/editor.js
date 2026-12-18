@@ -15,6 +15,8 @@ import {
   annotationInfo,
   argumentIndexAtOffset,
   boxPath,
+  probeAliasText,
+  probeTypeNode,
   boxTokens,
   callExpressionAtCallee,
   callOverloadRows,
@@ -147,7 +149,7 @@ const probeName = '__DigProbe__';
 function probeSpecialization(qualified, argTexts, spelled) {
   const problems = [];
   const reference = spelled === undefined ? qualified + '<' + argTexts.join(', ') + '>' : spelled;
-  const probeText = '\ntype ' + probeName + ' = ' + reference + ';\n';
+  const probeText = probeAliasText(exampleFile, probeName, reference);
   const original = virtualFiles[exampleFile];
   virtualFiles[exampleFile] = original + probeText;
   versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
@@ -158,11 +160,9 @@ function probeSpecialization(qualified, argTexts, spelled) {
     probeChecker = program.getTypeChecker();
     const probedFile = program.getSourceFile(exampleFile);
     if (probedFile !== undefined) {
-      const probeDecl = probedFile.statements.find((statement) => {
-        return ts.isTypeAliasDeclaration(statement) && statement.name.getText() === probeName;
-      });
-      if (probeDecl !== undefined && ts.isTypeAliasDeclaration(probeDecl)) {
-        probed = probeChecker.getTypeFromTypeNode(probeDecl.type);
+      const probeNode = probeTypeNode(ts, probedFile, probeName);
+      if (probeNode !== undefined) {
+        probed = probeChecker.getTypeFromTypeNode(probeNode);
         const semantic = program.getSemanticDiagnostics(probedFile);
         const syntactic = program.getSyntacticDiagnostics(probedFile);
         const diagnostics = semantic.concat(syntactic);

@@ -194,13 +194,16 @@ const sharedRegistryTs = {
  * Boots a fresh `editor.js` under the fake browser: the TypeScript module
  * loads through a data URL shim because node cannot run the UMD bundle the
  * browser global path expects, and the query tag keeps each boot isolated.
- * The boot file is the tiny `code-errors.ts`, because every test replaces
- * the text with `setValue` anyway, and the default demo costs seconds of
- * type checking per boot for a document nobody reads.
+ * The boot file defaults to the tiny `code-errors.ts`, because every test
+ * replaces the text with `setValue` anyway, and the default demo costs
+ * seconds of type checking per boot for a document nobody reads. The boot
+ * file's extension picks the language for good, so JSDoc journeys boot on
+ * a `.js` file.
  * @param {string} tag - The cache-busting tag.
+ * @param {string} [codeFile] - The boot file under `code/`.
  * @returns {Promise<{mod: object, done: Function}>} Editor module plus restore.
  */
-async function bootEditor(tag) {
+async function bootEditor(tag, codeFile = 'code-errors.ts') {
   const restoreBrowser = installFakeBrowser();
   const savedFetch = globalThis.fetch;
   const savedAce = globalThis.ace;
@@ -214,7 +217,7 @@ async function bootEditor(tag) {
   // The tag keeps the shim itself distinct per boot, because node caches
   // data URL imports and a cached shim would skip repopulating exports.
   const shim = 'data:text/javascript,window.module.exports=window.__ts;//' + tag;
-  globalThis.location.search = '?code=code-errors.ts&ts=' + encodeURIComponent(shim);
+  globalThis.location.search = '?code=' + codeFile + '&ts=' + encodeURIComponent(shim);
   const mod = await import('./editor.js?case=' + tag);
   return {
     mod,
@@ -399,7 +402,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -1879,4 +1882,151 @@ async function testPartialAliasNameShowsNoInputs() {
   } finally {
     done();
   }
+}
+/**
+ * Clicking Flip in the JSDoc FlippedTodoDone preview opens Flip with both
+ * written inputs, because the typedef spreads its parameters over two
+ * template tags and both belong to it, and the specialization evaluates with
+ * no error, because a JavaScript file probes through a JSDoc typedef rather
+ * than a TypeScript only type alias.
+ * @returns {Promise<boolean>} True when both inputs carry over and the readout is clean.
+ */
+async function testJsdocFlipBoxKeepsBothInputs() {
+  const {mod, done} = await bootEditor('jsdoc-flip-box', 'code-00.js');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.js'), 'utf8');
+    digAnnotation(mod, src, '@type {FlippedTodoDone}', 'FlippedTodoDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const [preview] = allByClass(rows, 'dig-preview');
+    const [flip] = allByClass(preview, 'dig-token').filter((node) => {
+      return typeof node.onclick === 'function' && dump(node) === 'Flip<Todo, DoubleValue<"title">>';
+    });
+    if (flip === undefined) {
+      console.warn('expected a clickable Flip box, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    flip.fire('click', {
+      stopPropagation() {},
+    });
+    await sleep(450);
+    const inputs = allByClass(rows, 'dig-input').map((input) => input.value);
+    const expected = ['Todo', 'DoubleValue<"title">'];
+    if (JSON.stringify(inputs) !== JSON.stringify(expected)) {
+      console.warn('expected both written Flip inputs, got: ' + JSON.stringify(inputs));
+      return false;
+    }
+    const text = dump(rows);
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (text.includes('Flip<Todo, DoubleValue<"title">> = [DoubleValue<"title">, Todo]') === false) {
+      console.warn('expected the specialized readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * JSDoc generics the declaration journeys below wake: Flip spreads its
+ * parameters over two template tags, Pair names both on one comma tag, and
+ * Greet constrains its only parameter to string.
+ */
+const jsdocGenericsSource = `/**
+ * @template A
+ * @template B
+ * @typedef {[B, A]} Flip
+ */
+/**
+ * @template A, B
+ * @typedef {{first: A, second: B}} Pair
+ */
+/**
+ * @template {string} Name
+ * @typedef {\`hello \${Name}\`} Greet
+ */
+const keep = 1;`;
+/**
+ * Wakes one JSDoc generic from its declaration in a JavaScript editor, types
+ * the values into its inputs and reads the outcome, because the journeys
+ * below differ only in the alias and the values.
+ * @param {string} name - The typedef name to wake.
+ * @param {Array<string>} values - One value per input, positionally.
+ * @returns {Promise<{inputs: number, errors: number, results: number, text: string}>} The outcome.
+ */
+async function jsdocDeclarationOutcome(name, values) {
+  const {mod, done} = await bootEditor('jsdoc-declaration-' + name + '-' + values.join('-'), 'code-00.js');
+  try {
+    digAnnotation(mod, jsdocGenericsSource, '} ' + name, name);
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    await fillInputs(inputs, values);
+    return {
+      inputs: inputs.length,
+      errors: allByClass(rows, 'dig-error').length,
+      results: allByClass(rows, 'dig-result').length,
+      text: dump(rows),
+    };
+  } finally {
+    done();
+  }
+}
+/**
+ * Typing values into the split template Flip evaluates cleanly, even with
+ * an object input whose braces sit inside the probe's own typedef braces,
+ * because a JavaScript file probes through a JSDoc typedef the checker
+ * accepts instead of a TypeScript only type alias.
+ * @returns {Promise<boolean>} True when the Flip readout is clean.
+ */
+async function testJsdocFlipInputsSpecialize() {
+  const outcome = await jsdocDeclarationOutcome('Flip', ['string', '{a: 1}']);
+  const readout = 'Flip<string, {a: 1}> = [{ a: 1; }, string]';
+  if (outcome.inputs !== 2 || outcome.errors > 0 || outcome.text.includes(readout) === false) {
+    console.warn('expected a clean Flip readout, got: ' + outcome.text.slice(0, 800));
+    return false;
+  }
+  return true;
+}
+/**
+ * The comma spelling of one template tag opens the same two inputs as the
+ * split spelling, because both declare every parameter of the typedef.
+ * @returns {Promise<boolean>} True when the Pair readout is clean.
+ */
+async function testJsdocCommaTemplateInputsSpecialize() {
+  const outcome = await jsdocDeclarationOutcome('Pair', ['1', '"b"']);
+  const readout = 'Pair<1, "b"> = { first: 1; second: "b"; }';
+  if (outcome.inputs !== 2 || outcome.errors > 0 || outcome.text.includes(readout) === false) {
+    console.warn('expected a clean Pair readout, got: ' + outcome.text.slice(0, 800));
+    return false;
+  }
+  return true;
+}
+/**
+ * A constrained single template typedef specializes: Greet with "Bob" reads
+ * out the template literal with no error, because only a checker verdict on
+ * the input may surface, never a complaint about the probe's spelling.
+ * @returns {Promise<boolean>} True when the greeted readout is clean.
+ */
+async function testJsdocGreetSpecializes() {
+  const outcome = await jsdocDeclarationOutcome('Greet', ['"Bob"']);
+  if (outcome.errors > 0 || outcome.text.includes('Greet<"Bob"> = "hello Bob"') === false) {
+    console.warn('expected the greeted readout, got: ' + outcome.text.slice(0, 800));
+    return false;
+  }
+  return true;
+}
+/**
+ * A number input to Greet reports the string constraint and reads out
+ * nothing, because the checker rejects it exactly as it would at a use site.
+ * @returns {Promise<boolean>} True when one error and no readout render.
+ */
+async function testJsdocGreetReportsConstraint() {
+  const outcome = await jsdocDeclarationOutcome('Greet', ['1']);
+  if (outcome.errors !== 1 || outcome.results > 0) {
+    console.warn('expected one constraint error, got: ' + outcome.text.slice(0, 800));
+    return false;
+  }
+  return true;
 }

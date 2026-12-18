@@ -27,6 +27,41 @@ function testJsdocGenericListsParam() {
   const params = typedefTypeParameters(ts, symbol === undefined ? undefined : symbol.getDeclarations()[0]);
   return params !== undefined && params.length === 1 && params[0].getText() === 'T';
 }
+// We want: a JSDoc generic split over several template tags to list every
+// parameter in tag order, because each tag adds one input and stopping at
+// the first one truncates Flip<A, B> to Flip<A>, which the checker then
+// rejects for missing an argument.
+function testJsdocSplitTemplatesListEveryParam() {
+  const src = `/**
+   * @template A
+   * @template B
+   * @typedef {[B, A]} Flip
+   */
+  const keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbols = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias);
+  const symbol = symbols.find((candidate) => candidate.name === 'Flip');
+  const declaration = symbol === undefined ? undefined : symbol.getDeclarations()[0];
+  const params = typedefTypeParameters(ts, declaration);
+  const names = params === undefined ? undefined : params.map((param) => param.name.text);
+  return JSON.stringify(names) === JSON.stringify(['A', 'B']);
+}
+// We want: the comma spelling of one template tag to list the same two
+// parameters as the split spelling, because both declare Flip<A, B>.
+function testJsdocCommaTemplateListsEveryParam() {
+  const src = `/**
+   * @template A, B
+   * @typedef {[B, A]} Flip
+   */
+  const keep = 1;`;
+  const {ts, checker, sourceFile} = specService(src, 'example.js');
+  const symbols = checker.getSymbolsInScope(sourceFile, ts.SymbolFlags.TypeAlias);
+  const symbol = symbols.find((candidate) => candidate.name === 'Flip');
+  const declaration = symbol === undefined ? undefined : symbol.getDeclarations()[0];
+  const params = typedefTypeParameters(ts, declaration);
+  const names = params === undefined ? undefined : params.map((param) => param.name.text);
+  return JSON.stringify(names) === JSON.stringify(['A', 'B']);
+}
 // We want: a JSDoc plain alias to list nothing, because without a template
 // tag there are no inputs to fill even though the typedef itself is real.
 function testJsdocPlainListsEmpty() {
@@ -48,6 +83,8 @@ export const tests = [
   testTsGenericListsParam,
   testTsPlainListsEmpty,
   testJsdocGenericListsParam,
+  testJsdocSplitTemplatesListEveryParam,
+  testJsdocCommaTemplateListsEveryParam,
   testJsdocPlainListsEmpty,
   testNonTypedefResolvesUndefined,
 ];
