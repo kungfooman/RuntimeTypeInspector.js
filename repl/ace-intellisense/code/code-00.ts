@@ -100,4 +100,13 @@ both;
 // line, so neither view is left without a clicked type.
 const spare: Todo = {title: "A", description: "B", completed: true};
 const loud = stringify(42);
+// Nested templates threading values through hierarchies: Flip swaps its
+// arguments while DoubleValue doubles its own, so digging Flip shows two
+// inputs and drilling into the nested DoubleValue shows one. The flipped
+// intersection keeps the completed flag beside the swapped pair.
+type Flip<A, B> = [B, A];
+type DoubleValue<A> = [A, A];
+type FlippedTodoDone = Flip<Todo, DoubleValue<"title">> & {completed: boolean};
+const flipped: FlippedTodoDone = Object.assign([["title", "title"], {title: "A", description: "B", completed: true}], {completed: true});
+flipped;
           

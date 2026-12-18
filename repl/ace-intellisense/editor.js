@@ -14,6 +14,7 @@ import {
   aliasWrittenReference,
   annotationInfo,
   argumentIndexAtOffset,
+  boxPath,
   boxTokens,
   callExpressionAtCallee,
   callOverloadRows,
@@ -22,6 +23,7 @@ import {
   completionsAtOffset,
   createLanguageServiceHost,
   deepestNodeAtPosition,
+  developedAliasTokens,
   digDeclaration,
   digTrail,
   editorLanguage,
@@ -43,6 +45,7 @@ import {
   resolveCodePath,
   rowColumnToOffset,
   signatureBoxes,
+  specializeTemplateText,
   syntaxRows,
   typeReferenceAtName,
   typeShapeTree,
@@ -98,6 +101,7 @@ editor.selection.clearSelection();
 // click reloads the editor on that file while keeping a custom ?ts= compiler.
 export const codeFiles = [
   'code-00.ts',
+  'code-00.js',
   'code-01.js',
   'code-02.ts',
   'code-03.ts',
@@ -140,9 +144,10 @@ let liveInputs = [];
 // copy of the file, resolved, then removed, so typing an unknown name shows
 // the checker's diagnostic instead of guessing.
 const probeName = '__DigProbe__';
-function probeSpecialization(qualified, argTexts) {
+function probeSpecialization(qualified, argTexts, spelled) {
   const problems = [];
-  const probeText = '\ntype ' + probeName + ' = ' + qualified + '<' + argTexts.join(', ') + '>;\n';
+  const reference = spelled === undefined ? qualified + '<' + argTexts.join(', ') + '>' : spelled;
+  const probeText = '\ntype ' + probeName + ' = ' + reference + ';\n';
   const original = virtualFiles[exampleFile];
   virtualFiles[exampleFile] = original + probeText;
   versions[exampleFile] = (parseInt(versions[exampleFile]) + 1).toString();
@@ -439,9 +444,16 @@ function aliasEntry(checker, label, type, alias) {
     label,
     type,
     symbol: alias.symbol,
-    tokens: boxTokens(ts, checker, alias.node, []),
-    rows: alias.members.map((member) => {
-      return {label: member.text, kind: 'member', symbol: undefined, type: member.type};
+    alias,
+    developed: [],
+    tokens: developedAliasTokens(ts, checker, alias, []),
+    rows: alias.members.map((member, index) => {
+      // A side earns its toggle only when developing changes the text:
+      // primitives develop to themselves, while objects, tuples, unions and
+      // references all spell something new worth expanding in place.
+      const spelled = headerTokens(ts, checker, member.type).map((token) => token.text).join('');
+      const developable = spelled !== member.text;
+      return {label: member.text, kind: 'member', symbol: undefined, type: member.type, side: index, developable};
     }),
   };
 }
@@ -451,6 +463,49 @@ function openBoxWhole(token, generic) {
     return;
   }
   const checker = services.getProgram().getTypeChecker();
+  // A formula box develops in place when development changes its text:
+  // DoubleValue<"title"> becomes ["title", "title"] while its siblings
+  // stay written, because drilling away destroys the view the click came
+  // from. Boxes whose development spells the same text (Todo, an unbound
+  // Double<Value>) keep drilling, and preview and probe boxes live outside
+  // the rendered formula tree and never reach this branch.
+  if (current !== undefined && current.alias !== undefined && token.type !== undefined) {
+    const shown = current.rendered === undefined ? current.tokens : current.rendered;
+    const path = shown === undefined ? undefined : boxPath(shown, token);
+    if (path !== undefined) {
+      const spelled = headerTokens(ts, checker, token.type).map((part) => part.text).join('');
+      if (spelled !== token.text) {
+        const developed = current.developed === undefined ? [] : current.developed.slice();
+        developed.push(path);
+        current.developed = developed;
+        renderDig();
+        return;
+      }
+    }
+  }
+  // A template box specializes with the enclosing inputs: clicking
+  // `hello ${Name}` in the Greet preview evaluates to "hello Bob" when the
+  // view binds Name, because the declaration alone leaves every placeholder
+  // bare. Values that are still bare parameters or nest another template
+  // stay unresolved, so the box keeps its old drill instead of probing
+  // something half-bound.
+  if (current !== undefined) {
+    const specialized = specializeTemplateText(token.text, scopeOf(current));
+    if (specialized !== undefined) {
+      let probed;
+      try {
+        probed = probeSpecialization('', [], specialized);
+      } catch {
+        probed = undefined;
+      }
+      if (probed !== undefined && probed.type !== undefined && probed.problems.length === 0) {
+        const entry = {label: boxLabel(token), type: probed.type, symbol: current.symbol, rows: typeShapeTree(ts, probed.type, probed.checker)};
+        trail = digTrail(trail, {direction: 'push', entry});
+        renderDig();
+        return;
+      }
+    }
+  }
   const whole = token.type;
   if (whole === undefined) {
     return;
@@ -582,7 +637,7 @@ function digBoundTarget(generic, index) {
   const target = generic.params[index];
   openRow({label: target.name + ' = ' + generic.args[index], type: argType, symbol: target.symbol, kind: 'typeparam'});
 }
-function appendDigRow(container, row) {
+function appendDigRow(container, row, entry) {
   const button = document.createElement('button');
   button.className = 'dig-row';
   if (row.matches === false) {
@@ -593,6 +648,31 @@ function appendDigRow(container, row) {
   kind.textContent = row.kind;
   button.append(kind);
   button.append(document.createTextNode(row.label));
+  // The toggle develops one alias side in place while the row click keeps
+  // drilling into it: the entry owns the expansion list, so crumbs carry
+  // it back and forth for free. Collapsing a member also drops the nested
+  // expansions beneath it, since they name boxes inside the restored side.
+  if (entry !== undefined && row.side !== undefined && row.developable === true) {
+    const toggle = document.createElement('span');
+    const under = (developed) => {
+      return Array.isArray(developed) ? developed[0] === row.side : developed === row.side;
+    };
+    const open = entry.developed !== undefined && entry.developed.some((developed) => under(developed));
+    toggle.className = open ? 'dig-toggle dig-toggle-open' : 'dig-toggle';
+    toggle.textContent = open ? '−' : '+';
+    toggle.onclick = (event) => {
+      event.stopPropagation();
+      const developed = entry.developed === undefined ? [] : entry.developed.slice();
+      if (developed.some((kept) => under(kept))) {
+        entry.developed = developed.filter((kept) => under(kept) === false);
+      } else {
+        developed.push(row.side);
+        entry.developed = developed;
+      }
+      renderDig();
+    };
+    button.append(toggle);
+  }
   button.onclick = () => {
     openRow(row);
   };
@@ -740,7 +820,16 @@ function renderDig() {
       appendBoxToken(header, token, scope);
     });
   } else if (current.tokens !== undefined) {
-    current.tokens.forEach((token) => {
+    // A developed side splices its evaluated tokens into the written
+    // formula, so one member expands in place while its siblings stay put.
+    // The empty list keeps the plain tokens, which bite-proves the splice
+    // adds nothing when nothing is expanded. The rendered tree is kept on
+    // the entry because the next render rebuilds fresh token objects and
+    // only the displayed ones match a click by identity.
+    const expanded = current.alias === undefined || current.developed === undefined ? [] : current.developed;
+    const tokens = expanded.length === 0 ? current.tokens : developedAliasTokens(ts, checker, current.alias, expanded);
+    current.rendered = tokens;
+    tokens.forEach((token) => {
       appendHeaderToken(header, token, current);
     });
   } else if (current.header === undefined) {
@@ -919,7 +1008,7 @@ function renderDig() {
         expandedTypeString(ts, probed.type, liveChecker, false, 0);
       liveBox.append(result);
       typeShapeTree(ts, probed.type, liveChecker).forEach((row) => {
-        appendDigRow(liveBox, row);
+        appendDigRow(liveBox, row, current);
       });
     };
     inputs.forEach((input) => {
@@ -934,7 +1023,7 @@ function renderDig() {
     if (generic.abstract === true) {
       appendHeadline('Abstract shape');
       typeShapeTree(ts, current.type, checker).forEach((row) => {
-        appendDigRow(digRowsBox, row);
+        appendDigRow(digRowsBox, row, current);
       });
     }
     // Generic entries end here: falling through would render the resolved
@@ -951,7 +1040,7 @@ function renderDig() {
     return;
   }
   appendHeadline('Dig deeper');
-  const buttons = rows.map((row) => appendDigRow(digRowsBox, row));
+  const buttons = rows.map((row) => appendDigRow(digRowsBox, row, current));
   if (current.focus !== undefined) {
     const focused = buttons[current.focus];
     if (focused !== undefined) {

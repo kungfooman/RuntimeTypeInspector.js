@@ -334,7 +334,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs];
 export {bootEditor, allByClass};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -990,6 +990,547 @@ async function testCallShowsCalleeDecl() {
     }
     if (allByClass(rows, 'dig-error').length > 0) {
       console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Flip opens two live inputs: digging the Flip name shows blank A and B
+ * inputs, and filling them specializes the readout, because each hierarchy
+ * level owns its own flat input record.
+ * @returns {Promise<boolean>} True when both inputs specialize the readout.
+ */
+async function testFlipShowsTwoInputs() {
+  const {mod, done} = await bootEditor('flip-two-inputs');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Flip');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input');
+    if (inputs.length !== 2 || inputs[0].value !== '' || inputs[1].value !== '') {
+      console.warn('expected two blank Flip inputs, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    inputs[0].value = 'Todo';
+    inputs[0].fire('input');
+    inputs[1].value = 'DoubleValue<"title">';
+    inputs[1].fire('input');
+    await sleep(450);
+    const text = dump(rows);
+    if (text.includes('Flip<Todo, DoubleValue<"title">>') === false) {
+      console.warn('expected the specialized readout, got: ' + text.slice(0, 800));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The flipped intersection keeps both sides: digging FlippedTodoDone shows
+ * the Flip side and the object side as member rows under the written
+ * formula, because hierarchy levels below the formula stay navigable.
+ * @returns {Promise<boolean>} True when both sides render.
+ */
+async function testFlippedTodoDoneShowsSides() {
+  const {mod, done} = await bootEditor('flipped-sides');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'FlippedTodoDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const text = dump(rows);
+    if (allByClass(rows, 'dig-row').length !== 2) {
+      console.warn('expected two member rows, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('Flip<Todo, DoubleValue<"title">>') === false || text.includes('{completed: boolean}') === false) {
+      console.warn('expected both sides, got: ' + text.slice(0, 800));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A nested box develops in place: clicking the inner DoubleValue box inside
+ * the FlippedTodoDone formula expands just that box while the sibling and
+ * the outer formula stay written, because drilling away destroys the view
+ * the click came from.
+ * @returns {Promise<boolean>} True when the nested box develops without pushing.
+ */
+async function testNestedBoxDevelopsInPlace() {
+  const {mod, done} = await bootEditor('nested-develops');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'FlippedTodoDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [header] = allByClass(rows, 'dig-header');
+    // The shortest match is the inner box: the outer Flip side box contains
+    // the same text and would develop the whole member instead.
+    const boxes = allByClass(header, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('DoubleValue'))
+      .sort((left, right) => dump(left).length - dump(right).length);
+    if (boxes.length === 0) {
+      console.warn('expected a nested DoubleValue box, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    if (allByClass(trail, 'crumb').length !== 1) {
+      console.warn('expected no drill, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const [developed] = allByClass(rows, 'dig-header');
+    const text = dump(developed);
+    if (text.includes('["title", "title"]') === false || text.includes('Flip<Todo,') === false) {
+      console.warn('expected the developed box inside its formula, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('{completed: boolean}') === false) {
+      console.warn('expected the sibling to stay written, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (dump(rows).includes('type FlippedTodoDone = Flip<Todo, DoubleValue<"title">> & {completed: boolean};') === false) {
+      console.warn('expected the full type to survive, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A preview template specializes with the enclosing inputs: clicking
+ * `hello ${Name}` in the Greet preview evaluates to "hello Bob" when the
+ * view binds Name, because the declaration alone leaves every placeholder
+ * bare.
+ * @returns {Promise<boolean>} True when the template evaluates in place.
+ */
+async function testTemplateBoxSpecializesToBoundValue() {
+  const {mod, done} = await bootEditor('template-bound');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digAnnotation(mod, src, 'const greet:', 'Greet');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [preview] = allByClass(rows, 'dig-preview');
+    const [template] = allByClass(preview, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('hello'));
+    if (template === undefined) {
+      console.warn('expected a clickable template box, got: ' + dump(preview ?? rows).slice(0, 500));
+      return false;
+    }
+    template.fire('click', {
+      stopPropagation() {},
+    });
+    if (allByClass(trail, 'crumb').length !== 2) {
+      console.warn('expected a specialized crumb, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const [header] = allByClass(rows, 'dig-header');
+    if (dump(header).includes('"hello Bob"') === false) {
+      console.warn('expected the evaluated template, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    if (dump(rows).includes('type Greet<Name extends string>') === false) {
+      console.warn('expected the Greet declaration, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    if (allByClass(rows, 'dig-error').length > 0) {
+      console.warn('expected no error, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * The developed box drills back to its input view: clicking the developed
+ * DoubleValue box opens one A input prefilled with "title", because the
+ * developed wrapper keeps the origin handle instead of becoming dead text.
+ * @returns {Promise<boolean>} True when the wrapper drills to the prefilled input.
+ */
+async function testNestedDoubleValuePrefillsTitle() {
+  const {mod, done} = await bootEditor('nested-prefill');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'FlippedTodoDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [header] = allByClass(rows, 'dig-header');
+    // The shortest match is the inner box: the outer Flip side box contains
+    // the same text and would develop the whole member instead.
+    const boxes = allByClass(header, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('DoubleValue'))
+      .sort((left, right) => dump(left).length - dump(right).length);
+    if (boxes.length === 0) {
+      console.warn('expected a nested DoubleValue box, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    if (allByClass(trail, 'crumb').length !== 1) {
+      console.warn('expected the develop step to stay put, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    // The developed wrapper drills back to the input view: developing keeps
+    // the formula, and the wrapper keeps the origin handle for the drill.
+    const [developed] = allByClass(rows, 'dig-header');
+    const [wrapper] = allByClass(developed, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('["title"'));
+    if (wrapper === undefined) {
+      console.warn('expected a developed wrapper box, got: ' + dump(developed).slice(0, 500));
+      return false;
+    }
+    wrapper.fire('click', {
+      stopPropagation() {},
+    });
+    if (allByClass(trail, 'crumb').length !== 2) {
+      console.warn('expected a nested crumb, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const [input] = allByClass(rows, 'dig-input');
+    if (input === undefined || input.value !== '"title"') {
+      console.warn('expected a prefilled title input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A nested edit leaves the parent expansion alone: developing the nested
+ * box, drilling through its wrapper, and typing in the input specializes
+ * the nested readout, and going back shows the developed parent formula,
+ * because the entry owns its expansion list across crumbs.
+ * @returns {Promise<boolean>} True when the developed parent survives.
+ */
+async function testNestedEditKeepsParentFormula() {
+  const {mod, done} = await bootEditor('nested-parent-formula');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'FlippedTodoDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [header] = allByClass(rows, 'dig-header');
+    const boxes = allByClass(header, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('DoubleValue'))
+      .sort((left, right) => dump(left).length - dump(right).length);
+    if (boxes.length === 0) {
+      console.warn('expected a nested DoubleValue box, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    const [developed] = allByClass(rows, 'dig-header');
+    const [wrapper] = allByClass(developed, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('["title"'));
+    if (wrapper === undefined) {
+      console.warn('expected a developed wrapper box, got: ' + dump(developed).slice(0, 500));
+      return false;
+    }
+    wrapper.fire('click', {
+      stopPropagation() {},
+    });
+    const [input] = allByClass(rows, 'dig-input');
+    if (input === undefined) {
+      console.warn('expected a nested input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    input.value = '"completed"';
+    input.fire('input');
+    await sleep(450);
+    if (dump(rows).includes('DoubleValue<"completed">') === false) {
+      console.warn('expected the nested readout, got: ' + dump(rows).slice(0, 800));
+      return false;
+    }
+    const [first] = allByClass(trail, 'crumb');
+    first.fire('click');
+    const [back] = allByClass(rows, 'dig-header');
+    if (dump(back).includes('["title", "title"]') === false) {
+      console.warn('expected the developed parent back, got: ' + dump(back).slice(0, 500));
+      return false;
+    }
+    if (dump(rows).includes('type FlippedTodoDone = Flip<Todo, DoubleValue<"title">> & {completed: boolean};') === false) {
+      console.warn('expected the full type to survive, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A named box drills instead of developing: clicking the inner Todo box in
+ * the FlippedTodoDone formula pushes the interface view, because developing
+ * spells the same text and the box only develops when the expansion changes
+ * what the formula shows.
+ * @returns {Promise<boolean>} True when the Todo click drills.
+ */
+async function testNamedBoxDrillsOn() {
+  const {mod, done} = await bootEditor('named-drills');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'FlippedTodoDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [header] = allByClass(rows, 'dig-header');
+    const [todo] = allByClass(header, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node) === 'Todo');
+    if (todo === undefined) {
+      console.warn('expected a clickable Todo box, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    todo.fire('click', {
+      stopPropagation() {},
+    });
+    if (allByClass(trail, 'crumb').length !== 2) {
+      console.warn('expected the drill to push, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    if (dump(rows).includes('interface Todo {') === false) {
+      console.warn('expected the interface view, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A developed side keeps its sibling: expanding the Pick side of
+ * TodoTitleOrDone renders `{ title: string; }` in place while the object
+ * side stays on its written formula, because developing one member must
+ * never collapse the other.
+ * @returns {Promise<boolean>} True when the Pick side develops in place.
+ */
+async function testDevelopedPickSideKeepsObjectSide() {
+  const {mod, done} = await bootEditor('develop-pick-side');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    if (header === undefined || dump(header).includes('title: string') === true) {
+      console.warn('expected the undeveloped formula first, got: ' + dump(header ?? rows).slice(0, 500));
+      return false;
+    }
+    const toggles = allByClass(rows, 'dig-toggle');
+    if (toggles.length !== 2) {
+      console.warn('expected two side toggles, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    toggles[0].fire('click', {
+      stopPropagation() {},
+    });
+    const [developed] = allByClass(rows, 'dig-header');
+    const text = dump(developed);
+    if (text.includes('title: string') === false) {
+      console.warn('expected the developed Pick side, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('{completed: boolean}') === false) {
+      console.warn('expected the object side to stay written, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('Pick<Todo, "title">') === true) {
+      console.warn('expected the Pick formula to be replaced, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Collapsing restores the formula: toggling the developed Pick side again
+ * shows the written intersection, because expansion is view state the user
+ * can always undo.
+ * @returns {Promise<boolean>} True when the formula returns.
+ */
+async function testCollapsedSideRestoresFormula() {
+  const {mod, done} = await bootEditor('collapse-pick-side');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const [toggle] = allByClass(rows, 'dig-toggle');
+    if (toggle === undefined) {
+      console.warn('expected a side toggle, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    toggle.fire('click', {
+      stopPropagation() {},
+    });
+    const [open] = allByClass(rows, 'dig-toggle-open');
+    if (open === undefined) {
+      console.warn('expected an open toggle, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    open.fire('click', {
+      stopPropagation() {},
+    });
+    const [header] = allByClass(rows, 'dig-header');
+    const text = dump(header);
+    if (text.includes('title: string') === true) {
+      console.warn('expected no developed side left, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (text.includes('Pick<Todo, "title"> & {completed: boolean}') === false) {
+      console.warn('expected the written formula back, got: ' + text.slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A developed member still drills: clicking title inside the developed
+ * Pick side lands on the property dig, because developing only changes the
+ * spelling while every token keeps its target.
+ * @returns {Promise<boolean>} True when the developed title drills down.
+ */
+async function testDevelopedTitleDrillsToProperty() {
+  const {mod, done} = await bootEditor('develop-then-drill');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const [toggle] = allByClass(rows, 'dig-toggle');
+    if (toggle === undefined) {
+      console.warn('expected a side toggle, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    toggle.fire('click', {
+      stopPropagation() {},
+    });
+    const [header] = allByClass(rows, 'dig-header');
+    const [title] = allByClass(header, 'dig-token').filter((node) => {
+      return typeof node.onclick === 'function' && dump(node) === 'title';
+    });
+    if (title === undefined) {
+      console.warn('expected a clickable developed title, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    title.fire('click');
+    const trail = globalThis.document.getElementById('digtrail');
+    if (allByClass(trail, 'crumb').length !== 2) {
+      console.warn('expected a drilled crumb, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const [landed] = allByClass(rows, 'dig-header');
+    if (dump(landed).includes('title: string') === false) {
+      console.warn('expected the property view, got: ' + dump(landed).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Expansion rides the crumbs: developing the Pick side, drilling into it
+ * and going back keeps the developed header, and going forward returns to
+ * the drill, because the entry owns its expansion list.
+ * @returns {Promise<boolean>} True when crumbs preserve the expansion.
+ */
+async function testDevelopedSideSurvivesCrumbs() {
+  const {mod, done} = await bootEditor('develop-crumbs');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [toggle] = allByClass(rows, 'dig-toggle');
+    if (toggle === undefined) {
+      console.warn('expected a side toggle, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    toggle.fire('click', {
+      stopPropagation() {},
+    });
+    const [pick] = allByClass(rows, 'dig-row').filter((node) => {
+      return dump(node).includes('Pick<Todo, "title">');
+    });
+    if (pick === undefined) {
+      console.warn('expected the Pick member row, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    pick.fire('click');
+    if (allByClass(trail, 'crumb').length !== 2) {
+      console.warn('expected two crumbs after the drill, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const [first, second] = allByClass(trail, 'crumb');
+    first.fire('click');
+    const [back] = allByClass(rows, 'dig-header');
+    if (dump(back).includes('title: string') === false) {
+      console.warn('expected the developed header back, got: ' + dump(back).slice(0, 500));
+      return false;
+    }
+    second.fire('click');
+    const [forward] = allByClass(rows, 'dig-header');
+    if (dump(forward).includes('{completed: boolean}') === true) {
+      console.warn('expected the drill view forward, got: ' + dump(forward).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A formula side box develops in place: clicking Pick in the
+ * `Pick<Todo, "title"> & {completed: boolean}` header expands that member
+ * while the sibling stays written, because drilling away destroys the view
+ * the click came from. Inner parts keep drilling; only sides develop.
+ * @returns {Promise<boolean>} True when the Pick box develops without pushing.
+ */
+async function testPickBoxDevelopsSideInPlace() {
+  const {mod, done} = await bootEditor('pick-box-develops');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [header] = allByClass(rows, 'dig-header');
+    const boxes = allByClass(header, 'dig-token')
+      .filter((node) => typeof node.onclick === 'function' && dump(node).includes('Pick<Todo'))
+      .sort((left, right) => dump(right).length - dump(left).length);
+    if (boxes.length === 0) {
+      console.warn('expected a clickable Pick box, got: ' + dump(header).slice(0, 500));
+      return false;
+    }
+    boxes[0].fire('click', {
+      stopPropagation() {},
+    });
+    if (allByClass(trail, 'crumb').length !== 1) {
+      console.warn('expected no drill, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    const [developed] = allByClass(rows, 'dig-header');
+    const text = dump(developed);
+    if (text.includes('title: string') === false || text.includes('{completed: boolean}') === false) {
+      console.warn('expected the developed side with its sibling, got: ' + text.slice(0, 500));
+      return false;
+    }
+    if (dump(rows).includes('type TodoTitleOrDone = Pick<Todo, "title"> & {completed: boolean};') === false) {
+      console.warn('expected the full type to survive, got: ' + dump(rows).slice(0, 500));
       return false;
     }
     return true;

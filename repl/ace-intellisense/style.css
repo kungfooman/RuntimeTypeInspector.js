@@ -250,6 +250,16 @@ body {
   font-size: 11px;
   margin-right: 6px;
 }
+#digrows .dig-toggle {
+  color: #8a8a8a;
+  font-size: 11px;
+  margin-left: 6px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+#digrows .dig-toggle-open {
+  color: #4ec9b0;
+}
 #digrows .dig-empty {
   padding: 8px 14px;
   color: #8a8a8a;
