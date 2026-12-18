@@ -134,9 +134,69 @@ function createFakeAce() {
   };
 }
 /**
+ * Divides every timer delay while an editor is booted. The editor's input
+ * debounce and the spec's own settle sleeps shrink by the same factor, so
+ * their order (debounce fires before the sleep ends) is unchanged while the
+ * suite stops spending real seconds waiting.
+ */
+const timeScale = 50;
+/**
+ * One registry for the lib files of every boot: each fresh editor builds its
+ * own language service, and the shared registry hands it the already parsed
+ * libs instead of parsing the same unchanged texts again.
+ */
+const libRegistry = ts.createDocumentRegistry();
+/**
+ * Registry methods whose first argument names the document they touch.
+ */
+const documentMethods = new Set([
+  'acquireDocument',
+  'acquireDocumentWithKey',
+  'updateDocument',
+  'updateDocumentWithKey',
+  'releaseDocument',
+  'releaseDocumentWithKey',
+]);
+/**
+ * Builds a registry that shares only lib files across boots. Every boot
+ * names its document `code.ts` and restarts its version counter, and a
+ * registry reuses a cached tree whenever name and version match, so a shared
+ * entry would hand one test the source of an earlier one. The demo document
+ * therefore lives in a registry private to the boot.
+ * @returns {object} The routing document registry.
+ */
+function libSharingRegistry() {
+  const ownRegistry = ts.createDocumentRegistry();
+  return new Proxy(ownRegistry, {
+    get(target, name) {
+      if (!documentMethods.has(name)) {
+        return target[name];
+      }
+      return (fileName, ...rest) => {
+        const isLib = /(^|\/)lib\.[^/]*\.d\.ts$/.test(fileName);
+        const registry = isLib ? libRegistry : ownRegistry;
+        return registry[name](fileName, ...rest);
+      };
+    },
+  });
+}
+/**
+ * The TypeScript module the editor sees: identical, except that new
+ * language services reuse the lib files parsed by earlier boots.
+ */
+const sharedRegistryTs = {
+  ...ts,
+  createLanguageService(host) {
+    return ts.createLanguageService(host, libSharingRegistry());
+  },
+};
+/**
  * Boots a fresh `editor.js` under the fake browser: the TypeScript module
  * loads through a data URL shim because node cannot run the UMD bundle the
  * browser global path expects, and the query tag keeps each boot isolated.
+ * The boot file is the tiny `code-errors.ts`, because every test replaces
+ * the text with `setValue` anyway, and the default demo costs seconds of
+ * type checking per boot for a document nobody reads.
  * @param {string} tag - The cache-busting tag.
  * @returns {Promise<{mod: object, done: Function}>} Editor module plus restore.
  */
@@ -144,17 +204,22 @@ async function bootEditor(tag) {
   const restoreBrowser = installFakeBrowser();
   const savedFetch = globalThis.fetch;
   const savedAce = globalThis.ace;
+  const savedSetTimeout = globalThis.setTimeout;
   globalThis.fetch = stubFetch;
   globalThis.ace = createFakeAce();
-  globalThis.window.__ts = ts;
+  globalThis.window.__ts = sharedRegistryTs;
+  globalThis.setTimeout = (callback, delay = 0, ...args) => {
+    return savedSetTimeout(callback, delay / timeScale, ...args);
+  };
   // The tag keeps the shim itself distinct per boot, because node caches
   // data URL imports and a cached shim would skip repopulating exports.
   const shim = 'data:text/javascript,window.module.exports=window.__ts;//' + tag;
-  globalThis.location.search = '?ts=' + encodeURIComponent(shim);
+  globalThis.location.search = '?code=code-errors.ts&ts=' + encodeURIComponent(shim);
   const mod = await import('./editor.js?case=' + tag);
   return {
     mod,
     done() {
+      globalThis.setTimeout = savedSetTimeout;
       if (savedFetch === undefined) {
         delete globalThis.fetch;
       } else {

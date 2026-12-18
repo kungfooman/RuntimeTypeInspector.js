@@ -3,6 +3,11 @@
 // specs exercise the lib against the same compiler API the browser uses.
 import ts from 'typescript';
 import {createLanguageServiceHost} from './lib/createLanguageServiceHost.js';
+// Parsed workspace files (the default libs, dom included) keyed by path:
+// their text never changes during a run, and parsing them again for every
+// spec program was the bulk of the suite's time. Programs share source
+// files the same way a language service document registry does.
+const diskSourceFiles = new Map();
 export function specProgram(source, fileName) {
   const name = fileName || 'example.ts';
   const host = ts.createCompilerHost({target: ts.ScriptTarget.ESNext, strict: true, allowJs: true, checkJs: true});
@@ -11,7 +16,10 @@ export function specProgram(source, fileName) {
     if (requested === name) {
       return ts.createSourceFile(requested, source, languageVersion, true);
     }
-    return originalGetSourceFile(requested, languageVersion, ...rest);
+    if (!diskSourceFiles.has(requested)) {
+      diskSourceFiles.set(requested, originalGetSourceFile(requested, languageVersion, ...rest));
+    }
+    return diskSourceFiles.get(requested);
   };
   host.fileExists = requested => requested === name || ts.sys.fileExists(requested);
   host.readFile = requested => requested === name ? source : ts.sys.readFile(requested);
