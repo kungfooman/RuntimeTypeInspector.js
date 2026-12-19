@@ -7,7 +7,7 @@ function testUnionOffersMembersWithoutAliasRow() {
   const src = `type x = 1 | 2;`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('x =');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'aliasName', text: 'x'}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 2 && rows[0].label === '1' && rows[1].label === '2' && rows.every(row => row.kind === 'member');
 }
@@ -17,7 +17,7 @@ function testObjectOffersPropertyRows() {
   const src = `type MyObject = { prop: number };\nconst testObj: MyObject = { prop: 42 };`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('testObj');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   const row = rows[0];
   return rows.length === 1 && row.label === 'prop: number' && row.kind === 'property' && row.symbol !== undefined && row.symbol.name === 'prop' && row.type !== undefined && checker.typeToString(row.type) === 'number';
@@ -34,7 +34,7 @@ function testNeverOffersNothing() {
   const src = `declare const nothing: never;`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('nothing');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   return typeShapeTree(ts, hovered, checker).length === 0;
 }
 // We want: a primitive to offer its apparent members, because hovering 42
@@ -44,7 +44,7 @@ function testPrimitiveOffersApparentMembers() {
   const src = `const answer = 42;`;
   const {ts, checker, sourceFile} = specProgram(src);
   const offset = src.indexOf('answer');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length > 0 && rows.every(row => row.kind === 'property' && row.type !== undefined);
 }
@@ -54,7 +54,7 @@ function testTupleOffersIndexedElements() {
   const src = `const pair: [string, number] = ["a", 1];`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('pair');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 2 && rows[0].label === '0: string' && rows[1].label === '1: number' && rows.every(row => row.kind === 'element');
 }
@@ -65,7 +65,7 @@ function testArrayOffersSingleElementRow() {
   const src = `const list: number[] = [1, 2];`;
   const {ts, checker, sourceFile} = specProgram(src);
   const offset = src.indexOf('list');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 2 && rows[0].label === 'T = number' && rows[0].kind === 'typeparam' && rows[1].label === 'element: number' && rows[1].kind === 'element';
 }
@@ -76,7 +76,7 @@ function testPickOffersTrackedInputsFirst() {
   const src = `interface Todo { title: string; description: string; completed: boolean; }\ntype TodoPreview = Pick<Todo, "title" | "completed">;\nconst todo: TodoPreview = { title: "Clean room", completed: false };`;
   const {ts, checker, sourceFile} = specProgram(src);
   const offset = src.indexOf('todo: TodoPreview');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   const bound = rows.filter(row => row.kind === 'typeparam');
   const shaped = rows.filter(row => row.kind === 'property');
@@ -89,7 +89,7 @@ function testGenericClassOffersTrackedInput() {
   const src = `class Box<T> { value!: T; }\nconst b: Box<string> = new Box<string>();`;
   const {ts, checker, sourceFile} = specProgram(src);
   const offset = src.indexOf('b: Box');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   const bound = rows.filter(row => row.kind === 'typeparam');
   const shaped = rows.filter(row => row.kind === 'property');
@@ -101,7 +101,7 @@ function testAbstractInputOffersNoBinding() {
   const src = `type Id<T> = T;\nconst v: Id<string> = "s";`;
   const {ts, checker, sourceFile} = specProgram(src);
   const offset = src.indexOf('v: Id');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   const bound = rows.filter(row => row.kind === 'typeparam');
   return bound.length === 0;
@@ -112,7 +112,7 @@ function testBareFunctionOffersOnlyReturn() {
   const src = `type F = () => string;\nconst f: F = () => "hi";`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('f: F');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 1 && rows[0].label === 'return: string' && rows[0].kind === 'return' && rows[0].symbol === undefined && rows[0].type !== undefined && checker.typeToString(rows[0].type) === 'string';
 }
@@ -122,7 +122,7 @@ function testFunctionParametersReadFromDeclaration() {
   const src = `type G = (a: number, b: string) => boolean;\nconst g: G = (a) => true;`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('g: G');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 3 && rows[0].label === 'a: number' && rows[0].kind === 'argument' && rows[0].symbol !== undefined && rows[0].symbol.name === 'a' && rows[1].label === 'b: string' && rows[2].label === 'return: boolean' && rows[2].kind === 'return';
 }
@@ -132,7 +132,7 @@ function testOverloadsOfferFirstSignature() {
   const src = `function over(a: number): number;\nfunction over(a: string): string;\nfunction over(a: unknown): unknown { return a; }\nconst o: typeof over = over;`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('o: typeof over');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 2 && rows[0].label === 'a: number' && rows[1].label === 'return: number';
 }
@@ -142,7 +142,7 @@ function testIntersectionOffersMemberRows() {
   const src = `const both: { a: 1 } & { b: 2 } = { a: 1, b: 2 };`;
   const {ts, checker, sourceFile} = specService(src);
   const offset = src.indexOf('both');
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   const rows = typeShapeTree(ts, hovered, checker);
   return rows.length === 2 && rows.every(row => row.kind === 'member' && row.type !== undefined);
 }

@@ -2,6 +2,7 @@
  * @import {HeaderToken} from './headerTokens.js'
  */
 import {headerTokens} from './headerTokens.js';
+import {isFunctionShape} from './isFunctionShape.js';
 import {unionDisplayMembers} from './unionDisplayMembers.js';
 /**
  * Spells union or intersection members as header tokens with TypeScript's
@@ -39,11 +40,7 @@ export function unionTokens(ts, checker, members, isUnion, whole, ancestry) {
       tokens.push({text: 'boolean', link: 'type', type: member});
       return;
     }
-    const callable = (
-      member.getCallSignatures().length > 0 ||
-      member.getConstructSignatures().length > 0
-    );
-    const functionShape = callable && member.getProperties().length === 0;
+    const functionShape = isFunctionShape(member);
     if (functionShape) {
       tokens.push({text: '('});
     }

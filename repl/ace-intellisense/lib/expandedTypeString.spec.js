@@ -83,7 +83,39 @@ function testStrippedRecursionStopsAtName() {
   const stripped = expandedOfAlias(src, 'Json', false);
   return stripped === 'Json[] | false | null | number | string | true | { [key: string]: Json; }';
 }
+// We want: an expanded union element grouped before `[]`, because
+// `number | string[]` would claim a string array next to a bare number.
+function testUnionElementGroupsBeforeArray() {
+  const src = 'type List = (string | number)[];';
+  return expandedOfAlias(src, 'List', false) === '(number | string)[]';
+}
+// We want: a readonly array to group its element too, because the prefix
+// and the grouping come from the same branch now.
+function testReadonlyArrayGroupsElement() {
+  const src = 'type List = readonly (string | number)[];';
+  return expandedOfAlias(src, 'List', false) === 'readonly (number | string)[]';
+}
+// We want: an element kept by its alias name to stay bare, because the
+// name is one word and `(Pair)[]` would only add noise; the stripping mode
+// expands the same element and must group it.
+function testNamedElementStaysBare() {
+  const src = `type Pair = string | number;
+  type List = Pair[];`;
+  const kept = expandedOfAlias(src, 'List', true);
+  const stripped = expandedOfAlias(src, 'List', false);
+  return kept === 'Pair[]' && stripped === '(number | string)[]';
+}
+// We want: a function member of a union in parentheses, because
+// `() => void | 1` reads as a function returning `void | 1`.
+function testFunctionUnionMemberGroups() {
+  const src = 'type Mixed = (() => void) | 1;';
+  return expandedOfAlias(src, 'Mixed', false) === '(() => void) | 1';
+}
 const tests = [
+  testUnionElementGroupsBeforeArray,
+  testReadonlyArrayGroupsElement,
+  testNamedElementStaysBare,
+  testFunctionUnionMemberGroups,
   testDeferredAliasSpellsItsDefinition,
   testStrippedRecursionStopsAtName,
   testChainedUnionFlattens,

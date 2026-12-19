@@ -21,7 +21,9 @@
  * expandedTypeString(ts, unionType, checker, false, 0);
  * // returns '1 | 2 | 3 | 4'
  */
+import {isFunctionShape} from './isFunctionShape.js';
 import {isReadonlyArrayType} from './isReadonlyArrayType.js';
+import {postfixNeedsParens} from './postfixNeedsParens.js';
 export function expandedTypeString(ts, type, typeChecker, preserveAlias, formatFlags, isRoot, seen) {
   if (!type) {
     return '';
@@ -49,9 +51,22 @@ export function expandedTypeString(ts, type, typeChecker, preserveAlias, formatF
   // InTypeAlias spells the definition of the type it prints instead of
   // the alias name, which is exactly the stripping mode at this level.
   const leafFlags = preserveAlias ? formatFlags : formatFlags | ts.TypeFormatFlags.InTypeAlias;
+  /**
+   * Spells a nested type in the same mode with the shared cycle record.
+   * @param {import('typescript').Type} inner - The nested type.
+   * @returns {string} The spelled nested type.
+   */
+  const expand = (inner) => {
+    return expandedTypeString(ts, inner, typeChecker, preserveAlias, formatFlags, false, visited);
+  };
   let rendered;
   if (type.isUnion()) {
-    const members = type.types.map(member => expandedTypeString(ts, member, typeChecker, preserveAlias, formatFlags, false, visited));
+    // A function member keeps its parentheses, because `() => void | 1`
+    // would read as a function returning `void | 1`.
+    const members = type.types.map((member) => {
+      const spelled = expand(member);
+      return isFunctionShape(member) ? '(' + spelled + ')' : spelled;
+    });
     const isBooleanLiteral = (member) => (member.flags & ts.TypeFlags.BooleanLiteral) !== 0;
     const allBoolean = type.types.length === 2 && type.types.every(isBooleanLiteral);
     const allNumbers = type.types.every(member => (member.flags & ts.TypeFlags.NumberLiteral) !== 0);
@@ -66,19 +81,28 @@ export function expandedTypeString(ts, type, typeChecker, preserveAlias, formatF
       rendered = members.join(' | ');
     }
   } else if (type.isIntersection()) {
-    const members = type.types.map(member => expandedTypeString(ts, member, typeChecker, preserveAlias, formatFlags, false, visited));
+    const members = type.types.map(expand);
     rendered = members.join(' & ');
   } else if ((type.objectFlags & ts.ObjectFlags.Tuple) !== 0) {
     const prefix = type.target.readonly ? 'readonly ' : '';
     const elements = typeChecker.getTypeArguments(type);
-    const renderedElements = elements.map(element => expandedTypeString(ts, element, typeChecker, preserveAlias, formatFlags, false, visited));
+    const renderedElements = elements.map(expand);
     rendered = prefix + '[' + renderedElements.join(', ') + ']';
   // Readonly comes first because isArrayType also matches readonly arrays,
   // which would otherwise lose the readonly prefix.
-  } else if (isReadonlyArrayType(ts, typeChecker, type)) {
-    rendered = 'readonly ' + expandedTypeString(ts, type.typeArguments[0], typeChecker, preserveAlias, formatFlags, false, visited) + '[]';
   } else if (typeChecker.isArrayType(type)) {
-    rendered = expandedTypeString(ts, type.typeArguments[0], typeChecker, preserveAlias, formatFlags, false, visited) + '[]';
+    // An expanded element is grouped before `[]`, because
+    // `string | number[]` is a different type than an array of
+    // `string | number`. An element spelled by name (a kept alias, or the
+    // cycle that reaches itself like Json[]) is one word and stays bare.
+    // Readonly arrays match isArrayType too, so the prefix is decided here.
+    const [element] = type.typeArguments;
+    const keptName = preserveAlias && element.aliasSymbol !== undefined;
+    const named = keptName || visited.has(element);
+    const spelled = expand(element);
+    const grouped = !named && postfixNeedsParens(ts, element) ? '(' + spelled + ')' : spelled;
+    const prefix = isReadonlyArrayType(ts, typeChecker, type) ? 'readonly ' : '';
+    rendered = prefix + grouped + '[]';
   } else {
     rendered = typeChecker.typeToString(type, undefined, leafFlags);
   }

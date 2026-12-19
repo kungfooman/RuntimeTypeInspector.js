@@ -23,7 +23,8 @@ function stubFetch(url) {
 /**
  * Builds the ACE surface `editor.js` touches at import plus the drive
  * surface the tests need: `setValue` syncs like keystrokes, `moveTo` aims
- * the cursor, `execCommand('digType')` starts the dig.
+ * the cursor, `execCommand('digType')` starts the dig, and the container's
+ * `fire` dispatches a mouse event to the editor's listeners.
  * @returns {object} Fake ACE global.
  */
 function createFakeAce() {
@@ -43,6 +44,13 @@ function createFakeAce() {
     },
   };
   const session = {
+    // No wrapping and no folds: screen rows and columns are document ones.
+    getScreenLength() {
+      return editor.value.split('\n').length;
+    },
+    screenToDocumentPosition(row, column) {
+      return {row, column};
+    },
     setMode() {},
     setUseWorker() {},
     setUseWrapMode() {},
@@ -76,16 +84,22 @@ function createFakeAce() {
       removeEventListener(type, fn) {
         containerListeners[type] = (containerListeners[type] ?? []).filter((_) => _ !== fn);
       },
+      fire(type, event) {
+        for (const fn of containerListeners[type] ?? []) {
+          fn(event);
+        }
+      },
       contains() {
         return false;
       },
     },
     renderer: {
+      characterWidth: 10,
       screenToTextCoordinates() {
         return {row: 0, column: 0};
       },
       pixelToScreenCoordinates() {
-        return {row: 0, column: 0};
+        return {row: 0, column: 0, offsetX: 0};
       },
       textToScreenCoordinates() {
         return {row: 0, column: 0, pageX: 0, pageY: 0};
@@ -402,8 +416,8 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableNameShowsOwnDecl, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint, testFlipBodyBoxEvaluatesInputs, testJsdocFlipBodyBoxEvaluatesInputs, testRejectedValueKeepsBoxDrill];
-export {bootEditor, allByClass};
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableDigsItsAnnotation, testPartialVariableOpensItsAlias, testIsTitleVariableHeaderFollowsInput, testGenericAnnotatedVariableKeepsArgument, testNarrowedUseKeepsNarrowedType, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint, testFlipBodyBoxEvaluatesInputs, testJsdocFlipBodyBoxEvaluatesInputs, testRejectedValueKeepsBoxDrill, testJsdocRejectedAnnotationShowsValueType, testJsdocDeliberateAnyStaysAny, testCrumbBackAfterProbeKeepsArraySpelling, testLiveRowOpensWithProbeChecker, testLiveHeaderTokenOpensWithProbeChecker, testAbstractRowOpensWithEntryChecker];
+export {bootEditor, allByClass, sleep};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
  * and digs it, the way Ctrl+click does on a fresh view.
@@ -960,25 +974,178 @@ async function testIndexedAliasNameShowsOwnDecl() {
   }
 }
 /**
- * A variable name previews its own line: digging head in
- * `const head: Head<[string, number]>` shows the variable declaration as the
- * clicked type, because the evaluated string carries no handle and the
- * fallback used to drop the cursor symbol entirely.
- * @returns {Promise<boolean>} True when the variable line renders.
+ * A variable digs as its annotation: digging head in
+ * `const head: Head<[string, number]>` opens Head with the written
+ * `[string, number]` in its input, the same view as clicking the
+ * annotation, because the evaluated string alone names nothing and a
+ * JavaScript variable's own line never shows its `@type` anyway.
+ * @returns {Promise<boolean>} True when Head opens with the written input.
  */
-async function testVariableNameShowsOwnDecl() {
-  const {mod, done} = await bootEditor('variable-name-decl');
+async function testVariableDigsItsAnnotation() {
+  const {mod, done} = await bootEditor('variable-digs-annotation');
   try {
     const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
     digAnnotation(mod, src, 'const head:', 'head');
     const rows = globalThis.document.getElementById('digrows');
-    const text = dump(rows);
-    if (text.includes('head: Head<[string, number]> = "first"') === false) {
-      console.warn('expected the variable line, got: ' + text.slice(0, 500));
+    const [preview] = allByClass(rows, 'dig-preview');
+    const inputs = allByClass(rows, 'dig-input').map((input) => input.value);
+    const ok = (
+      dump(preview).startsWith('type Head<') &&
+      JSON.stringify(inputs) === JSON.stringify(['[string, number]']) &&
+      allByClass(rows, 'dig-error').length === 0
+    );
+    if (!ok) {
+      console.warn('expected Head with its written input, got: ' + dump(rows).slice(0, 500));
+    }
+    return ok;
+  } finally {
+    done();
+  }
+}
+/**
+ * Digs the partial variable of one demo and reads the header, the preview
+ * and the inputs, because the journeys below differ only in the language.
+ * @param {string} codeFile - The demo file, deciding the language.
+ * @param {string} marker - The line text holding the variable name.
+ * @returns {Promise<{header: string, preview: string, inputs: number}>} The view.
+ */
+async function digPartialVariable(codeFile, marker) {
+  const {mod, done} = await bootEditor('partial-variable-' + codeFile + marker.replace(/\W/g, ''), codeFile);
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', codeFile), 'utf8');
+    digAnnotation(mod, src, marker, 'partial');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    const [preview] = allByClass(rows, 'dig-preview');
+    const inputs = allByClass(rows, 'dig-input').length;
+    return {header: dump(header), preview: dump(preview), inputs};
+  } finally {
+    done();
+  }
+}
+/**
+ * Digs the isTitle variable of one demo, then types 123 into the Value
+ * input and finally clears it, reading the Final Type after each step.
+ * @param {string} codeFile - The demo file, deciding the language.
+ * @param {string} marker - The line text holding the variable name.
+ * @returns {Promise<{opened: string, typed: string, cleared: string}>} The headers.
+ */
+async function isTitleHeaders(codeFile, marker) {
+  const {mod, done} = await bootEditor('istitle-variable-' + codeFile + marker.replace(/\W/g, ''), codeFile);
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', codeFile), 'utf8');
+    digAnnotation(mod, src, marker, 'isTitle');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    const opened = dump(header);
+    const inputs = allByClass(rows, 'dig-input');
+    await fillInputs(inputs, ['123']);
+    const typed = dump(header);
+    await fillInputs(inputs, ['']);
+    const cleared = dump(header);
+    return {opened, typed, cleared};
+  } finally {
+    done();
+  }
+}
+/**
+ * The Final Type of the isTitle variable follows its Value input in both
+ * languages: IsTitle<string> opens as true, typing 123 turns it false, and
+ * clearing the input brings the opening true back. IsTitle<string> resolves
+ * to the bare literal true, which keeps no alias to build header tokens
+ * from, and the live probe used to rewrite only token headers, so the
+ * readout below said false while the header stayed true.
+ * @returns {Promise<boolean>} True when every spot follows its input.
+ */
+async function testIsTitleVariableHeaderFollowsInput() {
+  // The boots share one fake browser, so they run one after another.
+  const tsDeclaration = await isTitleHeaders('code-00.ts', 'const isTitle');
+  const jsDeclaration = await isTitleHeaders('code-00.js', 'const isTitle');
+  const jsUse = await isTitleHeaders('code-00.js', 'isTitle;');
+  const views = [tsDeclaration, jsDeclaration, jsUse];
+  const wrong = views.filter((view) => {
+    return view.opened !== 'true' || view.typed !== 'false' || view.cleared !== 'true';
+  });
+  if (wrong.length > 0) {
+    console.warn('expected true, false, true everywhere, got: ' + JSON.stringify(wrong));
+    return false;
+  }
+  return true;
+}
+/**
+ * The partial variable opens PartialTodo in both languages, on its
+ * declaration line and on its use line: the members as Final Type and the
+ * PartialTodo declaration as Clicked Type with no Inputs. The quick info
+ * spells the type as Partial<Todo>, and resolving that Partial name opened
+ * the abstract Partial<T> with a blank input, losing Todo and the alias.
+ * @returns {Promise<boolean>} True when every spot opens PartialTodo.
+ */
+async function testPartialVariableOpensItsAlias() {
+  const members = '{\n  title?: string | undefined;\n  description?: string | undefined;\n  completed?: boolean | undefined;\n}';
+  const aliasLine = 'type PartialTodo = Partial<Todo>;';
+  const typedefLine = '@typedef {Partial<Todo>} PartialTodo';
+  // The boots share one fake browser, so they run one after another.
+  const tsDeclaration = await digPartialVariable('code-00.ts', 'const partial');
+  const tsUse = await digPartialVariable('code-00.ts', 'partial;');
+  const jsDeclaration = await digPartialVariable('code-00.js', 'const partial');
+  const jsUse = await digPartialVariable('code-00.js', 'partial;');
+  const checks = [
+    [tsDeclaration, aliasLine],
+    [tsUse, aliasLine],
+    [jsDeclaration, typedefLine],
+    [jsUse, typedefLine],
+  ];
+  const wrong = checks.filter(([view, declaration]) => {
+    return view.header !== members || view.preview !== declaration || view.inputs !== 0;
+  });
+  if (wrong.length > 0) {
+    console.warn('expected PartialTodo everywhere, got: ' + JSON.stringify(wrong));
+    return false;
+  }
+  return true;
+}
+/**
+ * A variable annotated with a generic instance keeps the written argument:
+ * digging direct in `const direct: Partial<Todo>` opens Partial with Todo
+ * in its input, as clicking the annotation does, instead of a blank T.
+ * @returns {Promise<boolean>} True when the input carries Todo.
+ */
+async function testGenericAnnotatedVariableKeepsArgument() {
+  const {mod, done} = await bootEditor('generic-annotated-variable');
+  try {
+    const src = `interface Todo {
+  title: string;
+}
+const direct: Partial<Todo> = {};`;
+    digAnnotation(mod, src, 'const direct', 'direct');
+    const rows = globalThis.document.getElementById('digrows');
+    const inputs = allByClass(rows, 'dig-input').map((input) => input.value);
+    if (JSON.stringify(inputs) !== JSON.stringify(['Todo'])) {
+      console.warn('expected the Todo input, got: ' + dump(rows).slice(0, 400));
       return false;
     }
-    if (allByClass(rows, 'dig-error').length > 0) {
-      console.warn('expected no error, got: ' + text.slice(0, 500));
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A use site narrowed by control flow keeps its narrowed type: caption is
+ * declared Maybe but reads string below its initializer, so digging the
+ * use shows string, not the declared union.
+ * @returns {Promise<boolean>} True when the narrowed type stays.
+ */
+async function testNarrowedUseKeepsNarrowedType() {
+  const {mod, done} = await bootEditor('narrowed-use');
+  try {
+    const src = `type Maybe = string | null;
+const caption: Maybe = "a";
+caption.length;`;
+    digAnnotation(mod, src, 'caption.length', 'caption');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    if (dump(header) !== 'string') {
+      console.warn('expected the narrowed string, got: ' + dump(rows).slice(0, 300));
       return false;
     }
     return true;
@@ -2121,4 +2288,196 @@ async function testRejectedValueKeepsBoxDrill() {
     return false;
   }
   return true;
+}
+/**
+ * Digging the JSDoc json variable shows the type its value infers to,
+ * because tsc rejects the recursive Json typedef (TS2456) and types the
+ * variable as its error any, which used to leave an any header and a
+ * preview with nothing to click. The header now spells the value's object
+ * type with clickable members, a note carries the checker's one reason,
+ * and the preview is the Json typedef with its clickable parts, as the
+ * TypeScript demo previews its accepted alias.
+ * @returns {Promise<boolean>} True when the value type, note and typedef render.
+ */
+async function testJsdocRejectedAnnotationShowsValueType() {
+  const {mod, done} = await bootEditor('jsdoc-rejected-annotation', 'code-00.js');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.js'), 'utf8');
+    digAnnotation(mod, src, 'const json', 'json');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    const [preview] = allByClass(rows, 'dig-preview');
+    const headerText = dump(header);
+    const expected = '{\n  a: (string | number | { b: boolean; } | null)[];\n}';
+    const clickable = (node) => typeof node.onclick === 'function';
+    const headerLinks = allByClass(header, 'dig-token').filter(clickable);
+    const previewLinks = allByClass(preview, 'dig-token').filter(clickable).map((node) => dump(node));
+    const ok = (
+      headerText === expected &&
+      headerLinks.length > 0 &&
+      allByClass(rows, 'dig-rejected').length === 1 &&
+      allByClass(rows, 'dig-problem').length === 1 &&
+      previewLinks.includes('Json[]')
+    );
+    if (!ok) {
+      console.warn('expected the value type, one note and the Json typedef, got: ' + dump(rows).slice(0, 600));
+    }
+    return ok;
+  } finally {
+    done();
+  }
+}
+/**
+ * A deliberate any stays any: digging a variable annotated `@type {any}`
+ * shows no value type and no note, because the user asked for any and the
+ * checker's own any is not a rejected annotation.
+ * @returns {Promise<boolean>} True when the header stays any without a note.
+ */
+async function testJsdocDeliberateAnyStaysAny() {
+  const {mod, done} = await bootEditor('jsdoc-deliberate-any', 'code-00.js');
+  try {
+    const src = `/** @type {any} */
+const loose = {a: 1};`;
+    digAnnotation(mod, src, 'const loose', 'loose');
+    const rows = globalThis.document.getElementById('digrows');
+    const [header] = allByClass(rows, 'dig-header');
+    const ok = dump(header) === 'any' && allByClass(rows, 'dig-rejected').length === 0;
+    if (!ok) {
+      console.warn('expected a plain any, got: ' + dump(rows).slice(0, 400));
+    }
+    return ok;
+  } finally {
+    done();
+  }
+}
+/**
+ * Going back to the json entry after a probe keeps the value's array
+ * spelling: clicking the Json[] box in the preview runs a probe, which
+ * rebuilds the program, and the crumb back used to render the stored type
+ * through the newer checker, which no longer knows it and spelled
+ * Array<string | number | { b: boolean; } | null> instead.
+ * @returns {Promise<boolean>} True when the header reads the same after the round trip.
+ */
+async function testCrumbBackAfterProbeKeepsArraySpelling() {
+  const {mod, done} = await bootEditor('crumb-back-after-probe', 'code-00.js');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.js'), 'utf8');
+    digAnnotation(mod, src, 'const json', 'json');
+    const rows = globalThis.document.getElementById('digrows');
+    const [preview] = allByClass(rows, 'dig-preview');
+    const box = allByClass(preview, 'dig-token').find((node) => {
+      return typeof node.onclick === 'function' && dump(node) === 'Json[]';
+    });
+    if (box === undefined) {
+      console.warn('expected a Json[] box in the preview, got: ' + dump(preview));
+      return false;
+    }
+    box.fire('click', {stopPropagation() {}});
+    await sleep(450);
+    const crumbs = allByClass(globalThis.document.getElementById('digtrail'), 'crumb');
+    crumbs[0].fire('click');
+    const [header] = allByClass(rows, 'dig-header');
+    const expected = '{\n  a: (string | number | { b: boolean; } | null)[];\n}';
+    if (dump(header) !== expected) {
+      console.warn('expected the array spelling after the crumb back, got: ' + dump(header));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * Digs the Wrap alias, types an input value and waits for the live probe.
+ * @param {string} tag - The cache-busting tag.
+ * @returns {Promise<{mod: object, done: Function, rows: object}>} The booted editor and its rows.
+ */
+async function digWrapWithLiveInput(tag) {
+  const booted = await bootEditor(tag);
+  const src = 'type Wrap<Item> = {items: Item[]};';
+  digDeclarationName(booted.mod, src, 'Wrap');
+  const rows = globalThis.document.getElementById('digrows');
+  const [input] = allByClass(rows, 'dig-input');
+  input.value = 'string | number';
+  input.fire('input');
+  await sleep(450);
+  return {...booted, rows};
+}
+/**
+ * A live readout row opens through the probe's checker: the row's type
+ * exists only in the probe's program, so opening it through the editor's
+ * newest checker spelled items: Array<string | number>.
+ * @returns {Promise<boolean>} True when the opened row keeps the array spelling.
+ */
+async function testLiveRowOpensWithProbeChecker() {
+  const {done, rows} = await digWrapWithLiveInput('live-row-probe-checker');
+  try {
+    const live = allByClass(rows, 'dig-row').find((row) => dump(row).includes('(number | string)[]'));
+    if (live === undefined) {
+      console.warn('expected the live items row, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    live.fire('click');
+    const [header] = allByClass(rows, 'dig-header');
+    if (dump(header) !== 'items: (string | number)[]') {
+      console.warn('expected the live row header, got: ' + dump(header));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A token of the live-evaluated header opens through the probe's checker:
+ * the evaluated header spells the probe's types, and opening items through
+ * the shown entry's checker spelled items: Array<string | number>.
+ * @returns {Promise<boolean>} True when the opened member keeps the array spelling.
+ */
+async function testLiveHeaderTokenOpensWithProbeChecker() {
+  const {done, rows} = await digWrapWithLiveInput('live-header-probe-checker');
+  try {
+    const [header] = allByClass(rows, 'dig-header');
+    const items = allByClass(header, 'dig-token').find((node) => {
+      return typeof node.onclick === 'function' && dump(node) === 'items';
+    });
+    if (items === undefined) {
+      console.warn('expected a clickable items member, got: ' + dump(header));
+      return false;
+    }
+    items.fire('click', {stopPropagation() {}});
+    const [opened] = allByClass(rows, 'dig-header');
+    if (dump(opened) !== 'items: (string | number)[]') {
+      console.warn('expected the live member header, got: ' + dump(opened));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * An abstract shape row still opens through the entry's own checker after
+ * the live probe rebuilt the program, so items keeps its Item[] spelling
+ * instead of Array<Item>.
+ * @returns {Promise<boolean>} True when the opened row keeps the array spelling.
+ */
+async function testAbstractRowOpensWithEntryChecker() {
+  const {done, rows} = await digWrapWithLiveInput('abstract-row-entry-checker');
+  try {
+    const abstract = allByClass(rows, 'dig-row').find((row) => dump(row).includes('Item[]'));
+    if (abstract === undefined) {
+      console.warn('expected the abstract items row, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    abstract.fire('click');
+    const [header] = allByClass(rows, 'dig-header');
+    if (dump(header) !== 'items: Item[]') {
+      console.warn('expected the abstract row header, got: ' + dump(header));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
 }

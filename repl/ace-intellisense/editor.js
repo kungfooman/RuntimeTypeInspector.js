@@ -10,6 +10,7 @@ import {
   abstractGenericInfo,
   abstractHeaderTokens,
   abstractReferenceEntry,
+  annotatedReference,
   aliasMemberInfo,
   aliasWrittenReference,
   annotationInfo,
@@ -22,32 +23,36 @@ import {
   callExpressionAtCallee,
   callOverloadRows,
   callShapeTree,
-  clampTooltipPosition,
   completionsAtOffset,
   createLanguageServiceHost,
   deepestNodeAtPosition,
   developedAliasTokens,
   digDeclaration,
+  diagnosticsWithin,
   digTrail,
   editorLanguage,
   enclosingCallExpression,
   expandedTypeString,
+  foldTokens,
   fetchRealLibFiles,
   filePickerEntries,
   filledGenericArgs,
   genericTargetInfo,
   headerTokens,
   holderSymbolAtPosition,
-  hoverDisplayHtml,
+  hoverCard,
   hoverTypeAtPosition,
   isPlainAlias,
   keyofAliasInfo,
   offsetToRowColumn,
+  offsetUnderPointer,
   previewSymbol,
+  rejectedAnnotation,
   propertyDigEntry,
   resolveCodePath,
   rowColumnToOffset,
   signatureBoxes,
+  spanCovers,
   boxScopeProbe,
   syntaxRows,
   typeReferenceAtName,
@@ -241,7 +246,7 @@ function startDigAt(row, column) {
         const type = checker.getReturnTypeOfSignature(signature);
         const rows = callOverloadRows(ts, checker, call, candidates);
         const entry = {label, type, symbol: target, rows, header};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
@@ -256,12 +261,25 @@ function startDigAt(row, column) {
         focus = typeParamCount + argument;
       }
       const entry = {label, type, symbol: target, rows, header, boxes, focus};
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
       renderDig();
       return;
     }
   }
-  const reference = typeReferenceAtName(ts, sourceFile, tsPos);
+  // A variable digs as its annotation while it still has the annotated
+  // type: partial: PartialTodo opens PartialTodo, direct: Partial<Todo>
+  // opens Partial with Todo filled in, instead of the evaluated type alone,
+  // which names only the generic lib alias and lost the written arguments.
+  const cursorNode = deepestNodeAtPosition(ts, sourceFile, tsPos);
+  let cursorSymbol;
+  if (cursorNode !== undefined) {
+    cursorSymbol = checker.getSymbolAtLocation(cursorNode);
+  }
+  const shown = hoverTypeAtPosition(ts, sourceFile, checker, tsPos);
+  let reference = typeReferenceAtName(ts, sourceFile, tsPos);
+  if (reference === undefined) {
+    reference = annotatedReference(ts, checker, cursorSymbol, shown);
+  }
   if (reference !== undefined) {
     const label = reference.getText().split('\n')[0];
     const resolved = checker.getTypeFromTypeNode(reference);
@@ -273,7 +291,7 @@ function startDigAt(row, column) {
       const keys = keyofAliasInfo(ts, checker, viewed);
       if (keys !== undefined) {
         const entry = aliasEntry(checker, label, resolved, keys);
-        trail = digTrail(trail, {direction: 'push', entry});
+        trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
@@ -284,7 +302,7 @@ function startDigAt(row, column) {
       // genuinely generic name opens inputs.
       if (reference.typeArguments === undefined && isPlainAlias(ts, viewed)) {
         const entry = {label, type: resolved, symbol: viewed};
-        trail = digTrail(trail, {direction: 'push', entry});
+        trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
@@ -296,7 +314,7 @@ function startDigAt(row, column) {
         // specializes the holder's inputs behind its own line.
         const nested = checker.getSymbolAtLocation(reference.typeName);
         const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, built.symbol), generic: built.generic, tokens: built.tokens};
-          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
+          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(genericEntry, checker)});
           renderDig();
           return;
         }
@@ -307,17 +325,17 @@ function startDigAt(row, column) {
         if (fallback !== undefined) {
           const nested = checker.getSymbolAtLocation(reference.typeName);
           const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, fallback.symbol), generic: fallback.generic};
-          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
+          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(genericEntry, checker)});
           renderDig();
           return;
         }
         const plainEntry = {label, type: resolved, symbol: viewed};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: plainEntry});
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(plainEntry, checker)});
         renderDig();
         return;
       }
       const entry = aliasEntry(checker, label, resolved, alias);
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
       renderDig();
       return;
     }
@@ -338,11 +356,11 @@ function startDigAt(row, column) {
     // line, and the lib declaration explains nothing about that line.
     const viewed = checker.getSymbolAtLocation(reference.typeName);
     const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, viewed, info.symbol), generic};
-    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: genericEntry});
+    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(genericEntry, checker)});
     renderDig();
     return;
   }
-  const type = hoverTypeAtPosition(ts, sourceFile, checker, tsPos, info.displayParts);
+  const type = hoverTypeAtPosition(ts, sourceFile, checker, tsPos);
   if (type === undefined) {
     return;
   }
@@ -350,14 +368,34 @@ function startDigAt(row, column) {
   const alias = aliasMemberInfo(ts, type, checker);
   if (alias !== undefined) {
     const entry = aliasEntry(checker, label, type, alias);
-    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+    trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
   } else {
     const cursor = deepestNodeAtPosition(ts, sourceFile, tsPos);
     const named = cursor === undefined ? undefined : checker.getSymbolAtLocation(cursor);
+    // A rejected annotation leaves the checker's error any, which names
+    // nothing to dig: the value's own inferred type takes the Final Type,
+    // the annotation's target takes the preview like an accepted alias
+    // would, and the checker's reason travels along for the note.
+    const rejected = rejectedAnnotation(ts, checker, named);
+    if (rejected !== undefined) {
+      const {annotation, inferred, target} = rejected;
+      const blamed = [annotation];
+      if (target !== undefined) {
+        blamed.push(...(target.getDeclarations() ?? []));
+      }
+      const diagnostics = program.getSemanticDiagnostics(sourceFile);
+      const problems = diagnosticsWithin(ts, diagnostics, blamed);
+      const symbol = target === undefined ? named : target;
+      const note = {annotation: annotation.getText(), problems};
+      const entry = {label, type: inferred, symbol, rejected: note};
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
+      renderDig();
+      return;
+    }
     const keys = keyofAliasInfo(ts, checker, named);
     if (keys !== undefined) {
       const entry = aliasEntry(checker, label, type, keys);
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
       renderDig();
       return;
     }
@@ -375,7 +413,7 @@ function startDigAt(row, column) {
       if (isPlainAlias(ts, named)) {
         const resolved = checker.getTypeFromTypeNode(written);
         const entry = {label, type: resolved, symbol: named};
-        trail = digTrail(trail, {direction: 'push', entry});
+        trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
@@ -384,18 +422,18 @@ function startDigAt(row, column) {
       const built = abstractReferenceEntry(ts, checker, resolved, spelled, undefined, undefined, written);
       if (built !== undefined) {
         const entry = {label, type: resolved, symbol: previewSymbol(ts, named, built.symbol), generic: built.generic, tokens: built.tokens};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
       const fallback = writtenGenericInfo(ts, checker, written);
       if (fallback !== undefined) {
         const entry = {label, type: resolved, symbol: previewSymbol(ts, named, fallback.symbol), generic: fallback.generic};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: {label, type: resolved, symbol: named}});
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker({label, type: resolved, symbol: named}, checker)});
       renderDig();
       return;
     }
@@ -428,7 +466,7 @@ function startDigAt(row, column) {
         generic,
         tokens: abstractHeaderTokens(abstract.targetName, abstract.params),
       };
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry});
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
     } else {
       // Every handle previews its own line: Todo["title"] evaluates to
       // string with no handle of its own, so the fallback keeps the cursor
@@ -437,10 +475,51 @@ function startDigAt(row, column) {
       // digDeclaration, so keeping the symbol can only add previews, never
       // move an existing one.
       const fallback = {label, type, symbol: named};
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: fallback});
+      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(fallback, checker)});
     }
   }
   renderDig();
+}
+/**
+ * Stamps a dig entry with the checker its type came from, because a probe
+ * rebuilds the program and only the producing checker still knows the
+ * entry's types when a crumb brings it back.
+ * @param {object} entry - The entry about to be pushed.
+ * @param {import('typescript').TypeChecker} checker - The producing checker.
+ * @returns {object} The same entry, stamped.
+ */
+function withChecker(entry, checker) {
+  entry.checker = checker;
+  return entry;
+}
+/**
+ * Marks a rendered token and its parts with the checker that produced
+ * them, for content that does not come from the shown entry's own checker:
+ * the live probe readout, whose types exist only in the probe's program.
+ * @param {object} token - The header or box token.
+ * @param {import('typescript').TypeChecker} checker - The producing checker.
+ * @returns {void} Nothing.
+ */
+function tagChecker(token, checker) {
+  token.checker = checker;
+  if (token.parts !== undefined) {
+    token.parts.forEach((part) => {
+      tagChecker(part, checker);
+    });
+  }
+}
+/**
+ * Picks the checker a clicked token or row belongs to: its own tag when the
+ * content came from a probe, otherwise the checker of the shown entry it
+ * was rendered from.
+ * @param {{checker?: import('typescript').TypeChecker}} item - The clicked token or row.
+ * @returns {import('typescript').TypeChecker} The checker that knows the item's types.
+ */
+function originChecker(item) {
+  if (item.checker !== undefined) {
+    return item.checker;
+  }
+  return trail.entries[trail.index].checker;
 }
 function aliasEntry(checker, label, type, alias) {
   return {
@@ -465,7 +544,7 @@ function openBoxWhole(token, generic) {
   if (current !== undefined && current.boxes !== undefined && current.boxes.indexOf(token) !== -1) {
     return;
   }
-  const checker = services.getProgram().getTypeChecker();
+  const checker = originChecker(token);
   // A formula box develops in place when development shows something new:
   // DoubleValue<"title"> becomes ["title", "title"] while its siblings
   // stay written, because drilling away destroys the view the click came
@@ -506,7 +585,7 @@ function openBoxWhole(token, generic) {
     if (probed !== undefined && probed.type !== undefined && probed.problems.length === 0) {
       const rows = typeShapeTree(ts, probed.type, probed.checker);
       const entry = {label: boxLabel(token), type: probed.type, symbol: current.symbol, rows, probed: true};
-      trail = digTrail(trail, {direction: 'push', entry});
+      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, probed.checker)});
       renderDig();
       return;
     }
@@ -524,20 +603,20 @@ function openBoxWhole(token, generic) {
     const label = boxLabel(token);
     const inputs = {qualified: info.targetName, params, args, argTypes: info.argTypes};
     const entry = {label, type: whole, symbol: info.symbol, generic: inputs};
-    trail = digTrail(trail, {direction: 'push', entry});
+    trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
     renderDig();
     return;
   }
   const alias = aliasMemberInfo(ts, whole, checker);
   if (alias !== undefined) {
     const entry = aliasEntry(checker, boxLabel(token), whole, alias);
-    trail = digTrail(trail, {direction: 'push', entry});
+    trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
     renderDig();
     return;
   }
   const entry = abstractEntry(ts, checker, boxLabel(token), whole, generic, token.symbol, token.node);
   if (entry !== undefined) {
-    trail = digTrail(trail, {direction: 'push', entry});
+    trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
     renderDig();
     return;
   }
@@ -553,7 +632,7 @@ function openBoxWhole(token, generic) {
         rows: built,
         context: generic,
       };
-      trail = digTrail(trail, {direction: 'push', entry});
+      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
       renderDig();
       return;
     }
@@ -565,26 +644,26 @@ function openRow(row) {
     return;
   }
   if (row.kind === 'property') {
-    const checker = services.getProgram().getTypeChecker();
+    const checker = originChecker(row);
     const entry = propertyDigEntry(ts, checker, row);
     if (entry === undefined) {
       return;
     }
-    trail = digTrail(trail, {direction: 'push', entry});
+    trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
     renderDig();
     return;
   }
-  const checker = services.getProgram().getTypeChecker();
+  const checker = originChecker(row);
   const alias = aliasMemberInfo(ts, row.type, checker);
   if (alias !== undefined) {
     const entry = aliasEntry(checker, row.label, row.type, alias);
-    trail = digTrail(trail, {direction: 'push', entry});
+    trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
     renderDig();
     return;
   }
   const entry = abstractEntry(ts, checker, row.label, row.type, row.generic, row.symbol);
   if (entry !== undefined) {
-    trail = digTrail(trail, {direction: 'push', entry});
+    trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
     renderDig();
     return;
   }
@@ -602,7 +681,7 @@ function openRow(row) {
           rows: built,
           context: row.generic,
         };
-        trail = digTrail(trail, {direction: 'push', entry});
+        trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
         renderDig();
         return;
       }
@@ -618,7 +697,7 @@ function openRow(row) {
   if (row.boxes !== undefined) {
     fallback.boxes = row.boxes;
   }
-  trail = digTrail(trail, {direction: 'push', entry: fallback});
+  trail = digTrail(trail, {direction: 'push', entry: withChecker(fallback, checker)});
   renderDig();
 }
 function focusGenericInput(index) {
@@ -720,10 +799,35 @@ function appendHeaderToken(header, token, current) {
     link.className = 'dig-token dig-token-' + token.link;
     link.textContent = token.text;
     link.onclick = () => {
-      openRow({label: token.text, type: token.type, symbol: token.symbol, kind: token.link});
+      openRow({
+        label: token.text,
+        type: token.type,
+        symbol: token.symbol,
+        kind: token.link,
+        checker: token.checker,
+      });
     };
     header.append(link);
   }
+}
+/**
+ * Explains a Final Type that comes from the value instead of its rejected
+ * annotation, with the checker's own reason for every problem it reported
+ * on the annotation or on the declaration the annotation names.
+ * @param {{annotation: string, problems: Array<{code: number, message: string}>}} rejected - The note.
+ * @returns {void} Nothing.
+ */
+function appendRejectedNote(rejected) {
+  const note = document.createElement('div');
+  note.className = 'dig-rejected';
+  note.textContent = 'The checker rejects the annotation ' + rejected.annotation + ', so this declaration is typed any. Shown above is the type its value infers to.';
+  rejected.problems.forEach((problem) => {
+    const line = document.createElement('div');
+    line.className = 'dig-problem';
+    line.textContent = 'TS' + problem.code + ': ' + problem.message;
+    note.append(line);
+  });
+  digRowsBox.append(note);
 }
 function appendHeadline(text) {
   const headline = document.createElement('div');
@@ -761,12 +865,13 @@ function appendBoxToken(container, token, generic) {
       const handle = token.symbol;
       const label = boxLabel(token);
       const kind = token.link === undefined ? 'type' : token.link;
+      const {checker} = token;
       const link = document.createElement('span');
       link.className = 'dig-token dig-token-' + kind;
       link.textContent = token.text;
       link.onclick = (event) => {
         event.stopPropagation();
-        openRow({label, type: target, symbol: handle, kind});
+        openRow({label, type: target, symbol: handle, kind, checker});
       };
       container.append(link);
     } else {
@@ -791,7 +896,6 @@ function renderDig() {
   digTrailBox.replaceChildren();
   digRowsBox.replaceChildren();
   liveInputs = [];
-  const checker = services.getProgram().getTypeChecker();
   trail.entries.forEach((entry, position) => {
     if (position > 0) {
       const separator = document.createElement('span');
@@ -817,37 +921,55 @@ function renderDig() {
   if (current === undefined || current.type === undefined) {
     return;
   }
+  // Each entry renders through the checker its type came from: a probe
+  // since then rebuilt the program, and the newest checker no longer knows
+  // the entry's types (an array prints as Array<...> instead of (...)[]).
+  const {checker} = current;
   const header = document.createElement('div');
   header.className = 'dig-header';
-  if (current.boxes !== undefined) {
-    const scope = scopeOf(current);
-    current.boxes.forEach((token) => {
-      appendBoxToken(header, token, scope);
-    });
-  } else if (current.tokens !== undefined) {
-    // A developed side splices its evaluated tokens into the written
-    // formula, so one member expands in place while its siblings stay put.
-    // The empty list keeps the plain tokens, which bite-proves the splice
-    // adds nothing when nothing is expanded. The rendered tree is kept on
-    // the entry because the next render rebuilds fresh token objects and
-    // only the displayed ones match a click by identity.
-    const expanded = current.alias === undefined || current.developed === undefined ? [] : current.developed;
-    const tokens = expanded.length === 0 ? current.tokens : developedAliasTokens(ts, checker, current.alias, expanded);
-    current.rendered = tokens;
-    tokens.forEach((token) => {
-      appendHeaderToken(header, token, current);
-    });
-  } else if (current.header === undefined) {
-    headerTokens(ts, checker, current.type, true).forEach((token) => {
-      appendHeaderToken(header, token, current);
-    });
-  } else {
-    header.textContent = current.header;
-  }
+  // The fill is a closure because a failed or blank live probe restores the
+  // header it showed first, whichever of the shapes below that was.
+  const fillHeader = () => {
+    if (current.boxes !== undefined) {
+      const scope = scopeOf(current);
+      current.boxes.forEach((token) => {
+        appendBoxToken(header, token, scope);
+      });
+    } else if (current.tokens !== undefined) {
+      // A developed side splices its evaluated tokens into the written
+      // formula, so one member expands in place while its siblings stay put.
+      // The empty list keeps the plain tokens, which bite-proves the splice
+      // adds nothing when nothing is expanded. The rendered tree is kept on
+      // the entry because the next render rebuilds fresh token objects and
+      // only the displayed ones match a click by identity.
+      let {tokens} = current;
+      if (
+        current.alias !== undefined &&
+        current.developed !== undefined &&
+        current.developed.length > 0
+      ) {
+        tokens = developedAliasTokens(ts, checker, current.alias, current.developed);
+      }
+      current.rendered = tokens;
+      tokens.forEach((token) => {
+        appendHeaderToken(header, token, current);
+      });
+    } else if (current.header === undefined) {
+      headerTokens(ts, checker, current.type, true).forEach((token) => {
+        appendHeaderToken(header, token, current);
+      });
+    } else {
+      header.textContent = current.header;
+    }
+  };
+  fillHeader();
   // The first section is the final shape: generics open from their template,
   // but the label names what the section evaluates to once inputs resolve.
   appendHeadline('Final Type');
   digRowsBox.append(header);
+  if (current.rejected !== undefined) {
+    appendRejectedNote(current.rejected);
+  }
   let declaration;
   if (current.probed === true) {
     // A probed box evaluates through a scratch alias that is gone again, so
@@ -944,13 +1066,8 @@ function renderDig() {
     digRowsBox.append(liveBox);
     let pending;
     const restoreHeader = () => {
-      if (current.tokens === undefined) {
-        return;
-      }
       header.replaceChildren();
-      current.tokens.forEach((token) => {
-        appendHeaderToken(header, token, current);
-      });
+      fillHeader();
     };
     const refresh = () => {
       const argTexts = inputs.map((input) => input.value);
@@ -1002,13 +1119,14 @@ function renderDig() {
       const liveChecker = probed.checker;
       // The header follows the input with the resolved shape, because the
       // user tests the alias by typing and the viewed line must evaluate
-      // instead of staying abstract.
-      if (current.tokens !== undefined) {
-        header.replaceChildren();
-        headerTokens(ts, liveChecker, probed.type).forEach((token) => {
-          appendHeaderToken(header, token, current);
-        });
-      }
+      // instead of staying abstract. Every generic entry follows, also one
+      // whose header opened as an evaluated type: IsTitle<string> opens as
+      // true and must turn false when the input becomes 123.
+      header.replaceChildren();
+      headerTokens(ts, liveChecker, probed.type).forEach((token) => {
+        tagChecker(token, liveChecker);
+        appendHeaderToken(header, token, current);
+      });
       // The readout expands the probe alias, because typeToString would
       // print the probe's own name instead of the evaluation.
       const result = document.createElement('div');
@@ -1017,7 +1135,7 @@ function renderDig() {
         expandedTypeString(ts, probed.type, liveChecker, false, 0);
       liveBox.append(result);
       typeShapeTree(ts, probed.type, liveChecker).forEach((row) => {
-        appendDigRow(liveBox, row, current);
+        appendDigRow(liveBox, {...row, checker: liveChecker}, current);
       });
     };
     inputs.forEach((input) => {
@@ -1073,51 +1191,312 @@ editor.container.addEventListener('click', (event) => {
   const position = editor.renderer.screenToTextCoordinates(event.clientX, event.clientY);
   startDigAt(position.row, position.column);
 });
+// The hover shows one card in the words of the dig panel. The same card can
+// be pinned as a window that stays open, so every card carries its own
+// state: the model it shows, the checker its types came from, the spot it
+// digs, how far the reader escalated its budget and which folds they opened.
 const tooltip = document.getElementById('tooltip');
-tooltip.style.maxHeight = '200px'; // Set max height for scrollbar
-tooltip.style.overflowY = 'auto'; // Enable vertical scrollbar
 let hideTimer;
 let currentSpanStart = -1;
 let currentSpanEnd = -1;
 let tooltipRect = null;
-let currentType = null; // Store current type for display
-let currentChecker = null; // Store checker for the NoTruncation re-render
-let currentInfo = null; // Store quick info for the NoTruncation re-render
-let flags = 0; // Default to no flags (truncation allowed)
+let hoverState = null;
+// The card opens only after the mouse rests on one spot this long, so the
+// mouse can travel across the code to its target without a card popping up
+// on every name it passes and covering the one it was heading for.
+const hoverRestTime = 400;
+let restTimer;
+function cancelRest() {
+  clearTimeout(restTimer);
+  restTimer = undefined;
+}
 function hideTooltip() {
+  cancelRest();
   tooltip.style.display = 'none';
   currentSpanStart = -1;
   currentSpanEnd = -1;
   tooltipRect = null;
-  currentType = null;
-  currentChecker = null;
-  currentInfo = null;
-  flags = 0; // Reset flags
+  hoverState = null;
 }
-// Renders the hover body from the stock string plus both expansions, used by
-// the initial hover and by the NoTruncation toggle so they cannot drift apart.
-function renderHoverBody(info, type, checker) {
-  const fullString = ts.displayPartsToString(info.displayParts);
-  const expanded = expandedTypeString(ts, type, checker, false, flags);
-  const expandedAliased = expandedTypeString(ts, type, checker, true, flags);
-  debug && console.log('Expanded A:', expanded);
-  debug && console.log('Expanded B:', expandedAliased);
-  let display = hoverDisplayHtml(fullString, expanded, expandedAliased);
-  if (type) {
-    const buttonColor = flags === ts.TypeFormatFlags.NoTruncation ? 'background-color: green; color: white;' : '';
-    display += `<br><button id="noTruncated" style="margin-top: 5px; ${buttonColor}">NoTruncated</button>`;
+/**
+ * The space a card's Final Type may take: every escalation step doubles the
+ * lines and widens the lines, so a huge type opens up step by step.
+ * @param {number} level - The escalation level, 0 when nothing was asked.
+ * @returns {{lines: number, width: number}} The fold budget.
+ */
+function cardBudget(level) {
+  return {lines: 8 * 2 ** level, width: 56 + 40 * level};
+}
+/**
+ * Starts a fresh dig at a token of a card, like Ctrl+click starts one in the
+ * editor, using the checker the card's types came from.
+ * @param {object} token - The clicked header token.
+ * @param {import('typescript').TypeChecker} checker - The card's checker.
+ * @returns {void} Nothing.
+ */
+function digCardToken(token, checker) {
+  trail = {entries: [], index: -1};
+  openRow({
+    label: token.text,
+    type: token.type,
+    symbol: token.symbol,
+    kind: token.link,
+    checker,
+  });
+}
+function appendCardToken(parent, token, card, onChange) {
+  if (token.fold !== undefined) {
+    const fold = document.createElement('span');
+    fold.className = 'hover-fold';
+    fold.textContent = token.text;
+    fold.onclick = () => {
+      card.opened.add(token.fold);
+      onChange();
+    };
+    parent.append(fold);
+    return;
   }
-  return display;
+  if (token.parts !== undefined) {
+    token.parts.forEach((part) => {
+      appendCardToken(parent, part, card, onChange);
+    });
+    return;
+  }
+  if (token.link === undefined || token.type === undefined) {
+    parent.append(document.createTextNode(token.text));
+    return;
+  }
+  const link = document.createElement('span');
+  link.className = 'dig-token dig-token-' + token.link;
+  link.textContent = token.text;
+  link.onclick = () => {
+    digCardToken(token, card.checker);
+  };
+  parent.append(link);
 }
-function attachTruncationToggle() {
-  const noTruncatedButton = document.getElementById('noTruncated');
-  if (noTruncatedButton && currentType && currentChecker && currentInfo) {
-    noTruncatedButton.onclick = () => {
-      flags = flags === ts.TypeFormatFlags.NoTruncation ? 0 : ts.TypeFormatFlags.NoTruncation; // Toggle flags
-      tooltip.innerHTML = renderHoverBody(currentInfo, currentType, currentChecker);
-      attachTruncationToggle(); // Re-attach after regenerating HTML
+function cardButton(text, title, action) {
+  const button = document.createElement('button');
+  button.className = 'hover-button';
+  button.textContent = text;
+  button.title = title;
+  button.onclick = action;
+  return button;
+}
+function cardHeadline(box, text) {
+  const headline = document.createElement('div');
+  headline.className = 'hover-headline';
+  headline.textContent = text;
+  box.append(headline);
+}
+/**
+ * Lets a pinned card move by its grip, the free space of its title bar,
+ * so the heading and the buttons stay clickable.
+ * @param {HTMLElement} box - The pinned card.
+ * @param {HTMLElement} grip - The drag handle.
+ * @returns {void} Nothing.
+ */
+function dragByGrip(box, grip) {
+  grip.onmousedown = (event) => {
+    event.preventDefault();
+    const startX = event.pageX - parseFloat(box.style.left);
+    const startY = event.pageY - parseFloat(box.style.top);
+    const move = (moved) => {
+      box.style.left = moved.pageX - startX + 'px';
+      box.style.top = moved.pageY - startY + 'px';
+    };
+    const drop = () => {
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', drop);
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', drop);
+  };
+}
+/**
+ * Fills a card element from its state: a title bar, the Final Type folded
+ * into the budget of its level, the Clicked Type when it reads differently,
+ * the documentation and the problems under the mouse. Every name digs, every
+ * fold opens in place, and the buttons escalate, pin or close.
+ * @param {HTMLElement} box - The card element.
+ * @param {object} card - The card state.
+ * @param {Function} onChange - Renders the card again after a state change.
+ * @returns {void} Nothing.
+ */
+function renderCard(box, card, onChange) {
+  box.replaceChildren();
+  const {model} = card;
+  const title = document.createElement('div');
+  title.className = 'hover-title';
+  const heading = document.createElement('span');
+  if (model.heading === undefined) {
+    heading.className = 'hover-heading';
+    heading.textContent = 'problem';
+  } else {
+    heading.className = 'hover-heading dig-token';
+    heading.textContent = model.heading.kind + ' ' + model.heading.name;
+    heading.onclick = () => {
+      startDigAt(card.row, card.column);
     };
   }
+  const grip = document.createElement('span');
+  grip.className = 'hover-grip';
+  title.append(heading, grip);
+  const shown = foldTokens(model.finalTokens, cardBudget(card.level), card.opened);
+  const folded = shown.some((token) => token.fold !== undefined);
+  if (card.level > 0) {
+    title.append(cardButton('-', 'Show less', () => {
+      card.level--;
+      onChange();
+    }));
+  }
+  if (folded) {
+    title.append(cardButton('+', 'Show more of every fold', () => {
+      card.level++;
+      onChange();
+    }));
+  }
+  if (card.pinned) {
+    title.append(cardButton('x', 'Close', () => {
+      document.body.removeChild(box);
+    }));
+    dragByGrip(box, grip);
+  } else {
+    title.append(cardButton('Pin', 'Keep this card open as a window', () => {
+      pinCard(card);
+    }));
+  }
+  box.append(title);
+  if (shown.length > 0) {
+    cardHeadline(box, 'Final Type');
+    const final = document.createElement('pre');
+    final.className = 'hover-final';
+    shown.forEach((token) => {
+      appendCardToken(final, token, card, onChange);
+    });
+    box.append(final);
+  }
+  if (model.clicked !== undefined) {
+    cardHeadline(box, 'Clicked Type');
+    const clicked = document.createElement('pre');
+    clicked.className = 'hover-clicked';
+    const link = document.createElement('span');
+    link.className = 'dig-token dig-token-type';
+    link.textContent = model.clicked;
+    link.onclick = () => {
+      startDigAt(card.row, card.column);
+    };
+    clicked.append(link);
+    box.append(clicked);
+  }
+  if (model.docs !== '' || model.tags.length > 0) {
+    cardHeadline(box, 'Docs');
+    const docs = document.createElement('div');
+    docs.className = 'hover-docs';
+    docs.textContent = model.docs;
+    model.tags.forEach((tag) => {
+      const line = document.createElement('div');
+      line.className = 'hover-tag';
+      line.textContent = '@' + tag.name + ' ' + tag.text;
+      docs.append(line);
+    });
+    box.append(docs);
+  }
+  if (model.problems.length > 0) {
+    cardHeadline(box, 'Problem');
+    model.problems.forEach((problem) => {
+      const line = document.createElement('div');
+      line.className = 'hover-problem';
+      line.textContent = 'TS' + problem.code + ': ' + problem.message;
+      box.append(line);
+    });
+  }
+}
+/**
+ * Turns the hovered card into a window of its own that stays where the
+ * hover was until it is closed, so a type can stay in view as a reminder
+ * while the editor moves on. The window keeps its own copy of the state.
+ * @param {object} card - The hovered card state.
+ * @returns {void} Nothing.
+ */
+function pinCard(card) {
+  const box = document.createElement('div');
+  box.className = 'hover-card hover-pinned';
+  box.style.left = tooltip.style.left;
+  box.style.top = tooltip.style.top;
+  box.style.display = 'block';
+  const pinned = {...card, opened: new Set(card.opened), pinned: true};
+  const render = () => {
+    renderCard(box, pinned, render);
+  };
+  render();
+  document.body.append(box);
+  hideTooltip();
+}
+/**
+ * Places the hover card above the hovered name, falling back below it when
+ * the name sits at the top edge, so the card never covers the cursor.
+ * @returns {void} Nothing.
+ */
+function placeHoverCard() {
+  const startLoc = offsetToRowColumn(virtualFiles[exampleFile], currentSpanStart);
+  const textPos = editor.renderer.textToScreenCoordinates(startLoc.row, startLoc.column);
+  tooltip.style.visibility = 'hidden';
+  tooltip.style.display = 'block';
+  const height = tooltip.offsetHeight;
+  let top = textPos.pageY - height - 5;
+  if (top < 0) {
+    top = textPos.pageY + editor.renderer.lineHeight + 5;
+  }
+  tooltip.style.left = textPos.pageX + 'px';
+  tooltip.style.top = top + 'px';
+  tooltip.style.visibility = 'visible';
+  tooltipRect = tooltip.getBoundingClientRect();
+}
+function renderHoverCard() {
+  if (hoverState === null) {
+    return;
+  }
+  renderCard(tooltip, hoverState, renderHoverCard);
+  placeHoverCard();
+}
+/**
+ * Opens the hover card for an offset: the quick info names what is hovered,
+ * and a squiggle without quick info still opens a card for its problem.
+ * @param {number} tsPos - The offset under the mouse.
+ * @returns {void} Nothing.
+ */
+function showHoverAt(tsPos) {
+  const program = services.getProgram();
+  const sourceFile = program.getSourceFile(exampleFile);
+  if (sourceFile === undefined) {
+    return;
+  }
+  const checker = program.getTypeChecker();
+  let info = services.getQuickInfoAtPosition(exampleFile, tsPos);
+  // The quick info also answers just past a name, over the space or bracket
+  // that follows it, so only a name the pointer really covers opens a card.
+  if (info !== undefined && !spanCovers(info.textSpan, tsPos)) {
+    info = undefined;
+  }
+  const diagnostics = [
+    ...services.getSyntacticDiagnostics(exampleFile),
+    ...services.getSemanticDiagnostics(exampleFile),
+  ];
+  const model = hoverCard(ts, sourceFile, checker, info, tsPos, diagnostics);
+  let span;
+  if (info !== undefined) {
+    span = info.textSpan;
+  } else if (model.problems.length > 0) {
+    const [problem] = model.problems;
+    span = {start: problem.start, length: Math.max(problem.length, 1)};
+  } else {
+    return;
+  }
+  currentSpanStart = span.start;
+  currentSpanEnd = span.start + span.length;
+  const {row, column} = offsetToRowColumn(virtualFiles[exampleFile], span.start);
+  hoverState = {model, checker, row, column, level: 0, opened: new Set(), pinned: false};
+  renderHoverCard();
 }
 tooltip.addEventListener('mouseenter', () => {
   if (hideTimer) {
@@ -1133,56 +1512,7 @@ editor.container.addEventListener('mousemove', function(e) {
     hideTooltip();
     return;
   }
-  const tsPos = rowColumnToOffset(virtualFiles[exampleFile], screenPos.row, screenPos.column);
-  const info = services.getQuickInfoAtPosition(exampleFile, tsPos);
-  debug && console.log('QuickInfo:', info);
-  if (info && info.displayParts && info.textSpan && !tooltipRect) {
-    if (tsPos < currentSpanStart || tsPos >= currentSpanEnd) {
-      currentSpanStart = info.textSpan.start;
-      currentSpanEnd = currentSpanStart + info.textSpan.length;
-      const program = services.getProgram();
-      const sourceFile = program.getSourceFile(exampleFile);
-      const typeChecker = program.getTypeChecker();
-      debug && console.log('SourceFile exists:', !!sourceFile);
-      if (sourceFile) {
-        const type = hoverTypeAtPosition(ts, sourceFile, typeChecker, tsPos, info.displayParts);
-        if (type) {
-          currentType = type; // Store type for display
-          currentChecker = typeChecker;
-          currentInfo = info;
-          tooltip.innerHTML = renderHoverBody(info, type, typeChecker);
-        } else {
-          debug && console.log('No type retrieved');
-          currentType = null;
-          currentChecker = null;
-          currentInfo = null;
-          tooltip.innerHTML = ts.displayPartsToString(info.displayParts).replace(/\n/g, '<br>');
-        }
-      } else {
-        debug && console.log('No sourceFile');
-        currentType = null;
-        currentChecker = null;
-        currentInfo = null;
-        tooltip.innerHTML = ts.displayPartsToString(info.displayParts).replace(/\n/g, '<br>');
-      }
-      attachTruncationToggle();
-      // Anchor above the token so the tooltip never covers the cursor,
-      // falling back below when the token sits at the top edge.
-      const startLoc = offsetToRowColumn(virtualFiles[exampleFile], currentSpanStart);
-      const textPos = editor.renderer.textToScreenCoordinates(startLoc.row, startLoc.column);
-      tooltip.style.visibility = 'hidden';
-      tooltip.style.display = 'block';
-      const height = tooltip.offsetHeight;
-      let top = textPos.pageY - height - 5;
-      if (top < 0) {
-        top = textPos.pageY + editor.renderer.lineHeight + 5;
-      }
-      tooltip.style.left = textPos.pageX + 'px';
-      tooltip.style.top = top + 'px';
-      tooltip.style.visibility = 'visible';
-      tooltipRect = tooltip.getBoundingClientRect();
-    }
-  } else if (tooltip.style.display === 'block' && tooltipRect) {
+  if (tooltip.style.display === 'block' && tooltipRect) {
     const mouseX = e.clientX;
     const mouseY = e.clientY;
     const deltaX = Math.max(tooltipRect.left - mouseX, 0, mouseX - tooltipRect.right);
@@ -1191,12 +1521,38 @@ editor.container.addEventListener('mousemove', function(e) {
     if (distance > 15) {
       hideTooltip();
     }
+    return;
   }
+  // The rounded screen column names the caret gap nearest the pointer, which
+  // is already the next character on the right half of a glyph: the floored
+  // column names the character the pointer actually covers.
+  const {session, renderer} = editor;
+  const screenColumn = Math.floor(screenPos.offsetX / renderer.characterWidth);
+  let tsPos;
+  if (screenPos.row < session.getScreenLength()) {
+    const docPos = session.screenToDocumentPosition(screenPos.row, screenColumn);
+    tsPos = offsetUnderPointer(virtualFiles[exampleFile], docPos.row, docPos.column);
+  }
+  if (tsPos === undefined) {
+    // Empty space right of a line or below the code covers no token.
+    cancelRest();
+    return;
+  }
+  if (tsPos >= currentSpanStart && tsPos < currentSpanEnd) {
+    return;
+  }
+  // Every move restarts the rest, so only a resting mouse opens a card.
+  cancelRest();
+  restTimer = setTimeout(() => {
+    restTimer = undefined;
+    showHoverAt(tsPos);
+  }, hoverRestTime);
 });
 editor.container.addEventListener('mouseout', function(e) {
   // Only start hide timer if mouse is not moving to the tooltip or its children
   const relatedTarget = e.relatedTarget;
   if (relatedTarget !== tooltip && !tooltip.contains(relatedTarget) && !editor.container.contains(relatedTarget)) {
+    cancelRest();
     hideTimer = setTimeout(hideTooltip, 500);
   }
 });
@@ -1226,77 +1582,6 @@ function updateDiagnostics() {
   });
   // Set annotations for gutter indicators
   session.setAnnotations(annotations);
-  // Create or reuse tooltip div for hover
-  let aceTooltip = document.getElementById('ace-tooltip');
-  if (!aceTooltip) {
-    aceTooltip = document.createElement('div');
-    aceTooltip.id = 'ace-tooltip';
-    aceTooltip.style.position = 'absolute';
-    aceTooltip.style.background = '#fff';
-    aceTooltip.style.border = '1px solid #ccc';
-    aceTooltip.style.padding = '5px';
-    aceTooltip.style.zIndex = '1000';
-    aceTooltip.style.display = 'none';
-    aceTooltip.style.maxWidth = '300px'; // Limit width
-    aceTooltip.style.maxHeight = '300px'; // Set max height for scrollbar
-    aceTooltip.style.overflowY = 'auto'; // Enable vertical scrollbar
-    aceTooltip.style.wordWrap = 'break-word';
-    document.body.append(aceTooltip);
-  }
-  let aceHideTimer;
-  aceTooltip.addEventListener('mouseenter', () => {
-    if (aceHideTimer) {
-      clearTimeout(aceHideTimer);
-    }
-  });
-  aceTooltip.addEventListener('mouseleave', () => {
-    aceHideTimer = setTimeout(() => {
-      aceTooltip.style.display = 'none';
-    }, 500);
-  });
-  // Remove existing event listeners to prevent duplicates
-  const container = editor.container;
-  container.removeEventListener('mousemove', handleMouseMove);
-  container.removeEventListener('mouseout', handleMouseOut);
-  // Add hover event listener
-  function handleMouseMove(e) {
-    const position = editor.renderer.screenToTextCoordinates(e.clientX, e.clientY);
-    let foundText = null;
-    // Check if position is within any diagnostic range
-    for (const span of spans) {
-      if (span.range.contains(position.row, position.column)) {
-        foundText = span.text;
-        break; // Show the first matching diagnostic
-      }
-    }
-    if (foundText) {
-      aceTooltip.textContent = foundText;
-      // Position with distance check to avoid going off screen
-      aceTooltip.style.display = 'block'; // Temporarily display to measure
-      const tipWidth = aceTooltip.offsetWidth;
-      const tipHeight = aceTooltip.offsetHeight;
-      const placed = clampTooltipPosition(e.clientX, e.clientY, tipWidth, tipHeight, window.innerWidth, window.innerHeight, 5);
-      aceTooltip.style.left = placed.left + 'px';
-      aceTooltip.style.top = placed.top + 'px';
-      if (aceHideTimer) {
-        clearTimeout(aceHideTimer);
-      }
-    } else if (aceTooltip.style.display === 'block' && (!e.relatedTarget || !aceTooltip.contains(e.relatedTarget))) {
-      aceHideTimer = setTimeout(() => {
-        aceTooltip.style.display = 'none';
-      }, 500);
-    }
-  }
-  function handleMouseOut(e) {
-    const relatedTarget = e.relatedTarget;
-    if (relatedTarget !== aceTooltip && !aceTooltip.contains(relatedTarget) && !container.contains(relatedTarget)) {
-      aceHideTimer = setTimeout(() => {
-        aceTooltip.style.display = 'none';
-      }, 500);
-    }
-  }
-  container.addEventListener('mousemove', handleMouseMove);
-  container.addEventListener('mouseout', handleMouseOut);
 }
 editor.on('change', updateDiagnostics);
 updateDiagnostics();
@@ -1314,13 +1599,9 @@ function getCompletions(aceEditor, session, pos, prefix, callback) {
   }
 }
 editor.completers = [{getCompletions}];
-// Add Escape key listener to close tooltips
+// Escape closes the hover card; pinned cards stay until closed.
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     hideTooltip();
-    const aceTooltip = document.getElementById('ace-tooltip');
-    if (aceTooltip) {
-      aceTooltip.style.display = 'none';
-    }
   }
 });

@@ -21,7 +21,7 @@ function infoForHover(marker) {
     return {ts, checker, info: undefined};
   }
   const offset = shapes.indexOf(marker) + 2;
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset, [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, offset);
   return {ts, checker, info: aliasMemberInfo(ts, hovered, checker)};
 }
 // We want: a nested alias to keep its written members, because digging
@@ -50,7 +50,7 @@ function testIntersectionAliasKeepsMembers() {
 function testPlainInterfaceOffersNoMembers() {
   const src = `interface Todo { title: string; }\nconst todo: Todo = { title: "a" };`;
   const {ts, checker, sourceFile} = specProgram(src);
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf('todo: Todo'), [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf('todo: Todo'));
   return aliasMemberInfo(ts, hovered, checker) === undefined;
 }
 // We want: the alias name hover to match the reference dig, because

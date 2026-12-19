@@ -4,7 +4,7 @@ import {typeShapeTree} from './typeShapeTree.js';
 import {specProgram} from '../spec-program.js';
 function propertyRowFor(src, marker, name) {
   const {ts, checker, sourceFile} = specProgram(src);
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker), [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker));
   const rows = hovered === undefined ? [] : typeShapeTree(ts, hovered, checker);
   const row = rows.find((candidate) => candidate.kind === 'property' && candidate.symbol !== undefined && candidate.symbol.name === name);
   return {ts, checker, row};

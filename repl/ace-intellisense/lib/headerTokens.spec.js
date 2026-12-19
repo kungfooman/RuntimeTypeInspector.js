@@ -4,7 +4,7 @@ import {expandedTypeString} from './expandedTypeString.js';
 import {specProgram, specService} from '../spec-program.js';
 function tokensFor(src, marker, root) {
   const {ts, checker, sourceFile} = specService(src);
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker), [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker));
   const tokens = hovered === undefined ? [] : headerTokens(ts, checker, hovered, root);
   return {ts, checker, hovered, tokens, joined: tokens.map((token) => token.text).join('')};
 }
@@ -18,7 +18,7 @@ function renderedFor(src, marker) {
 function testObjectHeaderLinksEveryName() {
   const src = `interface Todo { title: string; description: string; completed: boolean; }\ntype TodoPreview = Pick<Todo, "title" | "completed">;\nconst todo: TodoPreview = { title: "Clean room", completed: false };`;
   const {ts, checker, sourceFile} = specProgram(src);
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf('todo: TodoPreview'), [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf('todo: TodoPreview'));
   const tokens = hovered === undefined ? [] : headerTokens(ts, checker, hovered);
   const joined = tokens.map((token) => token.text).join('');
   const plain = hovered === undefined ? false : joined === expandedTypeString(ts, hovered, checker, false, 0);
@@ -134,7 +134,7 @@ function allTokens(tokens) {
 }
 function methodType(src, marker, name) {
   const {ts, checker, sourceFile} = specProgram(src);
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker), [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf(marker));
   const properties = hovered === undefined ? [] : hovered.getProperties();
   const prop = properties.find((property) => property.name === name);
   const fn = prop === undefined ? undefined : checker.getTypeOfSymbol(prop);
@@ -162,7 +162,7 @@ function testNestedHeaderMatchesFlatRenderer() {
 function testPrimitiveHeaderStaysOneToken() {
   const src = `const greeting: string = "hi";`;
   const {ts, checker, sourceFile} = specProgram(src);
-  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf('greeting'), [{kind: 'text', text: ''}]);
+  const hovered = hoverTypeAtPosition(ts, sourceFile, checker, src.indexOf('greeting'));
   const tokens = hovered === undefined ? [] : headerTokens(ts, checker, hovered);
   return tokens.length === 1 && tokens[0].text === 'string' && tokens[0].link === 'type';
 }

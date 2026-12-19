@@ -2,6 +2,7 @@
  * @import {HeaderToken} from './headerTokens.js'
  */
 import {headerTokens} from './headerTokens.js';
+import {postfixNeedsParens} from './postfixNeedsParens.js';
 /**
  * Spells a type followed by a postfix (`[]` for an array, `?` for an
  * unnamed optional tuple element) as header tokens, because a postfix binds
@@ -21,13 +22,7 @@ import {headerTokens} from './headerTokens.js';
  * postfixTypeTokens(ts, checker, listElementType, '[]', []); // returns tokens joining to '(string | number)[]'
  */
 export function postfixTypeTokens(ts, checker, type, postfix, ancestry) {
-  const callable = type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0;
-  const functionShape = callable && type.getProperties().length === 0;
-  const operator = type.isUnion() || type.isIntersection();
-  const booleanUnion = type.isUnion() && type.types.length === 2 && type.types.every((member) => {
-    return (member.flags & ts.TypeFlags.BooleanLiteral) !== 0;
-  });
-  const wrapped = (operator && !booleanUnion) || functionShape;
+  const wrapped = postfixNeedsParens(ts, type);
   /** @type {Array<HeaderToken>} */
   const tokens = [];
   if (wrapped) {
