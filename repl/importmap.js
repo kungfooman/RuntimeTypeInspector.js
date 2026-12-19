@@ -34,7 +34,29 @@ const imports = {
   "test-import-validation-b"          : '../test/typechecking/import-validation/b.js',
   //"@babel/helper-plugin-utils"      : './babel-helper-plugin-utils.js',
   //"@babel/plugin-syntax-typescript" : './babel-plugin-syntax-typescript.js',
-  "fs"                                : importFile("export default {};"),
+  // Node built-ins imported by the transpiler's `.ts` and DOM library
+  // harvesters. The browser has no file system, so every stub reports
+  // "nothing there": no file exists, and no `typescript` package resolves.
+  // Both harvesters then yield nothing, exactly like an unresolvable import.
+  "fs"                                : importFile(`
+    export const existsSync = () => false;
+    export const readFileSync = (path) => {
+      throw new Error('fs.readFileSync is unavailable in the browser: ' + path);
+    };
+    export default {existsSync, readFileSync};
+  `),
+  "path"                              : importFile(`
+    export const dirname = (path) => path.replace(/\\/[^/]*$/, '') || '/';
+    export const join = (...parts) => parts.join('/').replace(/\\/+/g, '/');
+    export const resolve = join;
+    export default {dirname, join, resolve};
+  `),
+  "module"                            : importFile(`
+    export const createRequire = () => {
+      throw new Error('module.createRequire is unavailable in the browser');
+    };
+    export default {createRequire};
+  `),
   "typescript"                        : importFile(`
     globalThis.module = {exports: {}};
     await import("${nodeModules}typescript/lib/typescript.js");
