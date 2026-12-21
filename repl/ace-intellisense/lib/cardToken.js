@@ -1,45 +1,44 @@
+import {Span} from '@runtime-type-inspector/runtime';
 /**
- * Appends one token of a hover card's type: a fold opens in place, a part
- * list recurses, and a name with a type becomes a link that digs it. Without
- * a dig handler, as in an editor that has no Type Explorer, every name stays
- * plain text, so nothing pretends to be clickable.
- * @param {HTMLElement} parent - The element receiving the token.
+ * Builds one token of a hover card's type: a fold becomes a clickable
+ * placeholder, a part list yields its parts, and a name with a type becomes
+ * a link that digs it. Without a dig handler, as in an editor that has no
+ * Type Explorer, every name stays plain text, so nothing pretends to be
+ * clickable. The card itself keeps which folds are open, so a fold only
+ * reports its key.
  * @param {object} token - The token from `foldTokens`.
- * @param {object} card - The card state, whose `opened` set records folds.
- * @param {Function} onChange - Renders the card again after a fold opens.
+ * @param {object} checker - The checker the card's types came from.
+ * @param {Function} onFold - Opens the fold with the given key.
  * @param {Function} [onDig] - Digs a clicked name with the card's checker.
- * @returns {void} Nothing.
+ * @returns {string|HTMLElement|Array<string|HTMLElement>} The text or nodes.
  * @example
- * appendCardToken(pre, {text: 'string'}, card, render);
- * // pre gains the text node 'string'
+ * cardToken({text: 'string'}, checker, openFold);
+ * // returns 'string'
+ * @example
+ * cardToken({text: 'Todo', link: 'type', type}, checker, openFold, digToken);
+ * // returns <span class="dig-token dig-token-type">Todo</span>
  */
-export function appendCardToken(parent, token, card, onChange, onDig) {
+export function cardToken(token, checker, onFold, onDig) {
   if (token.fold !== undefined) {
-    const fold = document.createElement('span');
-    fold.className = 'hover-fold';
-    fold.textContent = token.text;
-    fold.onclick = () => {
-      card.opened.add(token.fold);
-      onChange();
-    };
-    parent.append(fold);
-    return;
+    return Span(
+      {
+        className: 'hover-fold',
+        onclick: () => onFold(token.fold),
+      },
+      token.text,
+    );
   }
   if (token.parts !== undefined) {
-    token.parts.forEach((part) => {
-      appendCardToken(parent, part, card, onChange, onDig);
-    });
-    return;
+    return token.parts.map((part) => cardToken(part, checker, onFold, onDig));
   }
   if (token.link === undefined || token.type === undefined || onDig === undefined) {
-    parent.append(document.createTextNode(token.text));
-    return;
+    return token.text;
   }
-  const link = document.createElement('span');
-  link.className = 'dig-token dig-token-' + token.link;
-  link.textContent = token.text;
-  link.onclick = () => {
-    onDig(token, card.checker);
-  };
-  parent.append(link);
+  return Span(
+    {
+      className: 'dig-token dig-token-' + token.link,
+      onclick: () => onDig(token, checker),
+    },
+    token.text,
+  );
 }

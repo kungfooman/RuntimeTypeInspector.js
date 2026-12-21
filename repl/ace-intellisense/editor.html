@@ -17,6 +17,20 @@
   <div id="tooltip" class="hover-card"></div>
     <script src="../node_modules/ace-builds/src-noconflict/ace.js"></script>
     <script src="../node_modules/ace-builds/src-noconflict/ext-language_tools.js"></script>
+  <script>
+    // The runtime loads by its package name, like in the repl: from the
+    // working tree locally, and from the repository host on the deployed
+    // site, which serves only the repl folder.
+    const deployed = location.host.includes('runtimetypeinspector.org') || location.port === '7000';
+    let runtime = new URL('../../src-runtime/index.js', location.href).href;
+    if (deployed) {
+      runtime = '//repo.runtimetypeinspector.org/src-runtime/index.js';
+    }
+    const importmap = document.createElement('script');
+    importmap.type = 'importmap';
+    importmap.textContent = JSON.stringify({imports: {'@runtime-type-inspector/runtime': runtime}});
+    document.head.append(importmap);
+  </script>
   <script type="module">
     import * as Index from "./editor.js";
     Object.assign(window, Index);

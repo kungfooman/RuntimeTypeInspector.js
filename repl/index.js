@@ -19,7 +19,7 @@ import {
 } from '@runtime-type-inspector/transpiler';
 import * as ti  from '@runtime-type-inspector/transpiler';
 import * as rti from '@runtime-type-inspector/runtime';
-import {decodeBase64, encodeBase64} from '@runtime-type-inspector/runtime';
+import {Button, Div, Span, decodeBase64, encodeBase64} from '@runtime-type-inspector/runtime';
 import {ast2wat} from './ast2wat.js';
 import {
   attachCompletions,
@@ -401,7 +401,9 @@ function actionAST2WAT() {
 }
 async function runAction() {
   const action = getAction();
-  rightIsJavaScript = javaScriptActions.has(action);
+  // The output pane records what it holds, so its IntelliSense reads the
+  // language from the pane instead of a copy kept beside it.
+  aceDivRight.dataset.javascript = String(javaScriptActions.has(action));
   showRightTab('output');
   switch (action) {
     case 'ast':
@@ -487,25 +489,21 @@ const aceDivLeft = createDivWithId("aceDivLeft");
 const aceDivRight = createDivWithId("aceDivRight");
 // The right pane holds the output editor and the Type Explorer as two tabs,
 // so digging a type never costs the editors any width.
-const rightPane = document.createElement('div');
-const rightTabs = document.createElement('div');
-rightTabs.className = 'right-tabs';
-const outputTab = document.createElement('button');
-outputTab.textContent = 'Output';
-const explorerTab = document.createElement('button');
-explorerTab.textContent = 'Type Explorer';
-rightTabs.append(outputTab, explorerTab);
-const explorerBox = document.createElement('div');
-explorerBox.id = 'typeexplorer';
-const digTrailBox = document.createElement('div');
-digTrailBox.id = 'digtrail';
-digTrailBox.innerHTML = '<span class="dig-hint">Ctrl+click or F12 a type in the left editor to dig in.</span>';
-const digRowsBox = document.createElement('div');
-digRowsBox.id = 'digrows';
-explorerBox.append(digTrailBox, digRowsBox);
+const outputTab = Button({onclick: () => showRightTab('output')}, 'Output');
+const explorerTab = Button({onclick: () => showRightTab('explorer')}, 'Type Explorer');
+const digTrailBox = Div(
+  {id: 'digtrail'},
+  Span({className: 'dig-hint'}, 'Ctrl+click or F12 a type in the left editor to dig in.'),
+);
+const digRowsBox = Div({id: 'digrows'});
+const explorerBox = Div({id: 'typeexplorer', className: 'right-content'}, digTrailBox, digRowsBox);
 aceDivRight.className = 'right-content';
-explorerBox.className = 'right-content';
-rightPane.append(rightTabs, aceDivRight, explorerBox);
+const rightPane = Div(
+  {},
+  Div({className: 'right-tabs'}, outputTab, explorerTab),
+  aceDivRight,
+  explorerBox,
+);
 document.body.append(aceDivLeft, rightPane);
 /**
  * Shows one tab of the right pane, output editor or Type Explorer.
@@ -522,8 +520,6 @@ function showRightTab(tab) {
     aceEditorRight.resize();
   }
 }
-outputTab.onclick = () => showRightTab('output');
-explorerTab.onclick = () => showRightTab('explorer');
 function setHalfSizeLeft() {
   Object.assign(aceDivLeft.style, {
     position: "absolute",
@@ -641,7 +637,7 @@ const javaScriptActions = new Set([
   'code2ast2code',
   'ts2js',
 ]);
-let rightIsJavaScript = javaScriptActions.has(getAction());
+aceDivRight.dataset.javascript = String(javaScriptActions.has(getAction()));
 /**
  * Gives both editors the IntelliSense of ace-intellisense, each with a
  * language service of its own that knows the runtime package by its import
@@ -674,7 +670,7 @@ async function attachIntellisense() {
       editor: aceEditorRight,
       fileName: 'output.js',
       checkJs: false,
-      isEnabled: () => rightIsJavaScript,
+      isEnabled: () => aceDivRight.dataset.javascript === 'true',
     },
   ];
   for (const {editor, fileName, checkJs, isEnabled} of sides) {
@@ -711,8 +707,7 @@ async function attachIntellisense() {
         onOpen: () => showRightTab('explorer'),
       });
     }
-    const tooltip = document.createElement('div');
-    tooltip.className = 'hover-card';
+    const tooltip = Div({className: 'hover-card'});
     document.body.append(tooltip);
     attachHoverCard(editor, {
       ts,

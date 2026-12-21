@@ -17,7 +17,6 @@ import {deepestNodeAtPosition} from './deepestNodeAtPosition.js';
 import {developedAliasTokens} from './developedAliasTokens.js';
 import {diagnosticsWithin} from './diagnosticsWithin.js';
 import {digDeclaration} from './digDeclaration.js';
-import {digTrail} from './digTrail.js';
 import {enclosingCallExpression} from './enclosingCallExpression.js';
 import {expandedTypeString} from './expandedTypeString.js';
 import {filledGenericArgs} from './filledGenericArgs.js';
@@ -28,6 +27,7 @@ import {hoverTypeAtPosition} from './hoverTypeAtPosition.js';
 import {isDevelopable} from './isDevelopable.js';
 import {isPlainAlias} from './isPlainAlias.js';
 import {keyofAliasInfo} from './keyofAliasInfo.js';
+import {liveScope} from './liveScope.js';
 import {offsetToRowColumn} from './offsetToRowColumn.js';
 import {previewSymbol} from './previewSymbol.js';
 import {probeAliasText} from './probeAliasText.js';
@@ -40,6 +40,8 @@ import {syntaxRows} from './syntaxRows.js';
 import {typeReferenceAtName} from './typeReferenceAtName.js';
 import {typeShapeTree} from './typeShapeTree.js';
 import {writtenGenericInfo} from './writtenGenericInfo.js';
+import {Button, Div, Input, Pre, Span, genJsx} from '@runtime-type-inspector/runtime';
+const TextArea = genJsx('textarea');
 /**
  * @typedef {object} TypeExplorerOptions
  * @property {object} ts - The TypeScript compiler API.
@@ -55,7 +57,11 @@ import {writtenGenericInfo} from './writtenGenericInfo.js';
  * Gives an ACE editor the Type Explorer: Ctrl+click or F12 on a name digs
  * into its type, rendering a breadcrumb trail into one element and the dug
  * rows into another. The returned functions let other views, like the hover
- * card, start a dig too.
+ * card, start a dig too. The panels are the only record of the dig: every
+ * crumb carries its entry and the view built for it, the active crumb is
+ * where the reader stands, a view's header holds its developed sides and
+ * its inputs hold the typed arguments, so going back to a crumb shows the
+ * very nodes the reader left.
  * @param {object} editor - The ACE editor.
  * @param {TypeExplorerOptions} options - The service, file and panels.
  * @returns {{startDigAt: Function, digToken: Function}} Dig entry points.
@@ -82,8 +88,6 @@ export function attachTypeExplorer(editor, options) {
 // box whose type shows nothing opens its written parts instead, with the
 // TYPE header itself rendering those boxes so every part stays clickable,
 // while every other token digs the hovered type as before.
-  let trail = {entries: [], index: -1};
-  let liveInputs = [];
 // Resolves a handwritten specialization like Pick<Todo, "title"> without
 // touching the editor: a probe alias is appended to the language service
 // copy of the file, resolved, then removed, so typing an unknown name shows
@@ -143,8 +147,7 @@ export function attachTypeExplorer(editor, options) {
     }
   }
   function fallbackCopy(text, done) {
-    const area = document.createElement('textarea');
-    area.value = text;
+    const area = TextArea({value: text});
     document.body.append(area);
     area.select();
     try {
@@ -183,8 +186,7 @@ export function attachTypeExplorer(editor, options) {
           const type = checker.getReturnTypeOfSignature(signature);
           const rows = callOverloadRows(ts, checker, call, candidates);
           const entry = {label, type, symbol: target, rows, header};
-          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-          renderDig();
+          freshEntry(withChecker(entry, checker));
           return;
         }
         const header = checker.signatureToString(signature, call);
@@ -198,8 +200,7 @@ export function attachTypeExplorer(editor, options) {
           focus = typeParamCount + argument;
         }
         const entry = {label, type, symbol: target, rows, header, boxes, focus};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-        renderDig();
+        freshEntry(withChecker(entry, checker));
         return;
       }
     }
@@ -228,8 +229,7 @@ export function attachTypeExplorer(editor, options) {
           const keys = keyofAliasInfo(ts, checker, viewed);
           if (keys !== undefined) {
             const entry = aliasEntry(checker, label, resolved, keys);
-            trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-            renderDig();
+            pushEntry(withChecker(entry, checker));
             return;
           }
       // A bare plain alias is not a specialization: PartialTodo in an
@@ -239,8 +239,7 @@ export function attachTypeExplorer(editor, options) {
       // genuinely generic name opens inputs.
           if (reference.typeArguments === undefined && isPlainAlias(ts, viewed)) {
             const entry = {label, type: resolved, symbol: viewed};
-            trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-            renderDig();
+            pushEntry(withChecker(entry, checker));
             return;
           }
           const written = reference.typeArguments === undefined ? [] : reference.typeArguments.map((arg) => arg.getText());
@@ -251,8 +250,7 @@ export function attachTypeExplorer(editor, options) {
         // specializes the holder's inputs behind its own line.
             const nested = checker.getSymbolAtLocation(reference.typeName);
             const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, built.symbol), generic: built.generic, tokens: built.tokens};
-            trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(genericEntry, checker)});
-            renderDig();
+            freshEntry(withChecker(genericEntry, checker));
             return;
           }
         // The checker spreads variadic tuples before the sidebar sees them,
@@ -262,18 +260,15 @@ export function attachTypeExplorer(editor, options) {
           if (fallback !== undefined) {
             const nested = checker.getSymbolAtLocation(reference.typeName);
             const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, nested, fallback.symbol), generic: fallback.generic};
-            trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(genericEntry, checker)});
-            renderDig();
+            freshEntry(withChecker(genericEntry, checker));
             return;
           }
           const plainEntry = {label, type: resolved, symbol: viewed};
-          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(plainEntry, checker)});
-          renderDig();
+          freshEntry(withChecker(plainEntry, checker));
           return;
         }
         const entry = aliasEntry(checker, label, resolved, alias);
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-        renderDig();
+        freshEntry(withChecker(entry, checker));
         return;
       }
       let written = info.aliasArgs.slice();
@@ -293,8 +288,7 @@ export function attachTypeExplorer(editor, options) {
     // line, and the lib declaration explains nothing about that line.
       const viewed = checker.getSymbolAtLocation(reference.typeName);
       const genericEntry = {label, type: resolved, symbol: previewSymbol(ts, viewed, info.symbol), generic};
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(genericEntry, checker)});
-      renderDig();
+      freshEntry(withChecker(genericEntry, checker));
       return;
     }
     const type = hoverTypeAtPosition(ts, sourceFile, checker, tsPos);
@@ -305,7 +299,7 @@ export function attachTypeExplorer(editor, options) {
     const alias = aliasMemberInfo(ts, type, checker);
     if (alias !== undefined) {
       const entry = aliasEntry(checker, label, type, alias);
-      trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
+      freshEntry(withChecker(entry, checker));
     } else {
       const cursor = deepestNodeAtPosition(ts, sourceFile, tsPos);
       const named = cursor === undefined ? undefined : checker.getSymbolAtLocation(cursor);
@@ -325,15 +319,13 @@ export function attachTypeExplorer(editor, options) {
         const symbol = target === undefined ? named : target;
         const note = {annotation: annotation.getText(), problems};
         const entry = {label, type: inferred, symbol, rejected: note};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-        renderDig();
+        freshEntry(withChecker(entry, checker));
         return;
       }
       const keys = keyofAliasInfo(ts, checker, named);
       if (keys !== undefined) {
         const entry = aliasEntry(checker, label, type, keys);
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-        renderDig();
+        freshEntry(withChecker(entry, checker));
         return;
       }
     // A declaration name resolves the alias away: the evaluated type names
@@ -350,8 +342,7 @@ export function attachTypeExplorer(editor, options) {
         if (isPlainAlias(ts, named)) {
           const resolved = checker.getTypeFromTypeNode(written);
           const entry = {label, type: resolved, symbol: named};
-          trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-          renderDig();
+          pushEntry(withChecker(entry, checker));
           return;
         }
         const resolved = checker.getTypeFromTypeNode(written);
@@ -359,19 +350,16 @@ export function attachTypeExplorer(editor, options) {
         const built = abstractReferenceEntry(ts, checker, resolved, spelled, undefined, undefined, written);
         if (built !== undefined) {
           const entry = {label, type: resolved, symbol: previewSymbol(ts, named, built.symbol), generic: built.generic, tokens: built.tokens};
-          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-          renderDig();
+          freshEntry(withChecker(entry, checker));
           return;
         }
         const fallback = writtenGenericInfo(ts, checker, written);
         if (fallback !== undefined) {
           const entry = {label, type: resolved, symbol: previewSymbol(ts, named, fallback.symbol), generic: fallback.generic};
-          trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
-          renderDig();
+          freshEntry(withChecker(entry, checker));
           return;
         }
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker({label, type: resolved, symbol: named}, checker)});
-        renderDig();
+        freshEntry(withChecker({label, type: resolved, symbol: named}, checker));
         return;
       }
       let abstract = abstractGenericInfo(ts, type, checker);
@@ -403,7 +391,7 @@ export function attachTypeExplorer(editor, options) {
           generic,
           tokens: abstractHeaderTokens(abstract.targetName, abstract.params),
         };
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(entry, checker)});
+        freshEntry(withChecker(entry, checker));
       } else {
       // Every handle previews its own line: Todo["title"] evaluates to
       // string with no handle of its own, so the fallback keeps the cursor
@@ -412,10 +400,9 @@ export function attachTypeExplorer(editor, options) {
       // digDeclaration, so keeping the symbol can only add previews, never
       // move an existing one.
         const fallback = {label, type, symbol: named};
-        trail = digTrail({entries: [], index: -1}, {direction: 'push', entry: withChecker(fallback, checker)});
+        freshEntry(withChecker(fallback, checker));
       }
     }
-    renderDig();
   }
 /**
  * Stamps a dig entry with the checker its type came from, because a probe
@@ -456,7 +443,7 @@ export function attachTypeExplorer(editor, options) {
     if (item.checker !== undefined) {
       return item.checker;
     }
-    return trail.entries[trail.index].checker;
+    return currentEntry().checker;
   }
   function aliasEntry(checker, label, type, alias) {
     return {
@@ -464,7 +451,6 @@ export function attachTypeExplorer(editor, options) {
       type,
       symbol: alias.symbol,
       alias,
-      developed: [],
       tokens: developedAliasTokens(ts, checker, alias, []),
       rows: alias.members.map((member, index) => {
       // A side earns its toggle only when developing shows something new,
@@ -476,8 +462,17 @@ export function attachTypeExplorer(editor, options) {
       }),
     };
   }
-  function openBoxWhole(token, generic) {
-    const current = trail.entries[trail.index];
+/**
+ * Opens a clicked box: develops it in place inside the formula header when
+ * that shows something new, evaluates it under the view's inputs, or digs
+ * into it as a new crumb.
+ * @param {object} token - The clicked box token.
+ * @param {object} [generic] - The inputs scope the box was rendered under.
+ * @param {Array<object>} [shown] - The header tokens the box was rendered from, absent outside the formula header.
+ * @returns {void} Nothing.
+ */
+  function openBoxWhole(token, generic, shown) {
+    const current = currentEntry();
     if (current !== undefined && current.boxes !== undefined && current.boxes.indexOf(token) !== -1) {
       return;
     }
@@ -490,14 +485,10 @@ export function attachTypeExplorer(editor, options) {
   // with no written node behind them. Preview and probe boxes live outside
   // the rendered formula tree and never reach this branch.
     if (current !== undefined && current.alias !== undefined && token.type !== undefined) {
-      const shown = current.rendered === undefined ? current.tokens : current.rendered;
       const path = shown === undefined ? undefined : boxPath(shown, token);
       if (path !== undefined) {
         if (token.written !== undefined && isDevelopable(ts, checker, token.written)) {
-          const developed = current.developed === undefined ? [] : current.developed.slice();
-          developed.push(path);
-          current.developed = developed;
-          renderDig();
+          develop([...developedPaths(), path]);
           return;
         }
       }
@@ -510,7 +501,7 @@ export function attachTypeExplorer(editor, options) {
   // old drill instead of showing something half-bound.
     let planned;
     if (current !== undefined && token.written !== undefined) {
-      planned = boxScopeProbe(ts, checker, fileName, token.written, scopeOf(current));
+      planned = boxScopeProbe(ts, checker, fileName, token.written, liveScope(scopeOf(current)));
     }
     if (current !== undefined && planned !== undefined) {
       let probed;
@@ -522,8 +513,7 @@ export function attachTypeExplorer(editor, options) {
       if (probed !== undefined && probed.type !== undefined && probed.problems.length === 0) {
         const rows = typeShapeTree(ts, probed.type, probed.checker);
         const entry = {label: boxLabel(token), type: probed.type, symbol: current.symbol, rows, probed: true};
-        trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, probed.checker)});
-        renderDig();
+        pushEntry(withChecker(entry, probed.checker));
         return;
       }
     }
@@ -540,26 +530,25 @@ export function attachTypeExplorer(editor, options) {
       const label = boxLabel(token);
       const inputs = {qualified: info.targetName, params, args, argTypes: info.argTypes};
       const entry = {label, type: whole, symbol: info.symbol, generic: inputs};
-      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-      renderDig();
+      pushEntry(withChecker(entry, checker));
       return;
     }
     const alias = aliasMemberInfo(ts, whole, checker);
     if (alias !== undefined) {
       const entry = aliasEntry(checker, boxLabel(token), whole, alias);
-      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-      renderDig();
+      pushEntry(withChecker(entry, checker));
       return;
     }
-    const entry = abstractEntry(ts, checker, boxLabel(token), whole, generic, token.symbol, token.node);
+    const outer = liveScope(generic);
+    const label = boxLabel(token);
+    const entry = abstractEntry(ts, checker, label, whole, outer, token.symbol, token.node);
     if (entry !== undefined) {
-      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-      renderDig();
+      pushEntry(withChecker(entry, checker));
       return;
     }
     const rows = typeShapeTree(ts, whole, checker);
     if (rows.length === 0 && token.parts !== undefined) {
-      const built = syntaxRows(token, generic);
+      const built = syntaxRows(token, liveScope(generic));
       if (built.length > 0) {
         const entry = {
           label: boxLabel(token),
@@ -569,8 +558,7 @@ export function attachTypeExplorer(editor, options) {
           rows: built,
           context: generic,
         };
-        trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-        renderDig();
+        pushEntry(withChecker(entry, checker));
         return;
       }
     }
@@ -586,28 +574,26 @@ export function attachTypeExplorer(editor, options) {
       if (entry === undefined) {
         return;
       }
-      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-      renderDig();
+      pushEntry(withChecker(entry, checker));
       return;
     }
     const checker = originChecker(row);
     const alias = aliasMemberInfo(ts, row.type, checker);
     if (alias !== undefined) {
       const entry = aliasEntry(checker, row.label, row.type, alias);
-      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-      renderDig();
+      pushEntry(withChecker(entry, checker));
       return;
     }
-    const entry = abstractEntry(ts, checker, row.label, row.type, row.generic, row.symbol);
+    const outer = liveScope(row.generic);
+    const entry = abstractEntry(ts, checker, row.label, row.type, outer, row.symbol);
     if (entry !== undefined) {
-      trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-      renderDig();
+      pushEntry(withChecker(entry, checker));
       return;
     }
     if (row.parts !== undefined) {
       const rows = typeShapeTree(ts, row.type, checker);
       if (rows.length === 0) {
-        const built = syntaxRows({text: row.label, type: row.type, parts: row.parts}, row.generic);
+        const built = syntaxRows({text: row.label, type: row.type, parts: row.parts}, outer);
         if (built.length > 0) {
           const box = {text: row.label, type: row.type, symbol: row.symbol, parts: row.parts};
           const entry = {
@@ -618,8 +604,7 @@ export function attachTypeExplorer(editor, options) {
             rows: built,
             context: row.generic,
           };
-          trail = digTrail(trail, {direction: 'push', entry: withChecker(entry, checker)});
-          renderDig();
+          pushEntry(withChecker(entry, checker));
           return;
         }
       }
@@ -634,12 +619,22 @@ export function attachTypeExplorer(editor, options) {
     if (row.boxes !== undefined) {
       fallback.boxes = row.boxes;
     }
-    trail = digTrail(trail, {direction: 'push', entry: withChecker(fallback, checker)});
-    renderDig();
+    pushEntry(withChecker(fallback, checker));
   }
-  function focusGenericInput(index) {
-    const input = liveInputs[index];
-    if (input === undefined) {
+/**
+ * Focuses the input of one generic parameter, but only while that input is
+ * on screen: a parameter link in a deeper crumb names the input of a view
+ * that is not shown, and focusing a hidden input would move nothing.
+ * @param {object} generic - The inputs scope whose input to focus.
+ * @param {number} index - The parameter position.
+ * @returns {void} Nothing.
+ */
+  function focusGenericInput(generic, index) {
+    if (generic.inputs === undefined) {
+      return;
+    }
+    const input = generic.inputs[index];
+    if (input === undefined || !rowsBox.contains(input)) {
       return;
     }
     if (typeof input.focus === 'function') {
@@ -652,125 +647,163 @@ export function attachTypeExplorer(editor, options) {
     }
     const argType = generic.argTypes[index];
     if (argType === undefined || argType.isTypeParameter()) {
-      focusGenericInput(index);
+      focusGenericInput(generic, index);
       return;
     }
     const target = generic.params[index];
-    openRow({label: target.name + ' = ' + generic.args[index], type: argType, symbol: target.symbol, kind: 'typeparam'});
+    const {args} = liveScope(generic);
+    openRow({label: target.name + ' = ' + args[index], type: argType, symbol: target.symbol, kind: 'typeparam'});
   }
-  function appendDigRow(container, row, entry) {
-    const button = document.createElement('button');
-    button.className = 'dig-row';
-    if (row.matches === false) {
-      button.className = 'dig-row dig-row-bad';
+/**
+ * Tells whether a developed path lies under one alias side: a side index
+ * develops the side itself, a nested path starts with its side.
+ * @param {number|Array<number>} path - The developed side or nested path.
+ * @param {number} side - The alias side index.
+ * @returns {boolean} True when the path develops inside the side.
+ */
+  function underSide(path, side) {
+    if (Array.isArray(path)) {
+      return path[0] === side;
     }
-    const kind = document.createElement('span');
-    kind.className = 'dig-kind';
-    kind.textContent = row.kind;
-    button.append(kind);
-    button.append(document.createTextNode(row.label));
-  // The toggle develops one alias side in place while the row click keeps
-  // drilling into it: the entry owns the expansion list, so crumbs carry
-  // it back and forth for free. Collapsing a member also drops the nested
-  // expansions beneath it, since they name boxes inside the restored side.
-    if (entry !== undefined && row.side !== undefined && row.developable === true) {
-      const toggle = document.createElement('span');
-      const under = (developed) => {
-        return Array.isArray(developed) ? developed[0] === row.side : developed === row.side;
-      };
-      const open = entry.developed !== undefined && entry.developed.some((developed) => under(developed));
+    return path === side;
+  }
+/**
+ * Reads the developed paths of the shown view from its header, the one
+ * place they live.
+ * @returns {Array<number|Array<number>>} The developed sides and nested paths.
+ */
+  function developedPaths() {
+    const header = rowsBox.querySelector('.dig-header');
+    return JSON.parse(header.dataset.developed ?? '[]');
+  }
+/**
+ * Develops the shown view to exactly the given paths: the header stores
+ * them, splices the developed boxes into its formula in place, and every
+ * side toggle of the view shows whether its side is open.
+ * @param {Array<number|Array<number>>} paths - The sides and nested paths to develop.
+ * @returns {void} Nothing.
+ */
+  function develop(paths) {
+    const header = rowsBox.querySelector('.dig-header');
+    header.dataset.developed = JSON.stringify(paths);
+    fillHeader(header, currentEntry());
+    rowsBox.querySelectorAll('.dig-toggle').forEach((toggle) => {
+      const side = Number(toggle.dataset.side);
+      const open = paths.some((path) => underSide(path, side));
       toggle.className = open ? 'dig-toggle dig-toggle-open' : 'dig-toggle';
       toggle.textContent = open ? '−' : '+';
-      toggle.onclick = (event) => {
-        event.stopPropagation();
-        const developed = entry.developed === undefined ? [] : entry.developed.slice();
-        if (developed.some((kept) => under(kept))) {
-          entry.developed = developed.filter((kept) => under(kept) === false);
-        } else {
-          developed.push(row.side);
-          entry.developed = developed;
-        }
-        renderDig();
-      };
+    });
+  }
+  function digRow(row, entry) {
+    const className = row.matches === false ? 'dig-row dig-row-bad' : 'dig-row';
+    const button = Button(
+      {
+        className,
+        onclick: () => openRow(row),
+      },
+      Span({className: 'dig-kind'}, row.kind),
+      row.label,
+    );
+  // The toggle develops one alias side in place while the row click keeps
+  // drilling into it: the header owns the expansion list, so a crumb keeps
+  // it with its view. Collapsing a member also drops the nested expansions
+  // beneath it, since they name boxes inside the restored side.
+    if (entry !== undefined && row.side !== undefined && row.developable === true) {
+      const toggle = Span(
+        {
+          className: 'dig-toggle',
+          dataset: {side: String(row.side)},
+          onclick: (event) => {
+            event.stopPropagation();
+            const developed = developedPaths();
+            const kept = developed.filter((path) => !underSide(path, row.side));
+            if (kept.length === developed.length) {
+              kept.push(row.side);
+            }
+            develop(kept);
+          },
+        },
+        '+',
+      );
       button.append(toggle);
     }
-    button.onclick = () => {
-      openRow(row);
-    };
-    container.append(button);
     return button;
   }
-  function appendHeaderToken(header, token, current) {
+/**
+ * Builds one token of a view's header: a parameter links to its input, a
+ * box groups its parts and opens whole, and a name links to its type unless
+ * it names the viewed type itself.
+ * @param {object} token - The header token.
+ * @param {object} current - The entry the header shows.
+ * @param {Array<object>} [shown] - The rendered formula tokens, so a box click can find its path.
+ * @returns {string|HTMLElement} The text or node.
+ */
+  function headerToken(token, current, shown) {
     if (token.param !== undefined) {
-      const link = document.createElement('span');
-      link.className = 'dig-token dig-token-type';
-      link.textContent = token.text;
-      link.onclick = () => {
-        digBoundTarget(scopeOf(current), token.param);
-      };
-      header.append(link);
-      return;
-    }
-    if (token.parts !== undefined) {
-      const box = document.createElement('span');
-      const self = token.type === current.type && current.tokens === undefined;
-      if (token.type !== undefined && self === false) {
-        box.className = 'dig-token dig-token-type';
-        box.onclick = (event) => {
-          event.stopPropagation();
-          openBoxWhole(token, scopeOf(current));
-        };
-      }
-      const scope = scopeOf(current);
-      token.parts.forEach((part) => {
-        appendBoxToken(box, part, scope);
-      });
-      header.append(box);
-      return;
+      return Span(
+        {
+          className: 'dig-token dig-token-type',
+          onclick: () => digBoundTarget(scopeOf(current), token.param),
+        },
+        token.text,
+      );
     }
     const self = token.type === current.type && current.tokens === undefined;
-    if (token.link === undefined || token.type === undefined || self) {
-      header.append(document.createTextNode(token.text));
-    } else {
-      const link = document.createElement('span');
-      link.className = 'dig-token dig-token-' + token.link;
-      link.textContent = token.text;
-      link.onclick = () => {
-        openRow({
-          label: token.text,
-          type: token.type,
-          symbol: token.symbol,
-          kind: token.link,
-          checker: token.checker,
-        });
-      };
-      header.append(link);
+    if (token.parts !== undefined) {
+      const scope = scopeOf(current);
+      const parts = token.parts.map((part) => boxToken(part, scope, shown));
+      if (token.type === undefined || self) {
+        return Span({}, parts);
+      }
+      return Span(
+        {
+          className: 'dig-token dig-token-type',
+          onclick: (event) => {
+            event.stopPropagation();
+            openBoxWhole(token, scope, shown);
+          },
+        },
+        parts,
+      );
     }
+    if (token.link === undefined || token.type === undefined || self) {
+      return token.text;
+    }
+    return Span(
+      {
+        className: 'dig-token dig-token-' + token.link,
+        onclick: () => {
+          openRow({
+            label: token.text,
+            type: token.type,
+            symbol: token.symbol,
+            kind: token.link,
+            checker: token.checker,
+          });
+        },
+      },
+      token.text,
+    );
   }
 /**
  * Explains a Final Type that comes from the value instead of its rejected
  * annotation, with the checker's own reason for every problem it reported
  * on the annotation or on the declaration the annotation names.
  * @param {{annotation: string, problems: Array<{code: number, message: string}>}} rejected - The note.
- * @returns {void} Nothing.
+ * @returns {HTMLElement} The note.
  */
-  function appendRejectedNote(rejected) {
-    const note = document.createElement('div');
-    note.className = 'dig-rejected';
-    note.textContent = 'The checker rejects the annotation ' + rejected.annotation + ', so this declaration is typed any. Shown above is the type its value infers to.';
-    rejected.problems.forEach((problem) => {
-      const line = document.createElement('div');
-      line.className = 'dig-problem';
-      line.textContent = 'TS' + problem.code + ': ' + problem.message;
-      note.append(line);
+  function rejectedNote(rejected) {
+    const problems = rejected.problems.map((problem) => {
+      return Div({className: 'dig-problem'}, 'TS' + problem.code + ': ' + problem.message);
     });
-    rowsBox.append(note);
+    return Div(
+      {className: 'dig-rejected'},
+      'The checker rejects the annotation ' + rejected.annotation + ', so this declaration is typed any. Shown above is the type its value infers to.',
+      problems,
+    );
   }
-  function appendHeadline(text) {
-    const headline = document.createElement('div');
-    headline.className = 'dig-headline';
-    headline.textContent = text;
-    rowsBox.append(headline);
+  function headline(text) {
+    return Div({className: 'dig-headline'}, text);
   }
   function scopeOf(entry) {
     if (entry.context !== undefined) {
@@ -785,130 +818,283 @@ export function attachTypeExplorer(editor, options) {
     }
     return firstLine + '...';
   }
-  function appendBoxToken(container, token, generic) {
+/**
+ * Builds one box token: a parameter links to its input, a typed leaf digs
+ * its type, plain text stays text, and a box with parts groups them and
+ * opens whole.
+ * @param {object} token - The box token.
+ * @param {object} [generic] - The inputs scope the box renders under.
+ * @param {Array<object>} [shown] - The rendered formula tokens when the box sits in the header.
+ * @returns {string|HTMLElement} The text or node.
+ */
+  function boxToken(token, generic, shown) {
     if (token.parts === undefined) {
       if (token.param !== undefined) {
         const position = token.param;
-        const link = document.createElement('span');
-        link.className = 'dig-token dig-token-type';
-        link.textContent = token.text;
-        link.onclick = (event) => {
-          event.stopPropagation();
-          digBoundTarget(generic, position);
-        };
-        container.append(link);
-      } else if (token.type !== undefined) {
-        const target = token.type;
-        const handle = token.symbol;
-        const label = boxLabel(token);
-        const kind = token.link === undefined ? 'type' : token.link;
-        const {checker} = token;
-        const link = document.createElement('span');
-        link.className = 'dig-token dig-token-' + kind;
-        link.textContent = token.text;
-        link.onclick = (event) => {
-          event.stopPropagation();
-          openRow({label, type: target, symbol: handle, kind, checker});
-        };
-        container.append(link);
-      } else {
-        container.append(document.createTextNode(token.text));
+        return Span(
+          {
+            className: 'dig-token dig-token-type',
+            onclick: (event) => {
+              event.stopPropagation();
+              digBoundTarget(generic, position);
+            },
+          },
+          token.text,
+        );
       }
-      return;
+      if (token.type === undefined) {
+        return token.text;
+      }
+      const target = token.type;
+      const handle = token.symbol;
+      const label = boxLabel(token);
+      const kind = token.link === undefined ? 'type' : token.link;
+      const {checker} = token;
+      return Span(
+        {
+          className: 'dig-token dig-token-' + kind,
+          onclick: (event) => {
+            event.stopPropagation();
+            openRow({label, type: target, symbol: handle, kind, checker});
+          },
+        },
+        token.text,
+      );
     }
-    const box = document.createElement('span');
-    if (token.type !== undefined) {
-      box.className = 'dig-token dig-token-type';
-      box.onclick = (event) => {
-        event.stopPropagation();
-        openBoxWhole(token, generic);
-      };
+    const parts = token.parts.map((part) => boxToken(part, generic, shown));
+    if (token.type === undefined) {
+      return Span({}, parts);
     }
-    token.parts.forEach((part) => {
-      appendBoxToken(box, part, generic);
-    });
-    container.append(box);
+    return Span(
+      {
+        className: 'dig-token dig-token-type',
+        onclick: (event) => {
+          event.stopPropagation();
+          openBoxWhole(token, generic, shown);
+        },
+      },
+      parts,
+    );
   }
-  function renderDig() {
-    if (onOpen !== undefined) {
-      onOpen();
-    }
-    trailBox.replaceChildren();
-    rowsBox.replaceChildren();
-    liveInputs = [];
-    trail.entries.forEach((entry, position) => {
-      if (position > 0) {
-        const separator = document.createElement('span');
-        separator.className = 'crumb-separator';
-        separator.textContent = '›';
-        trailBox.append(separator);
-      }
-      const crumb = document.createElement('button');
-      crumb.className = position === trail.index ? 'crumb active' : 'crumb';
-      crumb.textContent = entry.label;
-      crumb.onclick = () => {
-        while (trail.index > position) {
-          trail = digTrail(trail, {direction: 'back'});
-        }
-        while (trail.index < position) {
-          trail = digTrail(trail, {direction: 'forward'});
-        }
-        renderDig();
-      };
-      trailBox.append(crumb);
-    });
-    const current = trail.entries[trail.index];
-    if (current === undefined || current.type === undefined) {
+/**
+ * Fills a view's header with the formula of its entry. The header element
+ * is where the view's expansion lives: `data-developed` holds the JSON list
+ * of developed alias sides and nested box paths, and an alias header
+ * splices exactly those into its written formula. A failed or blank live
+ * probe calls this again to restore the header it showed first.
+ * @param {HTMLElement} header - The header element.
+ * @param {object} current - The entry the header shows.
+ * @returns {void} Nothing.
+ */
+  function fillHeader(header, current) {
+    const {checker} = current;
+    if (current.boxes !== undefined) {
+      const scope = scopeOf(current);
+      header.replaceChildren(...current.boxes.map((token) => boxToken(token, scope)));
       return;
+    }
+    if (current.tokens !== undefined) {
+    // A developed side splices its evaluated tokens into the written
+    // formula, so one member expands in place while its siblings stay put.
+    // The empty list keeps the plain tokens, which bite-proves the splice
+    // adds nothing when nothing is expanded. Each box closes over the token
+    // tree it was rendered from, because only the displayed tokens match a
+    // click by identity.
+      let {tokens} = current;
+      const developed = JSON.parse(header.dataset.developed ?? '[]');
+      if (current.alias !== undefined && developed.length > 0) {
+        tokens = developedAliasTokens(ts, checker, current.alias, developed);
+      }
+      const shown = tokens;
+      header.replaceChildren(...tokens.map((token) => headerToken(token, current, shown)));
+      return;
+    }
+    if (current.header === undefined) {
+      const tokens = headerTokens(ts, checker, current.type, true);
+      header.replaceChildren(...tokens.map((token) => headerToken(token, current)));
+      return;
+    }
+    header.textContent = current.header;
+  }
+/**
+ * Builds the inputs section of a generic view and its live readout: one
+ * input per parameter, prefilled from the entry, whose typed values are the
+ * only copy of the specialization. The scope records its input nodes, so
+ * everything that digs deeper reads the values straight from them.
+ * @param {object} current - The generic entry.
+ * @param {HTMLElement} header - The view's header, which follows the probe.
+ * @returns {Array<HTMLElement>} The section nodes, in order.
+ */
+  function genericSection(current, header) {
+    const {generic, checker} = current;
+    const symbols = generic.params.map((param) => param.symbol);
+    const liveBox = Div({});
+    let pending;
+    const refresh = () => {
+      const argTexts = generic.inputs.map((input) => input.value);
+    // Any blank input waits for its argument, because probing a
+    // half-written specialization like DSDF<, number> can only answer
+    // with the checker's syntax error instead of a shape.
+      if (argTexts.some((text) => text === '')) {
+        liveBox.replaceChildren(Div({className: 'dig-hint'}, 'Type an argument above to see the specialization.'));
+        fillHeader(header, current);
+        return;
+      }
+      let probed;
+      try {
+        probed = probeSpecialization(generic.qualified, argTexts);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        liveBox.replaceChildren(Div({className: 'dig-error'}, 'The live probe crashed: ' + detail));
+        fillHeader(header, current);
+        return;
+      }
+      if (probed.type === undefined || probed.problems.length > 0) {
+        let message = 'The specialization did not resolve.';
+        if (probed.problems.length > 0) {
+          message = probed.problems.join(' ');
+        }
+        liveBox.replaceChildren(Div({className: 'dig-error'}, message));
+        fillHeader(header, current);
+        return;
+      }
+    // The rows, the readout and the header must read through the probe's
+    // own checker, because only it sees the reference's arguments: a
+    // later checker falls back to the target's outer parameters and every
+    // member would show the bare parameter again.
+      const liveChecker = probed.checker;
+    // The header follows the input with the resolved shape, because the
+    // user tests the alias by typing and the viewed line must evaluate
+    // instead of staying abstract. Every generic entry follows, also one
+    // whose header opened as an evaluated type: IsTitle<string> opens as
+    // true and must turn false when the input becomes 123.
+      const tokens = headerTokens(ts, liveChecker, probed.type);
+      tokens.forEach((token) => {
+        tagChecker(token, liveChecker);
+      });
+      header.replaceChildren(...tokens.map((token) => headerToken(token, current)));
+    // The readout expands the probe alias, because typeToString would
+    // print the probe's own name instead of the evaluation.
+      const evaluated = expandedTypeString(ts, probed.type, liveChecker, false, 0);
+      const readout = generic.qualified + '<' + argTexts.join(', ') + '> = ' + evaluated;
+      const rows = typeShapeTree(ts, probed.type, liveChecker).map((row) => {
+        return digRow({...row, checker: liveChecker}, current);
+      });
+      liveBox.replaceChildren(Div({className: 'dig-result'}, readout), ...rows);
+    };
+    const schedule = () => {
+      if (pending !== undefined) {
+        clearTimeout(pending);
+      }
+      pending = setTimeout(refresh, 250);
+    };
+    const labelled = [];
+    generic.inputs = generic.params.map((param, index) => {
+      const bound = generic.argTypes[index];
+      let {name} = param;
+      if (bound !== undefined && bound.isTypeParameter() === false) {
+        name = Span(
+          {
+            className: 'dig-token dig-token-type',
+            onclick: () => digBoundTarget(generic, index),
+          },
+          param.name,
+        );
+      }
+      const constraint = [];
+      if (param.constraintNode !== undefined) {
+        const tokens = boxTokens(ts, checker, param.constraintNode, symbols);
+        constraint.push(' extends ', ...tokens.map((token) => boxToken(token, generic)));
+      }
+      const input = Input({
+        className: 'dig-input',
+        spellcheck: false,
+        value: generic.args[index],
+        oninput: schedule,
+      });
+      labelled.push(Span({className: 'dig-kind'}, name, constraint), input);
+      return input;
+    });
+    refresh();
+    const section = [
+      headline('Inputs'),
+      Div({className: 'dig-args'}, labelled),
+      headline('Dig deeper'),
+      liveBox,
+    ];
+    if (generic.abstract === true) {
+      const rows = typeShapeTree(ts, current.type, checker).map((row) => digRow(row, current));
+      section.push(headline('Abstract shape'), ...rows);
+    }
+    return section;
+  }
+/**
+ * Builds the preview section of a view: the clicked type's own declaration
+ * with a copy button, plus a reveal button for a declaration in the edited
+ * file or the file and line it comes from otherwise.
+ * @param {object} current - The entry the view shows.
+ * @param {object} declaration - The declaration node to preview.
+ * @returns {Array<HTMLElement>} The section nodes, in order.
+ */
+  function previewSection(current, declaration) {
+    const {checker} = current;
+    let symbols = [];
+    if (current.generic !== undefined) {
+      symbols = current.generic.params.map((param) => param.symbol);
+    }
+    const tokens = boxTokens(ts, checker, declaration, symbols, 8);
+    const preview = Pre(
+      {className: 'dig-preview'},
+      tokens.map((token) => boxToken(token, current.generic)),
+    );
+    const copy = Button(
+      {
+        className: 'dig-copy',
+        onclick: () => copyText(preview.textContent, copy),
+      },
+      'Copy',
+    );
+    const section = [headline('Clicked Type'), preview, copy];
+    const declarationFile = declaration.getSourceFile().fileName;
+    if (declarationFile === fileName) {
+      const reveal = () => {
+        const location = offsetToRowColumn(files[fileName], declaration.getStart());
+        editor.gotoLine(location.row + 1, location.column);
+        editor.focus();
+      };
+      section.push(Button({className: 'dig-reveal', onclick: reveal}, 'Reveal in editor'));
+      return section;
+    }
+    const originFile = declarationFile.split('/').pop();
+    const start = declaration.getSourceFile().getLineAndCharacterOfPosition(declaration.getStart());
+    const line = start.line + 1;
+    section.push(Div({className: 'dig-origin'}, 'Declared in ' + originFile + ':' + line));
+    return section;
+  }
+/**
+ * Builds the whole view of one entry once: its header, the preview, the
+ * inputs or the rows. The view stays attached to its crumb, so returning to
+ * a crumb shows the very same nodes with every typed input and every
+ * developed side as the reader left them.
+ * @param {object} current - The entry to show.
+ * @returns {HTMLElement} The view.
+ */
+  function buildView(current) {
+    const view = Div({className: 'dig-view'});
+    if (current.type === undefined) {
+      return view;
     }
   // Each entry renders through the checker its type came from: a probe
   // since then rebuilt the program, and the newest checker no longer knows
   // the entry's types (an array prints as Array<...> instead of (...)[]).
     const {checker} = current;
-    const header = document.createElement('div');
-    header.className = 'dig-header';
-  // The fill is a closure because a failed or blank live probe restores the
-  // header it showed first, whichever of the shapes below that was.
-    const fillHeader = () => {
-      if (current.boxes !== undefined) {
-        const scope = scopeOf(current);
-        current.boxes.forEach((token) => {
-          appendBoxToken(header, token, scope);
-        });
-      } else if (current.tokens !== undefined) {
-      // A developed side splices its evaluated tokens into the written
-      // formula, so one member expands in place while its siblings stay put.
-      // The empty list keeps the plain tokens, which bite-proves the splice
-      // adds nothing when nothing is expanded. The rendered tree is kept on
-      // the entry because the next render rebuilds fresh token objects and
-      // only the displayed ones match a click by identity.
-        let {tokens} = current;
-        if (
-          current.alias !== undefined &&
-        current.developed !== undefined &&
-        current.developed.length > 0
-        ) {
-          tokens = developedAliasTokens(ts, checker, current.alias, current.developed);
-        }
-        current.rendered = tokens;
-        tokens.forEach((token) => {
-          appendHeaderToken(header, token, current);
-        });
-      } else if (current.header === undefined) {
-        headerTokens(ts, checker, current.type, true).forEach((token) => {
-          appendHeaderToken(header, token, current);
-        });
-      } else {
-        header.textContent = current.header;
-      }
-    };
-    fillHeader();
+    const header = Div({className: 'dig-header'});
+    fillHeader(header, current);
   // The first section is the final shape: generics open from their template,
   // but the label names what the section evaluates to once inputs resolve.
-    appendHeadline('Final Type');
-    rowsBox.append(header);
+    view.append(headline('Final Type'), header);
     if (current.rejected !== undefined) {
-      appendRejectedNote(current.rejected);
+      view.append(rejectedNote(current.rejected));
     }
     let declaration;
     if (current.probed === true) {
@@ -923,198 +1109,95 @@ export function attachTypeExplorer(editor, options) {
     if (declaration !== undefined) {
     // The preview is the clicked type's own declaration: provenance for the
     // shape above, not a second type.
-      appendHeadline('Clicked Type');
-      const preview = document.createElement('pre');
-      preview.className = 'dig-preview';
-      const symbols = current.generic === undefined ? [] : current.generic.params.map((param) => param.symbol);
-      boxTokens(ts, checker, declaration, symbols, 8).forEach((token) => {
-        appendBoxToken(preview, token, current.generic);
-      });
-      rowsBox.append(preview);
-      const copy = document.createElement('button');
-      copy.className = 'dig-copy';
-      copy.textContent = 'Copy';
-      copy.onclick = () => {
-        if (preview.textContent !== null) {
-          copyText(preview.textContent, copy);
-        }
-      };
-      rowsBox.append(copy);
-      const declarationFile = declaration.getSourceFile().fileName;
-      if (declarationFile === fileName) {
-        const reveal = document.createElement('button');
-        reveal.className = 'dig-reveal';
-        reveal.textContent = 'Reveal in editor';
-        reveal.onclick = () => {
-          const location = offsetToRowColumn(files[fileName], declaration.getStart());
-          editor.gotoLine(location.row + 1, location.column);
-          editor.focus();
-        };
-        rowsBox.append(reveal);
-      } else {
-        const origin = document.createElement('div');
-        origin.className = 'dig-origin';
-        const originFile = declarationFile.split('/').pop();
-        const line = declaration.getSourceFile().getLineAndCharacterOfPosition(declaration.getStart()).line + 1;
-        origin.textContent = 'Declared in ' + originFile + ':' + line;
-        rowsBox.append(origin);
-      }
+      view.append(...previewSection(current, declaration));
     }
     if (current.generic !== undefined) {
-      const {generic} = current;
-      appendHeadline('Inputs');
-      const argsBox = document.createElement('div');
-      argsBox.className = 'dig-args';
-      const symbols = generic.params.map((param) => param.symbol);
-      const inputs = generic.params.map((param, index) => {
-        const nameLabel = document.createElement('span');
-        nameLabel.className = 'dig-kind';
-        const bound = generic.argTypes[index];
-        if (bound !== undefined && bound.isTypeParameter() === false) {
-          const nameLink = document.createElement('span');
-          nameLink.className = 'dig-token dig-token-type';
-          nameLink.textContent = param.name;
-          nameLink.onclick = () => {
-            digBoundTarget(generic, index);
-          };
-          nameLabel.append(nameLink);
-        } else {
-          nameLabel.append(document.createTextNode(param.name));
-        }
-        if (param.constraintNode !== undefined) {
-          nameLabel.append(document.createTextNode(' extends '));
-          boxTokens(ts, checker, param.constraintNode, symbols).forEach((token) => {
-            appendBoxToken(nameLabel, token, generic);
-          });
-        }
-        const input = document.createElement('input');
-        input.className = 'dig-input';
-        input.spellcheck = false;
-        argsBox.append(nameLabel);
-        argsBox.append(input);
-        return input;
-      });
-      generic.args.forEach((arg, index) => {
-        if (inputs[index] !== undefined) {
-          inputs[index].value = arg;
-        }
-      });
-      liveInputs = inputs;
-      rowsBox.append(argsBox);
-      appendHeadline('Dig deeper');
-      const liveBox = document.createElement('div');
-      rowsBox.append(liveBox);
-      let pending;
-      const restoreHeader = () => {
-        header.replaceChildren();
-        fillHeader();
-      };
-      const refresh = () => {
-        const argTexts = inputs.map((input) => input.value);
-      // The entry keeps the live values, so digging deeper carries the
-      // current specialization instead of the initial prefill.
-        generic.args = argTexts;
-      // Any blank input waits for its argument, because probing a
-      // half-written specialization like DSDF<, number> can only answer
-      // with the checker's syntax error instead of a shape.
-        if (argTexts.some((text) => text === '')) {
-          liveBox.replaceChildren();
-          const hint = document.createElement('div');
-          hint.className = 'dig-hint';
-          hint.textContent = 'Type an argument above to see the specialization.';
-          liveBox.append(hint);
-          restoreHeader();
-          return;
-        }
-        let probed;
-        try {
-          probed = probeSpecialization(generic.qualified, argTexts);
-        } catch (error) {
-          liveBox.replaceChildren();
-          const crashed = document.createElement('div');
-          crashed.className = 'dig-error';
-          const detail = error instanceof Error ? error.message : String(error);
-          crashed.textContent = 'The live probe crashed: ' + detail;
-          liveBox.append(crashed);
-          restoreHeader();
-          return;
-        }
-        liveBox.replaceChildren();
-        if (probed.type === undefined || probed.problems.length > 0) {
-          const message = document.createElement('div');
-          message.className = 'dig-error';
-          if (probed.problems.length === 0) {
-            message.textContent = 'The specialization did not resolve.';
-          } else {
-            message.textContent = probed.problems.join(' ');
-          }
-          liveBox.append(message);
-          restoreHeader();
-          return;
-        }
-      // The rows, the readout and the header must read through the probe's
-      // own checker, because only it sees the reference's arguments: a
-      // later checker falls back to the target's outer parameters and every
-      // member would show the bare parameter again.
-        const liveChecker = probed.checker;
-      // The header follows the input with the resolved shape, because the
-      // user tests the alias by typing and the viewed line must evaluate
-      // instead of staying abstract. Every generic entry follows, also one
-      // whose header opened as an evaluated type: IsTitle<string> opens as
-      // true and must turn false when the input becomes 123.
-        header.replaceChildren();
-        headerTokens(ts, liveChecker, probed.type).forEach((token) => {
-          tagChecker(token, liveChecker);
-          appendHeaderToken(header, token, current);
-        });
-      // The readout expands the probe alias, because typeToString would
-      // print the probe's own name instead of the evaluation.
-        const result = document.createElement('div');
-        result.className = 'dig-result';
-        result.textContent = generic.qualified + '<' + argTexts.join(', ') + '> = ' +
-        expandedTypeString(ts, probed.type, liveChecker, false, 0);
-        liveBox.append(result);
-        typeShapeTree(ts, probed.type, liveChecker).forEach((row) => {
-          appendDigRow(liveBox, {...row, checker: liveChecker}, current);
-        });
-      };
-      inputs.forEach((input) => {
-        input.oninput = () => {
-          if (pending !== undefined) {
-            clearTimeout(pending);
-          }
-          pending = setTimeout(refresh, 250);
-        };
-      });
-      refresh();
-      if (generic.abstract === true) {
-        appendHeadline('Abstract shape');
-        typeShapeTree(ts, current.type, checker).forEach((row) => {
-          appendDigRow(rowsBox, row, current);
-        });
-      }
     // Generic entries end here: falling through would render the resolved
     // shape a second time under another Dig deeper headline, burying the
     // live readout above it.
-      return;
+      view.append(...genericSection(current, header));
+      return view;
     }
-    const rows = current.rows === undefined ? typeShapeTree(ts, current.type, checker) : current.rows;
+    let {rows} = current;
+    if (rows === undefined) {
+      rows = typeShapeTree(ts, current.type, checker);
+    }
     if (rows.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'dig-empty';
-      empty.textContent = 'Nothing further to dig into.';
-      rowsBox.append(empty);
-      return;
+      view.append(Div({className: 'dig-empty'}, 'Nothing further to dig into.'));
+      return view;
     }
-    appendHeadline('Dig deeper');
-    const buttons = rows.map((row) => appendDigRow(rowsBox, row, current));
-    if (current.focus !== undefined) {
-      const focused = buttons[current.focus];
-      if (focused !== undefined) {
-        focused.classList.add('dig-row-focus');
-        focused.scrollIntoView({block: 'nearest'});
-      }
+    const buttons = rows.map((row) => digRow(row, current));
+    if (current.focus !== undefined && buttons[current.focus] !== undefined) {
+      buttons[current.focus].classList.add('dig-row-focus');
     }
+    view.append(headline('Dig deeper'), ...buttons);
+    return view;
+  }
+/**
+ * Reads the entry of the active crumb: the trail element is the only record
+ * of where the reader stands.
+ * @returns {object|undefined} The shown entry, none before the first dig.
+ */
+  function currentEntry() {
+    const active = trailBox.querySelector('.crumb.active');
+    if (active === null) {
+      return undefined;
+    }
+    return active.entry;
+  }
+/**
+ * Shows the view of a crumb and marks the crumb active.
+ * @param {HTMLElement} crumb - The crumb, carrying its entry and view.
+ * @returns {void} Nothing.
+ */
+  function showCrumb(crumb) {
+    if (onOpen !== undefined) {
+      onOpen();
+    }
+    trailBox.querySelectorAll('.crumb').forEach((other) => {
+      other.classList.toggle('active', other === crumb);
+    });
+    rowsBox.replaceChildren(crumb.view);
+    const focused = crumb.view.querySelector('.dig-row-focus');
+    if (focused !== null) {
+      focused.scrollIntoView({block: 'nearest'});
+    }
+  }
+/**
+ * Digs one level deeper: the crumbs right of the active one are cut, since
+ * a new dig replaces the way forward, and a new crumb with the entry and
+ * its freshly built view becomes active. Without an active crumb the trail
+ * starts over, dropping the hint or the crumbs of an earlier dig.
+ * @param {object} entry - The entry to show.
+ * @returns {void} Nothing.
+ */
+  function pushEntry(entry) {
+    const active = trailBox.querySelector('.crumb.active');
+    if (active === null) {
+      trailBox.replaceChildren();
+    } else {
+      const nodes = Array.from(trailBox.children);
+      nodes.slice(nodes.indexOf(active) + 1).forEach((node) => {
+        node.remove();
+      });
+      trailBox.append(Span({className: 'crumb-separator'}, '›'));
+    }
+    const view = buildView(entry);
+    const crumb = Button(
+      {
+        className: 'crumb',
+        entry,
+        view,
+        onclick: () => showCrumb(crumb),
+      },
+      entry.label,
+    );
+    trailBox.append(crumb);
+    showCrumb(crumb);
+  }
+  function freshEntry(entry) {
+    trailBox.replaceChildren();
+    pushEntry(entry);
   }
   editor.commands.addCommand({
     name: 'digType',
@@ -1132,9 +1215,14 @@ export function attachTypeExplorer(editor, options) {
     startDigAt(position.row, position.column);
   });
   // Starts a fresh dig at a token another view rendered, like a name in a
-  // hover card, using the checker that view's types came from.
+  // hover card, using the checker that view's types came from. Releasing the
+  // active crumb makes the next push start a new trail; a token that digs
+  // into nothing hands the crumb back, so the trail stays as it was.
   const digToken = (token, checker) => {
-    trail = {entries: [], index: -1};
+    const active = trailBox.querySelector('.crumb.active');
+    if (active !== null) {
+      active.classList.remove('active');
+    }
     openRow({
       label: token.text,
       type: token.type,
@@ -1142,6 +1230,9 @@ export function attachTypeExplorer(editor, options) {
       kind: token.link,
       checker,
     });
+    if (active !== null && trailBox.querySelector('.crumb.active') === null) {
+      active.classList.add('active');
+    }
   };
   return {startDigAt, digToken};
 }

@@ -1,6 +1,9 @@
+import {FakeNode} from './FakeNode.js';
 /**
- * Dumps all text reachable from a fake node: text nodes, `textContent`
- * props and stored `innerHTML` markup (where `DisplayAnything` writes).
+ * Dumps all text reachable from a fake node: text nodes, text children and
+ * stored `innerHTML` markup (where `DisplayAnything` writes). A fake node
+ * keeps its `textContent` as a text child, so only foreign objects that
+ * carry a plain `textContent` field add it on top.
  * @param {*} node - Fake node, text node or string.
  * @returns {string} Concatenated text.
  */
@@ -12,7 +15,7 @@ function dump(node) {
     return node;
   }
   let out = node.text ?? '';
-  if (typeof node.textContent === 'string') {
+  if (!(node instanceof FakeNode) && typeof node.textContent === 'string') {
     out += node.textContent;
   }
   if (typeof node.html === 'string') {

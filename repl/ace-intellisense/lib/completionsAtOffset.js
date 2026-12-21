@@ -1,4 +1,4 @@
-import {completionDocHtml} from './completionDocHtml.js';
+import {completionDocText} from './completionDocText.js';
 /**
  * The most entries that get their details fetched. Details cost a checker
  * walk each, and a member list of a DOM object holds hundreds of entries,
@@ -59,7 +59,7 @@ export function completionsAtOffset(services, ts, fileName, offset, prefix = '')
       caption,
       value: entry.insertText || entry.name,
       meta: entry.kind || 'unknown',
-      docHTML: completionDocHtml(ts, details),
+      docText: completionDocText(ts, details),
       score: 10000 - (parseInt(entry.sortText) || 10000),
     };
   });

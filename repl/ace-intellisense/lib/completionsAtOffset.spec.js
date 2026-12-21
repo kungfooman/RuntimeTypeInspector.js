@@ -8,14 +8,14 @@ function testLocalNameOffered() {
   const found = completionsAtOffset(services, ts, 'example.ts', src.length);
   return found.some(entry => entry.value === 'helloWorld');
 }
-// We want: completion records to carry tooltip HTML, because ACE shows the
-// doc popup from docHTML and an empty string would blank it.
-function testRecordsCarryDocHtml() {
+// We want: completion records to carry tooltip text, because ACE shows the
+// doc popup from docText and an empty string would blank it.
+function testRecordsCarryDocText() {
   const src = `const helloWorld = 1;\nhel`;
   const {ts, services} = specService(src);
   const found = completionsAtOffset(services, ts, 'example.ts', src.length);
   const entry = found.find(candidate => candidate.value === 'helloWorld');
-  return entry !== undefined && typeof entry.docHTML === 'string' && entry.docHTML.includes('helloWorld');
+  return entry !== undefined && typeof entry.docText === 'string' && entry.docText.includes('helloWorld');
 }
 // We want: an empty file start to return an array, because the completer
 // callback must receive a list even when nothing matches.
@@ -46,8 +46,8 @@ function testDetailBudgetLimitsDetails() {
   const {ts, services} = specService(src);
   const offered = completionsAtOffset(services, ts, 'example.ts', src.length, 'name');
   const found = offered.filter((entry) => /^name\d{3}$/.test(entry.value));
-  const detailed = found.filter((entry) => entry.docHTML !== '');
-  const bare = found.filter((entry) => entry.docHTML === '');
+  const detailed = found.filter((entry) => entry.docText !== '');
+  const bare = found.filter((entry) => entry.docText === '');
   return (
     found.length === 120 &&
     detailed.length === 100 &&
@@ -56,7 +56,7 @@ function testDetailBudgetLimitsDetails() {
 }
 const tests = [
   testLocalNameOffered,
-  testRecordsCarryDocHtml,
+  testRecordsCarryDocText,
   testEmptyPositionReturnsArray,
   testPrefixKeepsMatchingNames,
   testDetailBudgetLimitsDetails,

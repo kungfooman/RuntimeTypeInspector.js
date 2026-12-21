@@ -1,6 +1,7 @@
 import {hoverCard} from './hoverCard.js';
 import {offsetToRowColumn} from './offsetToRowColumn.js';
 import {offsetUnderPointer} from './offsetUnderPointer.js';
+import {Div} from '@runtime-type-inspector/runtime';
 import {renderHoverCard} from './renderHoverCard.js';
 import {spanCovers} from './spanCovers.js';
 /**
@@ -24,9 +25,10 @@ const hoverRestTime = 400;
  * Gives an ACE editor the hover card: resting the mouse on a name opens a
  * card with its final type, docs and the problems under the mouse, and a
  * squiggle without a name still opens a card for its problem. The card can
- * be pinned as a window that stays open, so every card carries its own
- * state: the model it shows, the checker its types came from, the spot it
- * digs, how far the reader escalated its budget and which folds they opened.
+ * be pinned as a window that stays open. The tooltip element is the only
+ * place the hover state lives: `data-span-start` and `data-span-end` hold
+ * the hovered span, and the card keeps its level and opened folds in its
+ * own data attributes, which a pinned window copies.
  * Without dig handlers the card works the same, only its names stay text,
  * and while `isEnabled` says no, as for an editor showing JSON, no card opens.
  * @param {object} editor - The ACE editor.
@@ -40,10 +42,6 @@ export function attachHoverCard(editor, options) {
   const {ts, services, fileName, files, tooltip, onDig, onDigAt, isEnabled} = options;
   let hideTimer;
   let restTimer;
-  let currentSpanStart = -1;
-  let currentSpanEnd = -1;
-  let tooltipRect = null;
-  let hoverState = null;
   const cancelRest = () => {
     clearTimeout(restTimer);
     restTimer = undefined;
@@ -51,32 +49,30 @@ export function attachHoverCard(editor, options) {
   const hide = () => {
     cancelRest();
     tooltip.style.display = 'none';
-    currentSpanStart = -1;
-    currentSpanEnd = -1;
-    tooltipRect = null;
-    hoverState = null;
+    delete tooltip.dataset.spanStart;
+    delete tooltip.dataset.spanEnd;
   };
   // Turns the hovered card into a window of its own that stays where the
   // hover was until it is closed, so a type can stay in view as a reminder
-  // while the editor moves on. The window keeps its own copy of the state.
+  // while the editor moves on. The window copies the level and the opened
+  // folds from the hovered card's data attributes.
   const pin = (card) => {
-    const box = document.createElement('div');
-    box.className = 'hover-card hover-pinned';
-    box.style.left = tooltip.style.left;
-    box.style.top = tooltip.style.top;
-    box.style.display = 'block';
-    const pinned = {...card, opened: new Set(card.opened), pinned: true};
-    const render = () => {
-      renderHoverCard(box, pinned, {onChange: render, onPin: pin, onDig, onDigAt});
-    };
-    render();
+    const {level, opened} = tooltip.dataset;
+    const {left, top} = tooltip.style;
+    const box = Div({
+      className: 'hover-card hover-pinned',
+      dataset: {level, opened},
+      style: {left, top, display: 'block'},
+    });
+    renderHoverCard(box, card, {onPin: pin, onDig, onDigAt});
     document.body.append(box);
     hide();
   };
   // Places the hover card above the hovered name, falling back below it when
   // the name sits at the top edge, so the card never covers the cursor.
   const place = () => {
-    const startLoc = offsetToRowColumn(files[fileName], currentSpanStart);
+    const spanStart = Number(tooltip.dataset.spanStart);
+    const startLoc = offsetToRowColumn(files[fileName], spanStart);
     const textPos = editor.renderer.textToScreenCoordinates(startLoc.row, startLoc.column);
     tooltip.style.visibility = 'hidden';
     tooltip.style.display = 'block';
@@ -88,14 +84,6 @@ export function attachHoverCard(editor, options) {
     tooltip.style.left = textPos.pageX + 'px';
     tooltip.style.top = top + 'px';
     tooltip.style.visibility = 'visible';
-    tooltipRect = tooltip.getBoundingClientRect();
-  };
-  const refresh = () => {
-    if (hoverState === null) {
-      return;
-    }
-    renderHoverCard(tooltip, hoverState, {onChange: refresh, onPin: pin, onDig, onDigAt});
-    place();
   };
   // Opens the card for an offset: the quick info names what is hovered,
   // and a squiggle without quick info still opens a card for its problem.
@@ -126,11 +114,13 @@ export function attachHoverCard(editor, options) {
     } else {
       return;
     }
-    currentSpanStart = span.start;
-    currentSpanEnd = span.start + span.length;
+    tooltip.dataset.spanStart = String(span.start);
+    tooltip.dataset.spanEnd = String(span.start + span.length);
+    tooltip.dataset.level = '0';
+    tooltip.dataset.opened = '[]';
     const {row, column} = offsetToRowColumn(files[fileName], span.start);
-    hoverState = {model, checker, row, column, level: 0, opened: new Set(), pinned: false};
-    refresh();
+    const card = {model, checker, row, column};
+    renderHoverCard(tooltip, card, {onPin: pin, onDig, onDigAt, onResize: place});
   };
   tooltip.addEventListener('mouseenter', () => {
     if (hideTimer) {
@@ -150,7 +140,8 @@ export function attachHoverCard(editor, options) {
       hide();
       return;
     }
-    if (tooltip.style.display === 'block' && tooltipRect) {
+    if (tooltip.style.display === 'block') {
+      const tooltipRect = tooltip.getBoundingClientRect();
       const mouseX = e.clientX;
       const mouseY = e.clientY;
       const deltaX = Math.max(tooltipRect.left - mouseX, 0, mouseX - tooltipRect.right);
@@ -176,7 +167,8 @@ export function attachHoverCard(editor, options) {
       cancelRest();
       return;
     }
-    if (tsPos >= currentSpanStart && tsPos < currentSpanEnd) {
+    const {spanStart, spanEnd} = tooltip.dataset;
+    if (tsPos >= Number(spanStart) && tsPos < Number(spanEnd)) {
       return;
     }
     // Every move restarts the rest, so only a resting mouse opens a card.

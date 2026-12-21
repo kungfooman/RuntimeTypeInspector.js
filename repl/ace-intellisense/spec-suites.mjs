@@ -6,15 +6,13 @@ import {tests as argumentIndexAtOffsetTests} from './lib/argumentIndexAtOffset.s
 import {tests as callExpressionAtCalleeTests} from './lib/callExpressionAtCallee.spec.js';
 import {tests as callOverloadRowsTests} from './lib/callOverloadRows.spec.js';
 import {tests as callShapeTreeTests} from './lib/callShapeTree.spec.js';
-import {tests as completionDocHtmlTests} from './lib/completionDocHtml.spec.js';
+import {tests as completionDocTextTests} from './lib/completionDocText.spec.js';
 import {tests as completionsAtOffsetTests} from './lib/completionsAtOffset.spec.js';
 import {tests as createLanguageServiceHostTests} from './lib/createLanguageServiceHost.spec.js';
 import {tests as deepestNodeAtPositionTests} from './lib/deepestNodeAtPosition.spec.js';
 import {tests as digDeclarationTests} from './lib/digDeclaration.spec.js';
-import {tests as digTrailTests} from './lib/digTrail.spec.js';
 import {tests as editorLanguageTests} from './lib/editorLanguage.spec.js';
 import {tests as enclosingCallExpressionTests} from './lib/enclosingCallExpression.spec.js';
-import {tests as escapeHtmlTests} from './lib/escapeHtml.spec.js';
 import {tests as expandedTypeStringTests} from './lib/expandedTypeString.spec.js';
 import {tests as fetchRealLibFilesTests} from './lib/fetchRealLibFiles.spec.js';
 import {tests as filePickerEntriesTests} from './lib/filePickerEntries.spec.js';
@@ -84,7 +82,8 @@ import {tests as functionAfterOffsetTests} from './lib/functionAfterOffset.spec.
 import {tests as usageTypeOfParameterTests} from './lib/usageTypeOfParameter.spec.js';
 import {tests as docCommentTemplateTests} from './lib/docCommentTemplate.spec.js';
 import {tests as attachDocCommentsTests} from './lib/attachDocComments.spec.js';
-import {tests as appendCardTokenTests} from './lib/appendCardToken.spec.js';
+import {tests as cardTokenTests} from './lib/cardToken.spec.js';
+import {tests as liveScopeTests} from './lib/liveScope.spec.js';
 import {tests as attachHoverCardTests} from './lib/attachHoverCard.spec.js';
 import {tests as dragByGripTests} from './lib/dragByGrip.spec.js';
 import {tests as renderHoverCardTests} from './lib/renderHoverCard.spec.js';
@@ -98,15 +97,13 @@ const suites = [
   ['callExpressionAtCallee', callExpressionAtCalleeTests],
   ['callOverloadRows', callOverloadRowsTests],
   ['callShapeTree', callShapeTreeTests],
-  ['completionDocHtml', completionDocHtmlTests],
+  ['completionDocText', completionDocTextTests],
   ['completionsAtOffset', completionsAtOffsetTests],
   ['createLanguageServiceHost', createLanguageServiceHostTests],
   ['deepestNodeAtPosition', deepestNodeAtPositionTests],
   ['digDeclaration', digDeclarationTests],
-  ['digTrail', digTrailTests],
   ['editorLanguage', editorLanguageTests],
   ['enclosingCallExpression', enclosingCallExpressionTests],
-  ['escapeHtml', escapeHtmlTests],
   ['expandedTypeString', expandedTypeStringTests],
   ['fetchRealLibFiles', fetchRealLibFilesTests],
   ['filePickerEntries', filePickerEntriesTests],
@@ -175,7 +172,8 @@ const suites = [
   ['usageTypeOfParameter', usageTypeOfParameterTests],
   ['docCommentTemplate', docCommentTemplateTests],
   ['attachDocComments', attachDocCommentsTests],
-  ['appendCardToken', appendCardTokenTests],
+  ['cardToken', cardTokenTests],
+  ['liveScope', liveScopeTests],
   ['attachHoverCard', attachHoverCardTests],
   ['dragByGrip', dragByGripTests],
   ['renderHoverCard', renderHoverCardTests],

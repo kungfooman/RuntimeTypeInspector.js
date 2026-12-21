@@ -22,8 +22,11 @@ function recordingEditor(src) {
   editor.session.removeMarker = (id) => {
     markers.delete(id);
   };
+  // Like ACE, the marker list maps each id to a marker carrying its id and
+  // its class as `clazz`.
   editor.session.getMarkers = () => {
-    return Object.fromEntries(markers);
+    const entries = [...markers].map(([id, clazz]) => [id, {id, clazz}]);
+    return Object.fromEntries(entries);
   };
   editor.session.setAnnotations = (annotations) => {
     gutter.annotations = annotations;

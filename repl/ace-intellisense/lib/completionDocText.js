@@ -1,29 +1,32 @@
 /**
- * Builds the completion tooltip HTML from the entry details: the display
- * parts first, then the documentation, then one line per JSDoc tag. Every
- * piece escapes exactly once, because the old inline version escaped the
- * assembled tag line a second time and rendered `&amp;amp;` for generics.
- * @param {import('typescript').TypeChecker} ts - The TypeScript compiler API.
+ * Builds the completion tooltip text from the entry details: the display
+ * parts first, then the documentation, then a blank line and one line per
+ * JSDoc tag. ACE writes `docText` with `textContent` into a tooltip that
+ * keeps line breaks, so the text needs no markup and no escaping: a generic
+ * like `Array<string>` shows exactly as written.
+ * @param {import('typescript')} ts - The TypeScript compiler API.
  * @param {import('typescript').CompletionEntryDetails|undefined} details - The entry details.
- * @returns {string} The tooltip HTML, empty when there are no details.
+ * @returns {string} The tooltip text, empty when there are no details.
  * @example
- * completionDocHtml(ts, undefined); // returns ''
+ * completionDocText(ts, {displayParts: [{kind: 'text', text: 'const a: 1'}]});
+ * // returns 'const a: 1'
+ * @example
+ * completionDocText(ts, undefined); // returns ''
  */
-import {escapeHtml} from './escapeHtml.js';
-export function completionDocHtml(ts, details) {
+export function completionDocText(ts, details) {
   if (details === undefined) {
     return '';
   }
-  let content = '';
+  const lines = [];
   if (details.displayParts) {
-    content += escapeHtml(ts.displayPartsToString(details.displayParts)) + '<br>';
+    lines.push(ts.displayPartsToString(details.displayParts));
   }
   if (details.documentation) {
-    content += escapeHtml(ts.displayPartsToString(details.documentation)).replace(/\n/g, '<br>') + '<br>';
+    lines.push(ts.displayPartsToString(details.documentation));
   }
   if (details.tags) {
-    content += '<br>';
-    details.tags.forEach(tag => {
+    lines.push('');
+    details.tags.forEach((tag) => {
       let tagText = '@' + tag.name;
       if (tag.parameterName) {
         tagText += ' — ' + tag.parameterName;
@@ -32,8 +35,8 @@ export function completionDocHtml(ts, details) {
         const tagBody = typeof tag.text === 'string' ? tag.text : ts.displayPartsToString(tag.text);
         tagText += ' ' + tagBody;
       }
-      content += escapeHtml(tagText).replace(/\n/g, '<br>') + '<br>';
+      lines.push(tagText);
     });
   }
-  return '<div style="white-space: pre-wrap;">' + content + '</div>';
+  return lines.join('\n');
 }

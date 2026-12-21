@@ -16,6 +16,8 @@ import {
   filePickerEntries,
   resolveCodePath,
 } from './lib/index.js';
+import {genJsx} from '@runtime-type-inspector/runtime';
+const Link = genJsx('a');
 const params = new URLSearchParams(location.search);
 export const tsUrl = params.get('ts') || new URL('../node_modules/typescript/lib/typescript.js', import.meta.url).href;
 export const codeParam = params.get('code') || 'code-02.ts';
@@ -74,15 +76,11 @@ export const codeFiles = [
   'ts test type programming.ts',
 ];
 const picker = document.getElementById('filepicker');
-filePickerEntries(codeFiles, codeParam, params.get('ts')).forEach((entry) => {
-  const link = document.createElement('a');
-  link.href = entry.href;
-  link.textContent = entry.name;
-  if (entry.active) {
-    link.classList.add('active');
-  }
-  picker.append(link);
+const links = filePickerEntries(codeFiles, codeParam, params.get('ts')).map((entry) => {
+  const className = entry.active ? 'active' : undefined;
+  return Link({href: entry.href, className}, entry.name);
 });
+picker.append(...links);
 // Type Explorer sidebar: Ctrl+click or F12 digs the name under the cursor.
 const explorer = attachTypeExplorer(editor, {
   ts,

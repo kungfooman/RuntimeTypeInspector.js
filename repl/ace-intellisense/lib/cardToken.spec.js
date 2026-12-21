@@ -1,27 +1,18 @@
 import {dump, installFakeBrowser} from '../../../src-unittest/index.js';
-import {appendCardToken} from './appendCardToken.js';
-/**
- * Builds a fresh card state with no folds opened yet.
- * @returns {{checker: string, opened: Set<string>}} The card state.
- */
-function freshCard() {
-  return {checker: 'the checker', opened: new Set()};
-}
+import {cardToken} from './cardToken.js';
 // We want: a type name to become a dig link that hands the token and the
 // card's checker to the dig handler, because the card's types come from
 // that checker and digging them with another one would lose them.
 function testLinkDigsWithCardChecker() {
   const restore = installFakeBrowser();
   try {
-    const parent = document.createElement('pre');
-    const card = freshCard();
     const token = {text: 'Todo', link: 'type', type: {}};
     const dug = [];
-    appendCardToken(parent, token, card, () => {}, (...args) => dug.push(args));
-    const [link] = parent.children;
+    const link = cardToken(token, 'the checker', () => {}, (...args) => dug.push(args));
     link.onclick();
     return (
       link.className === 'dig-token dig-token-type' &&
+      dump(link) === 'Todo' &&
       dug.length === 1 &&
       dug[0][0] === token &&
       dug[0][1] === 'the checker'
@@ -35,40 +26,39 @@ function testLinkDigsWithCardChecker() {
 function testNoDigHandlerKeepsText() {
   const restore = installFakeBrowser();
   try {
-    const parent = document.createElement('pre');
     const token = {text: 'Todo', link: 'type', type: {}};
-    appendCardToken(parent, token, freshCard(), () => {});
-    const [child] = parent.children;
-    return child.className === undefined && dump(parent) === 'Todo';
+    const built = cardToken(token, 'the checker', () => {});
+    return built === 'Todo';
   } finally {
     restore();
   }
 }
-// We want: clicking a fold to record it as opened and render again, because
-// the fold opens in place by the next render reading the opened set.
-function testFoldOpensAndRerenders() {
+// We want: clicking a fold to report its key and nothing else, because the
+// card owns which folds are open and re-folds its type from that.
+function testFoldReportsItsKey() {
   const restore = installFakeBrowser();
   try {
-    const parent = document.createElement('pre');
-    const card = freshCard();
-    let renders = 0;
-    appendCardToken(parent, {text: '...', fold: 'f1'}, card, () => renders++);
-    const [fold] = parent.children;
+    const keys = [];
+    const fold = cardToken({text: '...2 more members', fold: 7}, 'the checker', (key) => keys.push(key));
     fold.onclick();
-    return fold.className === 'hover-fold' && card.opened.has('f1') && renders === 1;
+    return (
+      fold.className === 'hover-fold' &&
+      dump(fold) === '...2 more members' &&
+      keys.length === 1 &&
+      keys[0] === 7
+    );
   } finally {
     restore();
   }
 }
-// We want: a token with parts to append every part in order, because a
+// We want: a token with parts to yield every part in order, because a
 // compound token is only a grouping and has no text of its own.
-function testPartsAppendInOrder() {
+function testPartsYieldInOrder() {
   const restore = installFakeBrowser();
   try {
-    const parent = document.createElement('pre');
     const token = {parts: [{text: 'Array'}, {text: '<'}, {text: 'string'}, {text: '>'}]};
-    appendCardToken(parent, token, freshCard(), () => {});
-    return parent.children.length === 4 && dump(parent) === 'Array<string>';
+    const parts = cardToken(token, 'the checker', () => {});
+    return parts.length === 4 && parts.join('') === 'Array<string>';
   } finally {
     restore();
   }
@@ -76,7 +66,7 @@ function testPartsAppendInOrder() {
 const tests = [
   testLinkDigsWithCardChecker,
   testNoDigHandlerKeepsText,
-  testFoldOpensAndRerenders,
-  testPartsAppendInOrder,
+  testFoldReportsItsKey,
+  testPartsYieldInOrder,
 ];
 export {tests};

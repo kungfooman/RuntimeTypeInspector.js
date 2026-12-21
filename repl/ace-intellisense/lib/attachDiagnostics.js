@@ -10,8 +10,9 @@ import {annotationInfo} from './annotationInfo.js';
 /**
  * Keeps an ACE editor's problems on screen: every change asks the language
  * service for the file's diagnostics, underlines each span with a squiggle
- * and marks its row in the gutter. Only the squiggles this function added
- * are removed again, so ACE's own markers (selection, active line) stay.
+ * and marks its row in the gutter. The session's own marker list is where
+ * the squiggles live: a refresh removes the markers of the squiggle class
+ * and nothing else, so ACE's own markers (selection, active line) stay.
  * While `isEnabled` says no, as for an editor showing JSON, nothing shows.
  * @param {object} editor - The ACE editor.
  * @param {DiagnosticsOptions} options - The service, file and range class.
@@ -22,13 +23,14 @@ import {annotationInfo} from './annotationInfo.js';
  */
 export function attachDiagnostics(editor, options) {
   const {ts, services, fileName, Range, isEnabled} = options;
-  let markerIds = [];
+  const squiggle = 'ace_error-squiggle';
   const update = () => {
     const {session} = editor;
-    markerIds.forEach((markerId) => {
-      session.removeMarker(markerId);
+    Object.values(session.getMarkers(false)).forEach((marker) => {
+      if (marker.clazz === squiggle) {
+        session.removeMarker(marker.id);
+      }
     });
-    markerIds = [];
     if (isEnabled !== undefined && isEnabled() === false) {
       session.setAnnotations([]);
       return;
@@ -42,7 +44,7 @@ export function attachDiagnostics(editor, options) {
     const {annotations, spans} = annotationInfo(ts, diagnostics, indexToPosition);
     spans.forEach((span) => {
       const range = new Range(span.startRow, span.startColumn, span.endRow, span.endColumn);
-      markerIds.push(session.addMarker(range, 'ace_error-squiggle', 'text'));
+      session.addMarker(range, squiggle, 'text');
     });
     session.setAnnotations(annotations);
   };

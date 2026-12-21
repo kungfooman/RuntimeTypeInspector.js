@@ -416,7 +416,7 @@ async function testTripleAbstractInputSpecializes() {
     done();
   }
 }
-export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableDigsItsAnnotation, testPartialVariableOpensItsAlias, testIsTitleVariableHeaderFollowsInput, testGenericAnnotatedVariableKeepsArgument, testNarrowedUseKeepsNarrowedType, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint, testFlipBodyBoxEvaluatesInputs, testJsdocFlipBodyBoxEvaluatesInputs, testRejectedValueKeepsBoxDrill, testJsdocRejectedAnnotationShowsValueType, testJsdocDeliberateAnyStaysAny, testCrumbBackAfterProbeKeepsArraySpelling, testLiveRowOpensWithProbeChecker, testLiveHeaderTokenOpensWithProbeChecker, testAbstractRowOpensWithEntryChecker];
+export const tests = [testAbstractGenericInputRenders, testLiveInputSpecializes, testTripleAbstractInputSpecializes, testNestedReferenceBlanksUnboundInput, testNestedReferenceKeepsOuterValue, testDSDFPartialFillWaitsThenSpecializes, testPartialTodoPreviewStaysOnOwnDecl, testJsonRendersNamedCycle, testRecursiveInputNamesCycle, testHeadInfersFromTuple, testIsTitleResolvesConditional, testGreetBuildsTemplateLiteral, testBoxedPrefillsConstraint, testTodoKeysListsMembers, testRoPairKeepsReadonlyHeader, testStringifyShowsSignature, testTodoTitleOrDoneMergesMembers, testTitleOfResolvesToString, testIndexedAliasNameShowsOwnDecl, testVariableDigsItsAnnotation, testPartialVariableOpensItsAlias, testIsTitleVariableHeaderFollowsInput, testGenericAnnotatedVariableKeepsArgument, testNarrowedUseKeepsNarrowedType, testInterfaceNameShowsOwnDecl, testInterfaceReferenceShowsInterface, testCallShowsCalleeDecl, testFlipShowsTwoInputs, testFlippedTodoDoneShowsSides, testNestedBoxDevelopsInPlace, testTemplateBoxSpecializesToBoundValue, testNestedDoubleValuePrefillsTitle, testNestedEditKeepsParentFormula, testNamedBoxDrillsOn, testDevelopedPickSideKeepsObjectSide, testCollapsedSideRestoresFormula, testDevelopedTitleDrillsToProperty, testDevelopedSideSurvivesCrumbs, testPushCutsForwardCrumbs, testCrumbKeepsTypedInput, testPickBoxDevelopsSideInPlace, testLookThroughBoxOpensHolder, testTypeHeaderParameterFocusesInput, testVariadicReferenceKeepsWrittenInputs, testPartialBoxKeepsWrittenInput, testPartialReferenceKeepsWrittenInput, testKeyofReferenceKeepsOperatorAndKeys, testPartialAliasNameShowsNoInputs, testJsdocFlipBoxKeepsBothInputs, testJsdocFlipInputsSpecialize, testJsdocCommaTemplateInputsSpecialize, testJsdocGreetSpecializes, testJsdocGreetReportsConstraint, testFlipBodyBoxEvaluatesInputs, testJsdocFlipBodyBoxEvaluatesInputs, testRejectedValueKeepsBoxDrill, testJsdocRejectedAnnotationShowsValueType, testJsdocDeliberateAnyStaysAny, testCrumbBackAfterProbeKeepsArraySpelling, testLiveRowOpensWithProbeChecker, testLiveHeaderTokenOpensWithProbeChecker, testAbstractRowOpensWithEntryChecker];
 export {bootEditor, allByClass, createFakeAce, sleep};
 /**
  * Wakes the nested Double through the Quad line: finds the inner reference
@@ -1672,6 +1672,99 @@ async function testDevelopedTitleDrillsToProperty() {
     const [landed] = allByClass(rows, 'dig-header');
     if (dump(landed).includes('title: string') === false) {
       console.warn('expected the property view, got: ' + dump(landed).slice(0, 500));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A dig from an earlier crumb replaces the way forward: drilling into the
+ * Pick side, going back to the first crumb and drilling into the object
+ * side leaves two crumbs, the second naming the object side, because the
+ * trail records one path and the old forward crumb belongs to another.
+ * @returns {Promise<boolean>} True when the forward crumb is cut.
+ */
+async function testPushCutsForwardCrumbs() {
+  const {mod, done} = await bootEditor('push-cuts-forward');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'TodoTitleOrDone');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const memberRow = (text) => {
+      return allByClass(rows, 'dig-row').find((node) => dump(node).includes(text));
+    };
+    const pick = memberRow('Pick<Todo, "title">');
+    if (pick === undefined) {
+      console.warn('expected the Pick member row, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    pick.fire('click');
+    const [first] = allByClass(trail, 'crumb');
+    first.fire('click');
+    const object = memberRow('completed: boolean');
+    if (object === undefined) {
+      console.warn('expected the object member row, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    object.fire('click');
+    const crumbs = allByClass(trail, 'crumb');
+    const separators = allByClass(trail, 'crumb-separator');
+    const labels = crumbs.map((crumb) => dump(crumb));
+    if (
+      crumbs.length !== 2 ||
+      separators.length !== 1 ||
+      labels[1].includes('completed') === false ||
+      crumbs[1].className !== 'crumb active'
+    ) {
+      console.warn('expected the object crumb to replace the Pick crumb, got: ' + labels.join(' | '));
+      return false;
+    }
+    return true;
+  } finally {
+    done();
+  }
+}
+/**
+ * A crumb keeps its view as the reader left it: typing 123 into the Double
+ * input, drilling into a live row and coming back shows the very same
+ * input holding 123 and the Double<123> readout at once, because the input
+ * element is the only copy of what was typed and the crumb keeps it.
+ * @returns {Promise<boolean>} True when the typed input survives the round trip.
+ */
+async function testCrumbKeepsTypedInput() {
+  const {mod, done} = await bootEditor('crumb-keeps-input');
+  try {
+    const src = fs.readFileSync(path.join(here, 'code', 'code-00.ts'), 'utf8');
+    digDeclarationName(mod, src, 'Double');
+    const rows = globalThis.document.getElementById('digrows');
+    const trail = globalThis.document.getElementById('digtrail');
+    const [input] = allByClass(rows, 'dig-input');
+    if (input === undefined) {
+      console.warn('expected a Value input, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    input.value = '123';
+    input.fire('input');
+    await sleep(450);
+    const live = allByClass(rows, 'dig-row').find((node) => dump(node).includes('123'));
+    if (live === undefined) {
+      console.warn('expected a live row for 123, got: ' + dump(rows).slice(0, 500));
+      return false;
+    }
+    live.fire('click');
+    if (allByClass(trail, 'crumb').length !== 2) {
+      console.warn('expected a second crumb, got: ' + dump(trail));
+      return false;
+    }
+    const [first] = allByClass(trail, 'crumb');
+    first.fire('click');
+    const [back] = allByClass(rows, 'dig-input');
+    const text = dump(rows);
+    if (back !== input || back.value !== '123' || text.includes('Double<123> = [123, 123]') === false) {
+      console.warn('expected the typed input back, got: ' + text.slice(0, 500));
       return false;
     }
     return true;
