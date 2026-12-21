@@ -74,6 +74,21 @@ import {tests as foldRegionsTests} from './lib/foldRegions.spec.js';
 import {tests as foldTokensTests} from './lib/foldTokens.spec.js';
 import {tests as problemsAtOffsetTests} from './lib/problemsAtOffset.spec.js';
 import {tests as hoverCardTests} from './lib/hoverCard.spec.js';
+import {tests as attachCompletionsTests} from './lib/attachCompletions.spec.js';
+import {tests as attachDiagnosticsTests} from './lib/attachDiagnostics.spec.js';
+import {tests as attachTypeExplorerTests} from './lib/attachTypeExplorer.spec.js';
+import {tests as fetchModuleGraphTests} from './lib/fetchModuleGraph.spec.js';
+import {tests as withFileTextTests} from './lib/withFileText.spec.js';
+import {tests as docCommentTriggerTests} from './lib/docCommentTrigger.spec.js';
+import {tests as functionAfterOffsetTests} from './lib/functionAfterOffset.spec.js';
+import {tests as usageTypeOfParameterTests} from './lib/usageTypeOfParameter.spec.js';
+import {tests as docCommentTemplateTests} from './lib/docCommentTemplate.spec.js';
+import {tests as attachDocCommentsTests} from './lib/attachDocComments.spec.js';
+import {tests as appendCardTokenTests} from './lib/appendCardToken.spec.js';
+import {tests as attachHoverCardTests} from './lib/attachHoverCard.spec.js';
+import {tests as dragByGripTests} from './lib/dragByGrip.spec.js';
+import {tests as renderHoverCardTests} from './lib/renderHoverCard.spec.js';
+import {tests as syncedLanguageServiceTests} from './lib/syncedLanguageService.spec.js';
 import {tests as editorHoverTests} from './editorHover.spec.js';
 import {tests as editorDigTests} from './editorDig.spec.js';
 const suites = [
@@ -150,6 +165,21 @@ const suites = [
   ['foldTokens', foldTokensTests],
   ['problemsAtOffset', problemsAtOffsetTests],
   ['hoverCard', hoverCardTests],
+  ['attachCompletions', attachCompletionsTests],
+  ['attachDiagnostics', attachDiagnosticsTests],
+  ['attachTypeExplorer', attachTypeExplorerTests],
+  ['fetchModuleGraph', fetchModuleGraphTests],
+  ['withFileText', withFileTextTests],
+  ['docCommentTrigger', docCommentTriggerTests],
+  ['functionAfterOffset', functionAfterOffsetTests],
+  ['usageTypeOfParameter', usageTypeOfParameterTests],
+  ['docCommentTemplate', docCommentTemplateTests],
+  ['attachDocComments', attachDocCommentsTests],
+  ['appendCardToken', appendCardTokenTests],
+  ['attachHoverCard', attachHoverCardTests],
+  ['dragByGrip', dragByGripTests],
+  ['renderHoverCard', renderHoverCardTests],
+  ['syncedLanguageService', syncedLanguageServiceTests],
   ['editorDig', editorDigTests],
   ['editorHover', editorHoverTests],
 ];

@@ -21,6 +21,16 @@ import * as ti  from '@runtime-type-inspector/transpiler';
 import * as rti from '@runtime-type-inspector/runtime';
 import {decodeBase64, encodeBase64} from '@runtime-type-inspector/runtime';
 import {ast2wat} from './ast2wat.js';
+import {
+  attachCompletions,
+  attachDiagnostics,
+  attachDocComments,
+  attachHoverCard,
+  attachTypeExplorer,
+  fetchModuleGraph,
+  fetchRealLibFiles,
+  syncedLanguageService,
+} from './ace-intellisense/lib/index.js';
 const hashvars = new Map(location.hash.slice(1).split('&').map(_ => _.split('=')));
 if (!hashvars.get('action')) {
   hashvars.set('action', 'typechecking');
@@ -63,7 +73,7 @@ inputLeft.onchange = (event) => {
   } else {
     // Hide left editor and resize right one to full size
     aceDivLeft.style.display = "none";
-    Object.assign(aceDivRight.style, {
+    Object.assign(rightPane.style, {
       position: "absolute",
       left: "0vw",
       top: "40px",
@@ -76,12 +86,12 @@ inputRight.onchange = (event) => {
   const {checked} = event.target;
   if (checked) {
     // Unhide left editor and resize right one to half size again
-    aceDivRight.style.display = "";
+    rightPane.style.display = "";
     setHalfSizeLeft();
     setHalfSizeRight();
   } else {
     // Hide left editor and resize right one to full size
-    aceDivRight.style.display = "none";
+    rightPane.style.display = "none";
     Object.assign(aceDivLeft.style, {
       position: "absolute",
       left: "0vw",
@@ -391,6 +401,8 @@ function actionAST2WAT() {
 }
 async function runAction() {
   const action = getAction();
+  rightIsJavaScript = javaScriptActions.has(action);
+  showRightTab('output');
   switch (action) {
     case 'ast':
       await actionAST();
@@ -473,7 +485,45 @@ function createDivWithId(id) {
 }
 const aceDivLeft = createDivWithId("aceDivLeft");
 const aceDivRight = createDivWithId("aceDivRight");
-document.body.append(aceDivLeft, aceDivRight);
+// The right pane holds the output editor and the Type Explorer as two tabs,
+// so digging a type never costs the editors any width.
+const rightPane = document.createElement('div');
+const rightTabs = document.createElement('div');
+rightTabs.className = 'right-tabs';
+const outputTab = document.createElement('button');
+outputTab.textContent = 'Output';
+const explorerTab = document.createElement('button');
+explorerTab.textContent = 'Type Explorer';
+rightTabs.append(outputTab, explorerTab);
+const explorerBox = document.createElement('div');
+explorerBox.id = 'typeexplorer';
+const digTrailBox = document.createElement('div');
+digTrailBox.id = 'digtrail';
+digTrailBox.innerHTML = '<span class="dig-hint">Ctrl+click or F12 a type in the left editor to dig in.</span>';
+const digRowsBox = document.createElement('div');
+digRowsBox.id = 'digrows';
+explorerBox.append(digTrailBox, digRowsBox);
+aceDivRight.className = 'right-content';
+explorerBox.className = 'right-content';
+rightPane.append(rightTabs, aceDivRight, explorerBox);
+document.body.append(aceDivLeft, rightPane);
+/**
+ * Shows one tab of the right pane, output editor or Type Explorer.
+ * @param {'output'|'explorer'} tab - The tab to show.
+ */
+function showRightTab(tab) {
+  const showExplorer = tab === 'explorer';
+  explorerBox.style.display = showExplorer ? '' : 'none';
+  aceDivRight.style.display = showExplorer ? 'none' : '';
+  explorerTab.classList.toggle('active', showExplorer);
+  outputTab.classList.toggle('active', !showExplorer);
+  if (!showExplorer) {
+    // ACE measures nothing while hidden, so it relayouts once visible again.
+    aceEditorRight.resize();
+  }
+}
+outputTab.onclick = () => showRightTab('output');
+explorerTab.onclick = () => showRightTab('explorer');
 function setHalfSizeLeft() {
   Object.assign(aceDivLeft.style, {
     position: "absolute",
@@ -484,7 +534,7 @@ function setHalfSizeLeft() {
   });
 }
 function setHalfSizeRight() {
-  Object.assign(aceDivRight.style, {
+  Object.assign(rightPane.style, {
     position: "absolute",
     left: "50vw",
     top: "40px",
@@ -568,6 +618,119 @@ function runRightEditor() {
   }
   eval(src);
 }
+// The lib files the language services type against: the ES2015 standard
+// library plus the DOM, because repl code talks to window and console.
+const intellisenseLibFileNames = [
+  'lib.es2015.d.ts',
+  'lib.es5.d.ts',
+  'lib.es2015.core.d.ts',
+  'lib.es2015.collection.d.ts',
+  'lib.es2015.iterable.d.ts',
+  'lib.es2015.generator.d.ts',
+  'lib.es2015.promise.d.ts',
+  'lib.es2015.proxy.d.ts',
+  'lib.es2015.reflect.d.ts',
+  'lib.es2015.symbol.d.ts',
+  'lib.es2015.symbol.wellknown.d.ts',
+  'lib.dom.d.ts',
+];
+// The actions whose output is JavaScript. Every other action prints JSON,
+// WAT or plain text, and the right editor's IntelliSense goes quiet then.
+const javaScriptActions = new Set([
+  'typechecking',
+  'code2ast2code',
+  'ts2js',
+]);
+let rightIsJavaScript = javaScriptActions.has(getAction());
+/**
+ * Gives both editors the IntelliSense of ace-intellisense, each with a
+ * language service of its own that knows the runtime package by its import
+ * name: hover cards, squiggles with gutter marks, and completions. The left
+ * editor is checked as JSDoc typed JavaScript and digs into the Type
+ * Explorer tab. The right editor only shows types and syntax problems, and
+ * only while it holds the JavaScript output of an action.
+ * @returns {Promise<void>} Resolves once both editors are wired.
+ */
+async function attachIntellisense() {
+  const libUrl = new URL('node_modules/typescript/lib/', import.meta.url).href;
+  const runtimeUrl = import.meta.resolve('@runtime-type-inspector/runtime');
+  const [libFiles, runtimeFiles] = await Promise.all([
+    fetchRealLibFiles(fetch, libUrl, intellisenseLibFileNames),
+    fetchModuleGraph(ts, fetch, runtimeUrl),
+  ]);
+  await new Promise((resolve) => {
+    ace.config.loadModule('ace/ext/language_tools', resolve);
+  });
+  const baseFiles = {...libFiles, ...runtimeFiles};
+  const runtimePath = new URL(runtimeUrl).pathname;
+  const sides = [
+    {
+      editor: aceEditorLeft,
+      fileName: 'input.js',
+      checkJs: true,
+      isEnabled: undefined,
+    },
+    {
+      editor: aceEditorRight,
+      fileName: 'output.js',
+      checkJs: false,
+      isEnabled: () => rightIsJavaScript,
+    },
+  ];
+  for (const {editor, fileName, checkJs, isEnabled} of sides) {
+    const compilerOptions = {
+      target: ts.ScriptTarget.Latest,
+      lib: ['lib.es2015.d.ts', 'lib.dom.d.ts'],
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      baseUrl: '/',
+      paths: {
+        '@runtime-type-inspector/runtime': [runtimePath],
+      },
+      allowJs: true,
+      checkJs,
+      strict: true,
+    };
+    const {services, files, versions} = syncedLanguageService(
+      ts,
+      editor,
+      baseFiles,
+      fileName,
+      compilerOptions,
+    );
+    let explorer;
+    if (editor === aceEditorLeft) {
+      explorer = attachTypeExplorer(editor, {
+        ts,
+        services,
+        fileName,
+        files,
+        versions,
+        trailBox: digTrailBox,
+        rowsBox: digRowsBox,
+        onOpen: () => showRightTab('explorer'),
+      });
+    }
+    const tooltip = document.createElement('div');
+    tooltip.className = 'hover-card';
+    document.body.append(tooltip);
+    attachHoverCard(editor, {
+      ts,
+      services,
+      fileName,
+      files,
+      tooltip,
+      onDig: explorer?.digToken,
+      onDigAt: explorer?.startDigAt,
+      isEnabled,
+    });
+    attachDiagnostics(editor, {ts, services, fileName, Range: ace.Range, isEnabled});
+    attachCompletions(editor, {ts, services, fileName, files, isEnabled});
+    attachDocComments(editor, {ts, services, fileName, files, versions, isEnabled});
+  }
+}
+showRightTab('output');
+attachIntellisense();
 if (hashvars.get('left')) {
   setLeft(decodeBase64(hashvars.get('left')));
 }
