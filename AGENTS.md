@@ -328,6 +328,177 @@ Optional runtime behavior ships as plugins, one folder per plugin at `src-runtim
 node --input-type=module -e "import fs from 'node:fs'; const root = await import('./src-runtime/index.js'); const missing = []; for (const d of fs.readdirSync('src-runtime', {withFileTypes: true})) { if (!d.isDirectory() || !d.name.startsWith('plugin-')) { continue; } const barrel = await import('./src-runtime/' + d.name + '/index.js'); for (const k of Object.keys(barrel)) { if (!(k in root)) { missing.push(d.name + ': ' + k); } } } if (missing.length > 0) { console.error('shadowed barrel exports: ' + missing.join(', ')); process.exit(1); } console.log('no barrel collisions'); }"
 ```
 
+## JSX
+
+Pure ESM JSX style! UI built with `genJsx` follows this reference snippet:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pizza App - Pure DOM Truth</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; max-width: 500px; }
+    div { margin-bottom: 10px; }
+    .pizza-item { padding: 8px; border: 1px solid #ccc; background: #f9f9f9; display: flex; justify-content: space-between; align-items: center; }
+    .checkout-section { margin-top: 20px; border-top: 2px solid #000; padding-top: 10px; }
+    dialog { border: 1px solid #ccc; border-radius: 8px; padding: 20px; width: 320px; }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+    pre { background: #eee; padding: 10px; overflow-x: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+<script>
+// UI IS ALWAYS THE SOURCE-OF-TRUTH. 
+// Do NOT store UI state in JS variables or state arrays. 
+// Read directly from the DOM when gathering state/sending data, 
+// and append/modify elements directly on DOM nodes.
+const Div = genJsx("div");
+const TextArea = genJsx("textarea");
+const Button = genJsx("button");
+const Input = genJsx("input");
+const Dialog = genJsx("dialog");
+const Pre = genJsx("pre");
+/**
+ * Zero-fluff genJsx
+ */
+function genJsx(tagname) {
+  return (props = {}, ...children) => {
+    const ret = document.createElement(tagname);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === "dataset" && typeof value === "object") {
+        Object.assign(ret.dataset, value);
+      } else if (key.startsWith("data-")) {
+        ret.setAttribute(key, value);
+      } else {
+        ret[key] = value;
+      }
+    }
+    ret.append(...children);
+    return ret;
+  };
+}
+function PizzaApp() {
+  const pizzaList = Div({ className: "pizza-list" });
+  const crustSelect = genJsx("select")(
+    { className: "crust-select" },
+    genJsx("option")({ value: "thin" }, "Thin Crust"),
+    genJsx("option")({ value: "stuffed" }, "Stuffed Crust")
+  );
+  const instructionsInput = TextArea({
+    placeholder: "Special delivery instructions...",
+    rows: 2
+  });
+  const modalOutput = Pre();
+  const orderModal = Dialog(
+    {},
+    genJsx("h3")({}, "Order Confirmation Payload"),
+    modalOutput,
+    Button({ onclick: () => orderModal.close() }, "Close")
+  );
+  return Div(
+    { className: "app-container" },
+    orderModal,
+    
+    // Configurator
+    Div(
+      { className: "pizza-builder" },
+      CrustSelector({ crustSelect }),
+      ToppingsSelector({ 
+        onAddTopping: (toppingName) => {
+          // Direct DOM append: UI is updated, no JS state kept
+          pizzaList.append(PizzaItemDiv({ toppingName, crustSelect }));
+        }
+      })
+    ),
+    // Active Pizza List (DOM IS TRUTH)
+    pizzaList,
+    // Checkout
+    Div(
+      { className: "checkout-section" },
+      instructionsInput,
+      Button(
+        {
+          onclick: () => {
+            if (pizzaList.children.length === 0) {
+              alert("Add at least one pizza first!");
+              return;
+            }
+            // READ TRUTH FROM UI: Extract payload directly from live DOM nodes
+            const orderPayload = {
+              instructions: instructionsInput.value,
+              pizzas: Array.from(pizzaList.children).map(pizzaNode => ({
+                topping: pizzaNode.dataset.topping,
+                crust: pizzaNode.dataset.crust,
+                extraCheese: pizzaNode.querySelector('.extra-cheese-chk')?.checked || false
+              }))
+            };
+            modalOutput.textContent = JSON.stringify(orderPayload, null, 2);
+            orderModal.showModal();
+          }
+        },
+        "Place Order"
+      )
+    )
+  );
+}
+function CrustSelector({ crustSelect }) {
+  return Div({ className: "field" }, "Select Crust: ", crustSelect);
+}
+function ToppingsSelector({ onAddTopping }) {
+  const customInput = Input({ placeholder: "Add custom topping..." });
+  return Div(
+    { className: "topping-buttons" },
+    Button({ onclick: () => onAddTopping("Pepperoni") }, "+ Pepperoni"),
+    Button({ onclick: () => onAddTopping("Pineapple") }, "+ Pineapple"),
+    customInput,
+    Button(
+      {
+        onclick: () => {
+          if (customInput.value.trim()) {
+            onAddTopping(customInput.value.trim());
+            customInput.value = "";
+          }
+        }
+      },
+      "+ Custom"
+    )
+  );
+}
+function PizzaItemDiv({ toppingName, crustSelect }) {
+  const currentCrust = crustSelect.value;
+  // Clean declarative declaration with fixed genJsx supporting dataset!
+  const itemNode = Div(
+    { 
+      className: "pizza-item",
+      dataset: {
+        topping: toppingName,
+        crust: currentCrust
+      }
+    },
+    `1x ${currentCrust.toUpperCase()} crust pizza with ${toppingName} `,
+    genJsx("label")(
+      {},
+      Input({ type: "checkbox", className: "extra-cheese-chk" }),
+      " Extra Cheese "
+    ),
+    Button(
+      {
+        onclick: () => itemNode.remove() // Direct DOM removal
+      },
+      "❌ Remove"
+    )
+  );
+  return itemNode;
+}
+// Mount app
+document.body.append(PizzaApp());
+</script>
+</body>
+</html>
+```
+
 ## Markdown style
 
 In every Markdown file you write, never hard-wrap prose with `\n`: each paragraph is a single line and each list item is a single line — text-wrapping is the reader's job (soft-wrap), not the file's. Hard-wrapped lines force manual re-wrapping on every edit and noise up diffs. Code blocks keep their line breaks; nothing else gets any.
