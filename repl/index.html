@@ -1,7 +1,43 @@
 <html>
   <head>
     <script src="importmap.js"></script>
+    <link rel="stylesheet" href="ace-intellisense/intellisense.css">
     <style>
+      .right-tabs {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 28px;
+        display: flex;
+        background: #252526;
+      }
+      .right-tabs button {
+        border: none;
+        background: transparent;
+        color: #8a8a8a;
+        padding: 0 12px;
+        font-family: monospace;
+        cursor: pointer;
+      }
+      .right-tabs button.active {
+        background: #1e1e1e;
+        color: #ffffff;
+        border-top: 2px solid #007acc;
+      }
+      .right-content {
+        position: absolute;
+        top: 28px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+      }
+      #typeexplorer {
+        overflow-y: auto;
+        background: #252526;
+        color: #cccccc;
+        font-family: monospace;
+      }
       .rti-all {
         max-height: 200px;
         overflow-y: scroll;
