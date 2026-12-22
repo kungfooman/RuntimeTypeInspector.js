@@ -337,6 +337,7 @@ const tests = [
   ...(await import('./src-transpiler/memberKeyName.spec.js')).tests,
   ...(await import('./src-transpiler/collectTypeNames.spec.js')).tests,
   ...(await import('./src-transpiler/parseJsdocImports.spec.js')).tests,
+  ...(await import('./src-transpiler/patternBindings.spec.js')).tests,
   ...(await import('./src-transpiler/harvestTsTypedefs.spec.js')).tests,
   ...(await import('./src-transpiler/harvestLibTypedefs.spec.js')).tests,
   ...(await import('./src-transpiler/heritageBases.spec.js')).tests,

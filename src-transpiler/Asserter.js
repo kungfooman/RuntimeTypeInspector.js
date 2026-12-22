@@ -27,6 +27,7 @@ import {parseJSDocTypedef     } from './jsdoc-parsing-depfree/parseJSDocTypedef.
 import {docReaderBoth         } from './jsdoc-parsing-ts/docReaderBoth.js';
 import {markTypeofRequirements} from './markTypeofRequirements.js';
 import {ignoredParamsIn       } from './ignoredParamsIn.js';
+import {patternBindings       } from './patternBindings.js';
 import {runtimeImportNames    } from './runtimeImportNames.js';
 import {typeSourceWithRefs    } from './typeSourceWithRefs.js';
 import {simplifyTypeToSource  } from './simplifyTypeToSource.js';
@@ -1068,25 +1069,27 @@ class Asserter extends Stringifier {
             name = `arguments[${paramIndex}]`;
           } else if (param.type === 'AssignmentPattern') {
             const loc = this.getName(node);
-            if (param.left.type === 'ArrayPattern' && type.type === 'array') {
-              // Add a type assertion for each element of the ArrayPattern
-              for (const element of param.left.elements) {
-                if (element.type === 'RestElement') {
-                  // Case for:
-                  // function test([a, b, ...rest] = [1, 2, 3]) {return rest;}
-                  /** @todo We could typecheck the rest element too */
-                  // console.log("Ignore RestElement", element);
-                  continue;
-                }
-                if (element.type !== 'Identifier') {
-                  this.warn('Only Identifier case handled right now');
-                  continue;
-                }
-                const t = typeSource(type.elementType);
+            const {left} = param;
+            const isTypedArray = type.type === 'array' || type.type === 'tuple';
+            const hasProperties = type.properties && Object.keys(type.properties).length > 0;
+            const hasElementTypes = left.type === 'ArrayPattern' && isTypedArray;
+            const hasPropertyTypes = left.type === 'ObjectPattern' && hasProperties;
+            if (hasElementTypes || hasPropertyTypes) {
+              // Add a type assertion for each variable the pattern declares
+              /** @param {string} message - Describes the position left unchecked. */
+              const warn = (message) => {
+                this.warn(`generateTypeChecks> ${loc}> ${message}`);
+              };
+              const bindings = patternBindings(left, type, warn);
+              for (const {
+                name: bindingName,
+                type: bindingType,
+              } of bindings) {
+                const t = typeSource(bindingType);
                 newlineBeforeFirst();
                 const atLoc = escapeName(loc);
                 const atName = escapeName(nameFancy);
-                const head = `${element.name}, ${t}, '${atLoc}', '${atName}'`;
+                const head = `${bindingName}, ${t}, '${atLoc}', '${atName}'`;
                 const probe = `!inspectTypeWithTemplates(${head}, rtiTemplates)`;
                 const plain = `!inspectType(${head})`;
                 if (templates) {
@@ -1097,54 +1100,9 @@ class Asserter extends Stringifier {
                 out += `${spaces}  youCanAddABreakpointHere();\n${spaces}}\n`;
               }
               continue;
-            } else if (param.left.type === 'ObjectPattern') {
-              // If we have properties from JSDoc, we can create individual type inspections.
-              if (type?.properties && Object.keys(type.properties).length) {
-                // Add a type assertion for each property of the ObjectPattern
-                for (const property of param.left.properties) {
-                  if (property.type !== 'ObjectProperty') {
-                    // E.g. case of RestElement, {a, b, c, ...kwargs}
-                    // console.log("Ignore property", property);
-                    continue;
-                  }
-                  if (property.key.type !== 'Identifier') {
-                    this.warn('ObjectPattern> Only Identifier case handled right now');
-                    continue;
-                  }
-                  const keyName = property.key.name;
-                  if (type.type !== 'object' || !type.properties) {
-                    this.warn(
-                      "missing subtype information in JSDoc> in type",
-                      JSON.stringify(type, null, 2),
-                      "for ObjectPattern:",
-                      this.toSource(property).trim(),
-                    );
-                    continue;
-                  }
-                  const subType = type.properties[keyName];
-                  if (!subType) {
-                    this.warn("missing subtype information in JSDoc");
-                    continue;
-                  }
-                  const t = typeSource(subType);
-                  newlineBeforeFirst();
-                  const atLoc = escapeName(loc);
-                  const atName = escapeName(nameFancy);
-                  const head = `${keyName}, ${t}, '${atLoc}', '${atName}'`;
-                  const probe = `!inspectTypeWithTemplates(${head}, rtiTemplates)`;
-                  const plain = `!inspectType(${head})`;
-                  if (templates) {
-                    out += `${spaces}if (${probe}) {\n`;
-                  } else {
-                    out += `${spaces}if (${plain}) {\n`;
-                  }
-                  out += `${spaces}  youCanAddABreakpointHere();\n${spaces}}\n`;
-                }
-                continue;
-              } else {
-                // The case when we have an ObjectPattern with a @typedef
-                name = `arguments[${paramIndex}]`;
-              }
+            } else if (left.type === 'ObjectPattern') {
+              // The case when we have an ObjectPattern with a @typedef
+              name = `arguments[${paramIndex}]`;
             } else {
               this.warn(`generateTypeChecks> ${loc}> todo implement`,
                         `AssignmentPattern for parameter ${name}`);

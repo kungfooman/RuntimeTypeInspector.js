@@ -59,6 +59,7 @@ export * from './heritageEntryToJSDoc.js';
 export * from './memberKeyName.js';
 export * from './collectTypeNames.js';
 export * from './parseJsdocImports.js';
+export * from './patternBindings.js';
 export * from './harvestTsTypedefs.js';
 export * from './harvestLibTypedefs.js';
 export * from './heritageBases.js';

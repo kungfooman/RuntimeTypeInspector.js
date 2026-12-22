@@ -368,6 +368,10 @@
     "output": "./test/typechecking/record-keys-output.mjs"
   },
   {
+    "input": "./test/typechecking/renamed-destructuring-input.mjs",
+    "output": "./test/typechecking/renamed-destructuring-output.mjs"
+  },
+  {
     "input": "./test/typechecking/setter-no-type-getter-no-type-input.mjs",
     "output": "./test/typechecking/setter-no-type-getter-no-type-output.mjs"
   },

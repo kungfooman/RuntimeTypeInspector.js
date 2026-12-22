@@ -1,0 +1,44 @@
+{
+  "throws": [
+    {
+      "loc": "renamed",
+      "name": "param0",
+      "value": "renamed"
+    },
+    {
+      "loc": "renamedWithDefault",
+      "name": "param0",
+      "value": "renamedWithDefault"
+    },
+    {
+      "loc": "swapped",
+      "name": "param0",
+      "value": "swapped"
+    },
+    {
+      "loc": "nested",
+      "name": "param0",
+      "value": "nested"
+    },
+    {
+      "loc": "nestedTuple",
+      "name": "param0",
+      "value": 3
+    },
+    {
+      "loc": "arrayHole",
+      "name": "param0",
+      "value": "arrayHole"
+    },
+    {
+      "loc": "renamedArrow",
+      "name": "param0",
+      "value": "renamedArrow"
+    },
+    {
+      "loc": "renamedTemplate",
+      "name": "param0",
+      "value": 5
+    }
+  ]
+}
