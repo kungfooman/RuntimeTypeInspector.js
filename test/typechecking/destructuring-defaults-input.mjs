@@ -88,3 +88,18 @@ nestedTypedef(); // reports the default
 excessInnerDefault(); // reports the default
 tupleArrow(); // reports the default
 literalArrow(); // reports the default
+/** @param {Required<{size?: {width?: number}}>} options - The options. */
+function requiredWrapper({
+  // @ts-expect-error
+  size: {width = 'requiredWrapper'},
+}) {
+  return width;
+}
+requiredWrapper({
+  size: {},
+}); // warns: the default behind the utility type applies
+requiredWrapper({
+  size: {
+    width: 1,
+  },
+}); // ok

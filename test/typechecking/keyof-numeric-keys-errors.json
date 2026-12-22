@@ -1,0 +1,54 @@
+{
+  "throws": [
+    {
+      "loc": "plainKey",
+      "name": "key",
+      "value": "0"
+    },
+    {
+      "loc": "plainKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "utilityKey",
+      "name": "key",
+      "value": "0"
+    },
+    {
+      "loc": "omittedKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "omittedKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "sharedKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "escapedKey",
+      "name": "value",
+      "value": {
+        "it's": 1
+      }
+    },
+    {
+      "loc": "recordKeys",
+      "name": "value",
+      "value": {
+        "0": "a",
+        "1": 2
+      }
+    },
+    {
+      "loc": "indexedValue",
+      "name": "value",
+      "value": 5
+    }
+  ]
+}

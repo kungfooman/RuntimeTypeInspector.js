@@ -60,6 +60,8 @@ export * from './memberKeyName.js';
 export * from './collectTypeNames.js';
 export * from './parseJsdocImports.js';
 export * from './isPatternParam.js';
+export * from './isQuotedNumber.js';
+export * from './literalSource.js';
 export * from './defaultPath.js';
 export * from './markFreshDefaults.js';
 export * from './propertyKeyName.js';

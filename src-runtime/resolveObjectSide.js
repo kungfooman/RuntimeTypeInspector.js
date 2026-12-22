@@ -45,7 +45,8 @@ function resolveObjectSide(object, warn, depth = 0) {
       if (transparent && target.args?.length) {
         return resolveObjectSide(target.args[0], warn, depth + 1);
       }
-      if (target.name === 'Pick' || target.name === 'Omit' || target.name === 'Partial') {
+      const isOptionality = target.name === 'Partial' || target.name === 'Required';
+      if (target.name === 'Pick' || target.name === 'Omit' || isOptionality) {
         return materializeUtility(target, warn, depth);
       }
       if (typedefs[target.name]) {

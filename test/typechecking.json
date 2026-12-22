@@ -212,6 +212,10 @@
     "output": "./test/typechecking/keyof-class-output.mjs"
   },
   {
+    "input": "./test/typechecking/keyof-numeric-keys-input.mjs",
+    "output": "./test/typechecking/keyof-numeric-keys-output.mjs"
+  },
+  {
     "input": "./test/typechecking/keyof-typeof-input.mjs",
     "output": "./test/typechecking/keyof-typeof-output.mjs"
   },

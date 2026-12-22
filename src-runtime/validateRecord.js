@@ -1,4 +1,5 @@
-import {recurse} from "./validators.js";
+import {isNumericName} from "./isNumericName.js";
+import {recurse      } from "./validators.js";
 /**
  * @param {*} value - The actual value that we need to validate.
  * @param {*} expect - The supposed type information of said value.
@@ -39,7 +40,12 @@ function validateRecord(value, expect, loc, name, critical, warn, depth) {
       const isAnyKey = key === undefined || key === 'any' || key === 'unknown' || key === '*';
       const isStringKey = key === 'string';
       if (isAnyKey === false && isStringKey === false) {
-        const keyOk = recurse(prop, key, loc, nameKey, critical, warn, depth + 1);
+        // The value does not tell how its key was written: `0` and `'0'`
+        // name the same property, so either kind may match.
+        const isNumberKey = isNumericName(prop) &&
+          recurse(Number(prop), key, loc, nameKey, false, () => undefined, depth + 1);
+        const keyOk = isNumberKey ||
+          recurse(prop, key, loc, nameKey, critical, warn, depth + 1);
         if (keyOk === false) {
           warn(
             `> validateType> record> key '${prop}' has an invalid type.`,

@@ -1,6 +1,8 @@
 import {parse               } from '@babel/parser';
 import {isExpandedObject    } from './isExpandedObject.js';
 import {isIndexSignatureNode} from './isIndexSignatureNode.js';
+import {isQuotedNumber      } from './isQuotedNumber.js';
+import {literalSource       } from './literalSource.js';
 import {propertyKeyName     } from './propertyKeyName.js';
 /** @import {ExpandedType, ExpandParameterNode, ExpandTupleMemberNode, ExpandMappingNode, ExpandIndexSignatureNode, ExpandObjectNode} from './expandedType.js' */
 /**
@@ -430,7 +432,7 @@ function toSourceBabelTS(node) {
     case 'NumericLiteral':
       return typeof node.value === 'number' ? node.value : Number(node.extra.raw);
     case 'StringLiteral':
-      return node.extra.raw;
+      return literalSource(node.extra.raw);
     // expandTypeBabelTS('undefined')
     case 'TSUndefinedKeyword':
       return 'undefined';
@@ -517,6 +519,8 @@ function toSourceBabelTS(node) {
     case 'TSTypeLiteral': {
       /** @type {Object<string, ExpandedType>} */
       const properties = {};
+      /** @type {string[]} */
+      const quotedKeys = [];
       /** @type {ExpandIndexSignatureNode[] | undefined} */
       let indexSignatures;
       for (const member of node.members ?? []) {
@@ -527,7 +531,8 @@ function toSourceBabelTS(node) {
             indexSignatures.push(indexSignature);
           }
         } else if (member.type === 'TSPropertySignature') {
-          const name = propertyKeyName(toSourceBabelTS(member.key));
+          const keySource = toSourceBabelTS(member.key);
+          const name = propertyKeyName(keySource);
           /** @type {ExpandedType} */
           let type = toSourceBabelTSOrAny(member.typeAnnotation);
           if (member.optional) {
@@ -554,6 +559,9 @@ function toSourceBabelTS(node) {
           }
           if (typeof name === 'string') {
             properties[name] = type;
+            if (isQuotedNumber(keySource)) {
+              quotedKeys.push(name);
+            }
           }
         } else {
           console.warn('TSTypeLiteral: unhandled member', member.type);
@@ -568,6 +576,9 @@ function toSourceBabelTS(node) {
       }
       if (indexSignatures) {
         ret.indexSignatures = indexSignatures;
+      }
+      if (quotedKeys.length) {
+        ret.quotedKeys = quotedKeys;
       }
       return ret;
     }

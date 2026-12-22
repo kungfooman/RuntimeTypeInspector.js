@@ -9,6 +9,8 @@
  * console.log(expandTypeDepFree(tooComplex));
  */
 import {isExpandedObject} from './isExpandedObject.js';
+import {isQuotedNumber  } from './isQuotedNumber.js';
+import {literalSource   } from './literalSource.js';
 import {propertyKeyName } from './propertyKeyName.js';
 /** @import {ExpandedType, ExpandMappingNode, ExpandMappedRaw, ExpandTupleMemberNode, ExpandIndexSignatureNode, ExpandAnnotatedAtomNode, ExpandObjectNode, ExpandParameterNode} from './expandedType.js' */
 /**
@@ -1089,6 +1091,8 @@ function expandTypeDepFree(type) {
     const propertiesArray = splitTopLevel(type.slice(1, -1), ','); // ['entity: Entity', ' app: AppBase']
     /** @type {Object<string, ExpandedType>} */
     const properties = {};
+    /** @type {string[]} */
+    const quotedKeys = [];
     /** @type {ExpandIndexSignatureNode[] | undefined} */
     let indexSignatures;
     for (const entry of propertiesArray) {
@@ -1159,7 +1163,11 @@ function expandTypeDepFree(type) {
           expanded = wrapped;
         }
       }
-      properties[propertyKeyName(propName) ?? propName] = expanded;
+      const name = propertyKeyName(propName) ?? propName;
+      properties[name] = expanded;
+      if (isQuotedNumber(propName)) {
+        quotedKeys.push(name);
+      }
     }
     // Bare `{}` carries no `properties` key, matching the TS/Babel parsers
     // (and distinguishing it from the `object` keyword, which does).
@@ -1177,6 +1185,9 @@ function expandTypeDepFree(type) {
     }
     if (indexSignatures !== undefined) {
       out.indexSignatures = indexSignatures;
+    }
+    if (quotedKeys.length) {
+      out.quotedKeys = quotedKeys;
     }
     return out;
   }
@@ -1278,6 +1289,6 @@ function expandTypeDepFree(type) {
       literal: type.slice(0, -1),
     };
   }
-  return type;
+  return literalSource(type);
 }
 export {expandTypeDepFree};

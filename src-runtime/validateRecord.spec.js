@@ -89,7 +89,28 @@ function testLiteralKeyValidates() {
   return validateType(hit, expect, 'loc', 'name', true, warn, 0) === true &&
     validateType(miss, expect, 'loc', 'name', true, warn, 0) === false;
 }
+function testNumericLiteralKeys() {
+  // A value stores every key as text, so a key type of numeric literals must
+  // match by number, while names outside the listed ones still fail.
+  const type = expandType("Record<0 | 1 | '2', string>");
+  const check = (value) => validateType(value, type, 'loc', 'name', true, warn, 0);
+  const listed = {
+    0: 'a',
+    1: 'b',
+    2: 'c',
+  };
+  const unlisted = {
+    ...listed,
+    3: 'd',
+  };
+  const wrongValue = {
+    ...listed,
+    1: 5,
+  };
+  return check(listed) && !check(unlisted) && !check(wrongValue);
+}
 const tests = [
+  testNumericLiteralKeys,
   testStringRecordPasses,
   testStringRecordRejectsValues,
   testNullFailsWithoutThrowing,

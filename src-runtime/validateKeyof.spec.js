@@ -41,10 +41,51 @@ function testKeyofUnionFailsClosedOnUnknownMember() {
   const type = expandType('keyof ({a: string} | Nope)');
   return validateType('a', type, 'loc', 'key', true, silent, 0) === false;
 }
+/**
+ * @param {string} source - Type source after `keyof`.
+ * @param {*[]} admitted - Values that are keys.
+ * @param {*[]} rejected - Values that are no keys.
+ * @returns {boolean} Whether every value gets the expected verdict.
+ */
+function hasKeys(source, admitted, rejected) {
+  const type = expandType(`keyof (${source})`);
+  const isKey = (value) => validateType(value, type, 'loc', 'key', true, silent, 0);
+  return admitted.every(isKey) && !rejected.some(isKey);
+}
+function testKeyofKeepsKeyKind() {
+  // A key written as a number is a number and a quoted one is text. The
+  // spelling is the same property on a value, but `keyof` tells them apart.
+  return hasKeys("{0: string, '1': string}", [0, '1'], ['0', 1]);
+}
+function testKeyofKindSurvivesUtilities() {
+  // Utility types copy the shape, which must not lose how a key was written.
+  const shape = "{0: string, '1': string, a: string}";
+  const wrappers = ['Partial', 'Required', 'Readonly'].map((name) => `${name}<${shape}>`);
+  wrappers.push(`Pick<${shape}, 0 | '1'>`, `Omit<${shape}, 'a'>`, `Partial<Readonly<${shape}>>`);
+  wrappers.push(`NonNullable<Partial<${shape}>>`, `NonNullable<{0: string} & {'1': string}>`);
+  return wrappers.every((source) => hasKeys(source, [0, '1'], ['0', 1]));
+}
+function testKeyofKindInCompositeTypes() {
+  // Common keys of a union must match in kind, an intersection has the keys
+  // of all members, also below a utility type.
+  const union = hasKeys('{0: string, a: string} | {0: number, b: number}', [0], ['0', 'a']);
+  const mixed = hasKeys("{0: string, a: string} | {'0': string, a: string}", ['a'], [0, '0']);
+  const both = hasKeys("Partial<{0: string} & {'1': string}>", [0, '1'], ['0', 1]);
+  return union && mixed && both;
+}
+function testKeyofKindInMappedTypes() {
+  // A mapped type names its own keys, so their kind comes from the iteration.
+  const mapped = "{[Key in 0 | '1']: string}";
+  return hasKeys(mapped, [0, '1'], ['0', 1]);
+}
 export const tests = [
   testKeyofGlobal,
   testKeyofRegisteredClass,
   testKeyofUnknownStaysClosed,
   testKeyofUnionKeepsCommonKeys,
   testKeyofUnionFailsClosedOnUnknownMember,
+  testKeyofKeepsKeyKind,
+  testKeyofKindSurvivesUtilities,
+  testKeyofKindInCompositeTypes,
+  testKeyofKindInMappedTypes,
 ];

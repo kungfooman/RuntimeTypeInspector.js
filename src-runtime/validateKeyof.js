@@ -1,5 +1,4 @@
-import {keyofName            } from './keyofName.js';
-import {getTypeKeys          } from "./getTypeKeys.js";
+import {keyofKeys            } from './keyofKeys.js';
 import {typedefs             } from "./registerTypedef.js";
 import {createTypeFromMapping} from "./createTypeFromMapping.js";
 /**
@@ -32,40 +31,14 @@ function validateKeyof(value, expect, loc, name, critical, warn, depth) {
     }
     argument = materialized;
   }
-  if (argument && argument.type === 'union' && Array.isArray(argument.members)) {
-    // `keyof (A | B)` reads the keys common to every member: tsc
-    // intersects member keys, never concatenates them, so a name counts
-    // only when each member carries it. Any unresolvable member fails
-    // the whole check closed, like the shared path below does.
-    let common;
-    for (const member of argument.members) {
-      const sub = getTypeKeys(member, warn);
-      if (!sub) {
-        return false;
-      }
-      if (common === undefined) {
-        common = new Set(sub);
-      } else {
-        for (const key of common) {
-          if (!sub.includes(key)) {
-            common.delete(key);
-          }
-        }
-      }
-    }
-    const ret = common !== undefined && common.has(value);
-    if (!ret) {
-      warn(`Key '${value}' isn't in keys.`, {value});
-    }
-    return ret;
-  }
-  const keys = getTypeKeys(argument, warn);
+  const keys = keyofKeys(argument, warn);
   if (!keys) {
     return false;
   }
-  // Other arguments, like `typeof` an array, list their indices as text.
-  const isObject = argument?.type === 'object';
-  const ret = keys.includes(isObject ? keyofName(value) : value);
+  // A registered variable no longer knows how its numeric keys were written,
+  // so either kind passes there.
+  const isKindLost = argument?.type === 'typeof' && typeof value === 'number';
+  const ret = keys.includes(isKindLost ? String(value) : value);
   if (!ret) {
     warn(`Key '${value}' isn't in keys.`, {value, keys});
   }

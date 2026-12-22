@@ -44,6 +44,22 @@ function testNamedTypes() {
   const found = follow('{bag?: TypeAtPathBag}', ['bag', 'a']);
   return found.atomType === 'number';
 }
+// Utilities change which properties exist or may be absent, not where they
+// are, so every one of them must let the path through.
+function testUtilityTypes() {
+  const wrappers = [
+    'Partial<{a: {b: number}}>',
+    'Required<{a?: {b: number}}>',
+    'Readonly<{a: {b: number}}>',
+    "Pick<{a: {b: number}, c: string}, 'a'>",
+    "Omit<{a: {b: number}, c: string}, 'c'>",
+    'Required<{a?: Partial<{b: number}>}>',
+  ];
+  return wrappers.every((source) => {
+    const found = follow(source, ['a', 'b']);
+    return (found.atomType ?? found.type ?? found) === 'number';
+  });
+}
 // No claim about a position means no type, inherited names included.
 function testUnknownPositions() {
   const any = follow('any', ['a']);
@@ -57,5 +73,6 @@ export const tests = [
   testUnionMembers,
   testOpenEndedShapes,
   testNamedTypes,
+  testUtilityTypes,
   testUnknownPositions,
 ];

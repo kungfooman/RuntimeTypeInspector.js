@@ -44,6 +44,11 @@
       "loc": "literalArrow",
       "name": "param0",
       "value": "fats"
+    },
+    {
+      "loc": "requiredWrapper",
+      "name": "options",
+      "value": "requiredWrapper"
     }
   ]
 }

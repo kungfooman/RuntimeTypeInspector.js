@@ -1,5 +1,9 @@
-import {variables} from "./registerVariable.js";
-import {stripKey } from "./stripKey.js";
+import {keyofKeys     } from './keyofKeys.js';
+import {isKeyName     } from "./isKeyName.js";
+import {objectKeys    } from "./objectKeys.js";
+import {withQuotedKeys} from "./withQuotedKeys.js";
+import {variables     } from "./registerVariable.js";
+import {stripKey      } from "./stripKey.js";
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes} from "./registerClass.js";
 import {mergedClassShape, prototypeShape} from "./classShape.js";
@@ -10,7 +14,7 @@ import {stringifyType       } from "./stringifyType.js";
 import {typeofObjectShape   } from "./typeofObjectShape.js";
 /**
  * Key-resolution split, documented per #256 (consolidation pass deferred):
- * - `resolveKeys(target)` -> string[] names (for `keyof`-style reads; unions
+ * - `resolveKeys(target)` -> names, numbers for numeric keys (for `keyof`-style reads; unions
  *   concatenate as a superset approximation, fail-open for validation).
  * - `resolveObject(type)` -> object shape or undefined (narrower than full
  *   materialization; unions/utilities yield undefined, callers fail closed).
@@ -32,12 +36,15 @@ let mappingDepth = 0;
  * @param {*} target - The type to read names from.
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
- * @returns {string[]|undefined} Names or undefined.
+ * @returns {(string|number)[]|undefined} Names or undefined.
  */
 function resolveKeys(target, warn, depth) {
   if (depth > 25) {
     warn('resolveKeys: exceeded depth, possible circular type.');
     return;
+  }
+  if (typeof target === 'number') {
+    return [target];
   }
   if (typeof target === 'string') {
     if (typedefs[target]) {
@@ -54,10 +61,10 @@ function resolveKeys(target, warn, depth) {
   }
   if (target.type === undefined) {
     // Bare `{}` (e.g. a conditional false-branch) is the empty object type.
-    return Object.keys(target.properties ?? {});
+    return objectKeys(target);
   }
   if (target.type === 'object') {
-    return Object.keys(target.properties ?? {});
+    return objectKeys(target);
   }
   if (target.type === 'typeof') {
     // Same read as key queries: a registered value's keys are its key
@@ -72,7 +79,7 @@ function resolveKeys(target, warn, depth) {
     }
     return Object.keys(variable);
   }
-  if (target.type === 'mapping') {
+  if (target.type === 'mapping' || target.type === 'intersection') {
     return getTypeKeys(target, warn, depth + 1);
   }
   if (target.type === 'indexedAccess') {
@@ -99,7 +106,7 @@ function resolveKeys(target, warn, depth) {
     const keys = [];
     for (const name of names) {
       const key = stripKey(name);
-      if (typeof key !== 'string' || !(key in object.properties)) {
+      if (!isKeyName(key) || !(key in object.properties)) {
         continue;
       }
       const sub = resolveKeys(object.properties[key], warn, depth + 1);
@@ -142,11 +149,11 @@ function resolveKeys(target, warn, depth) {
  * @param {*} keys - The key type.
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
- * @returns {string[]|undefined} Names or undefined.
+ * @returns {(string|number)[]|undefined} Names or undefined.
  */
 function keyNames(keys, warn, depth) {
   if (keys && keys.type === 'union' && Array.isArray(keys.members)) {
-    return keys.members.map(stripKey).filter(key => typeof key === 'string');
+    return keys.members.map(stripKey).filter(isKeyName);
   }
   if (keys && keys.type === 'reference' && keys.name === 'Extract') {
     return keysOfExtract(keys, warn, depth);
@@ -155,7 +162,7 @@ function keyNames(keys, warn, depth) {
   if (!resolved) {
     return;
   }
-  return resolved.map(stripKey).filter(key => typeof key === 'string');
+  return resolved.map(stripKey).filter(isKeyName);
 }
 /**
  * @param {*} prop - A property type.
@@ -284,16 +291,16 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
   // the open bag behind them.
   const withSignatures = (shape, properties) => {
     if (!Array.isArray(shape.indexSignatures)) {
-      return {
+      return withQuotedKeys({
         type: 'object',
         properties,
-      };
+      }, shape.quotedKeys ?? []);
     }
-    return {
+    return withQuotedKeys({
       type: 'object',
       properties,
       indexSignatures: shape.indexSignatures,
-    };
+    }, shape.quotedKeys ?? []);
   };
   if (name === 'Partial') {
     const members = shapes.map((shape) => {
@@ -333,7 +340,7 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
   if (!names) {
     return;
   }
-  const wanted = new Set(names);
+  const wanted = new Set(names.map(String));
   const members = shapes.map((shape) => {
     // Omit over a signature bag stays a bag: named members filter out,
     // the open bag behind them survives.
@@ -403,17 +410,19 @@ function resolveObject(type, warn, depth) {
     // Mirrors resolveObjectSide: merge member shapes, fail closed when any
     // member is unresolvable. Bare `{}` members contribute no keys.
     const properties = {};
+    const quotedKeys = [];
     for (const member of type.members) {
       const resolved = resolveObject(member, warn, depth + 1);
       if (!resolved) {
         return;
       }
       Object.assign(properties, resolved.properties ?? {});
+      quotedKeys.push(...resolved.quotedKeys ?? []);
     }
-    return {
+    return withQuotedKeys({
       type: 'object',
       properties,
-    };
+    }, quotedKeys);
   }
   if (type.type === 'mapping') {
     const materialize = validators.materializeMapping;
@@ -517,7 +526,7 @@ function resolveObject(type, warn, depth) {
  * @param {*} from - The original from-side (nominator source).
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
- * @returns {string[]|undefined} Kept keys or undefined.
+ * @returns {(string|number)[]|undefined} Kept keys or undefined.
  */
 function keysOfConditionalMapping(access, from, warn, depth) {
   const decide = validators.decideIfEquals;
@@ -531,19 +540,20 @@ function keysOfConditionalMapping(access, from, warn, depth) {
   if (from?.type === 'reference' && from.args?.length) {
     const nominator = resolveObject(from.args[0], warn, depth + 1);
     if (nominator && nominator.properties) {
-      candidates = Object.keys(nominator.properties);
+      candidates = objectKeys(nominator);
     }
   }
   if (!candidates) {
     const direct = getTypeKeys(mapping.iterable, warn, depth + 1) ?? [];
-    candidates = direct.filter((key) => typeof key === 'string').map(stripKey);
+    candidates = direct.filter(isKeyName).map(stripKey);
   }
   if (!candidates) {
     return;
   }
   const kept = [];
   for (const key of candidates) {
-    const result = substituteType(mapping.result, element, `"${key}"`, warn);
+    const keyType = typeof key === 'number' ? key : `"${key}"`;
+    const result = substituteType(mapping.result, element, keyType, warn);
     if (result?.type === 'reference' && result.name === 'IfEquals') {
       if (!decide) {
         return;
@@ -608,6 +618,19 @@ function keysOfExtract(expect, warn, depth) {
   }
   const kept = [];
   for (const member of fromKeys) {
+    if (typeof member === 'number') {
+      if (!evaluate) {
+        return;
+      }
+      const decision = evaluate(member, to, warn);
+      if (decision === true) {
+        kept.push(member);
+      }
+      if (decision === undefined) {
+        warn('keysOfExtract: undecidable member, skipping.', {member});
+      }
+      continue;
+    }
     if (typeof member === 'string') {
       const stripped = stripKey(member);
       if (stripped !== member) {
@@ -686,11 +709,12 @@ function branchNameOf(type) {
  * @param {any[]} args - Type arguments.
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
- * @returns {string[]|undefined} Keys or undefined.
+ * @returns {(string|number)[]|undefined} Keys or undefined.
  */
 function keysOfUtility(name, args, warn, depth) {
   const [target, keys] = args != null ? args : [];
-  if (keys === undefined && name !== 'Partial') {
+  const keepsAll = name === 'Partial' || name === 'Required';
+  if (keys === undefined && !keepsAll) {
     return;
   }
   if (name === 'Pick') {
@@ -716,7 +740,7 @@ function keysOfUtility(name, args, warn, depth) {
   if (!base) {
     return;
   }
-  if (name === 'Partial') {
+  if (keepsAll) {
     return [...base];
   }
   const names = keyNames(keys, warn, depth);
@@ -742,12 +766,16 @@ function keysOfUtility(name, args, warn, depth) {
  * @param {*} expect - The type.
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
- * @returns {string[]|undefined} Keys or undefined.
+ * @returns {(string|number)[]|undefined} Keys or undefined.
  */
 function getTypeKeys(expect, warn, depth = 0) {
   if (depth > 25) {
     warn('getTypeKeys: exceeded depth, possible circular type.');
     return;
+  }
+  if (typeof expect === 'number') {
+    // Number literal: its own key, e.g. `Table[0]`.
+    return [expect];
   }
   if (typeof expect === 'string') {
     // Quoted literal: its own key, e.g. `Entity["camera"]` looks up `camera`.
@@ -794,12 +822,11 @@ function getTypeKeys(expect, warn, depth = 0) {
     // Same unwrap as resolveKeys: keys of the wrapped type.
     return getTypeKeys(expect.atomType, warn, depth + 1);
   } else if (type === 'object') {
-    let _expect$properties;
-    return Object.keys((_expect$properties = expect.properties) != null ? _expect$properties : {});
+    return objectKeys(expect);
   } else if (type === 'keyof') {
     const {argument} = expect;
     //console.log("want key for", argument);
-    return getTypeKeys(argument, warn, depth + 1);
+    return keyofKeys(argument, warn, depth + 1);
   } else if (type === 'intersection' && Array.isArray(expect.members)) {
     // keyof (A & B) is keyof A | keyof B: concat member keys. Bare
     // primitives (`& string` alias identities) contribute no keys.
@@ -830,12 +857,12 @@ function getTypeKeys(expect, warn, depth = 0) {
         // `keyof` / `Extract` / `Pick` computations.
         const shape = resolveObject(args[0], warn, depth + 1);
         if (shape && shape.properties) {
-          return Object.keys(shape.properties);
+          return objectKeys(shape);
         }
       }
       return getTypeKeys(args[0], warn, depth + 1);
     }
-    if (name === 'Omit' || name === 'Pick' || name === 'Partial') {
+    if (name === 'Omit' || name === 'Pick' || name === 'Partial' || name === 'Required') {
       return keysOfUtility(name, args, warn, depth + 1);
     }
     if (name === 'Extract') {
@@ -898,7 +925,7 @@ function getTypeKeys(expect, warn, depth = 0) {
       if (!materialized || !materialized.properties) {
         return;
       }
-      return Object.keys(materialized.properties);
+      return objectKeys(materialized);
     } finally {
       mappingDepth--;
     }

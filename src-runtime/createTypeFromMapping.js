@@ -1,3 +1,4 @@
+import {withQuotedKeys} from './withQuotedKeys.js';
 import {substituteType} from "./substituteType.js";
 import {deepFreeze    } from "./deepFreeze.js";
 import {versionedCache} from "./memoize.js";
@@ -217,6 +218,7 @@ function instantiateMapping(expect, warn) {
   }
   /** @type {Record<string, import('./validateType.js').Type>} */
   const properties = {};
+  const kinds = [];
   for (const typeKey of typeKeys) {
     const keyType = literalType(typeKey);
     let propType = flattenRest(substituteType(result, element, keyType, warn));
@@ -291,11 +293,12 @@ function instantiateMapping(expect, warn) {
       }
     }
     properties[propKey] = propType;
+    kinds.push(propKey);
   }
-  return {
+  return withQuotedKeys({
     type: 'object',
     properties,
     optional: false,
-  };
+  }, kinds);
 }
 export {createTypeFromMapping};

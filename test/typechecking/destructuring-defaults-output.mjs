@@ -362,3 +362,72 @@ excessInnerDefault(); // reports the default
 tupleArrow(); // reports the default
 
 literalArrow(); // reports the default
+
+/** @param {Required<{size?: {width?: number}}>} options - The options. */
+
+function requiredWrapper({
+
+  // @ts-expect-error
+  size: {
+    width = inspectDefault('requiredWrapper', {
+      "type": "reference",
+      "name": "Required",
+      "args": [
+        {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "atom",
+                  "atomType": "number",
+                  "optional": true
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      ],
+      "optional": false
+    }, ["size","width"], 'requiredWrapper', 'options')
+},
+}) {
+  if (!inspectType(arguments[0], {
+    "type": "reference",
+    "name": "Required",
+    "args": [
+      {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "atom",
+                "atomType": "number",
+                "optional": true
+              }
+            },
+            "optional": true
+          }
+        }
+      }
+    ],
+    "optional": false
+  }, 'requiredWrapper', 'options')) {
+    youCanAddABreakpointHere();
+  }
+  return width;
+}
+registerClass(requiredWrapper, 'requiredWrapper');
+requiredWrapper({
+  size: {},
+}); // warns: the default behind the utility type applies
+
+requiredWrapper({
+  size: {
+    width: 1,
+  },
+}); // ok
