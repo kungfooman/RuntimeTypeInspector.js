@@ -1,6 +1,7 @@
 import {annotateOptional      } from './annotateOptional.js';
 import {arrowArity            } from './arrowArity.js';
 import {arrowInferredName     } from './arrowInferredName.js';
+import {checksWholeArgument   } from './checksWholeArgument.js';
 import {collectOverloadBlocks } from './jsdoc-parsing-depfree/collectOverloadBlocks.js';
 import {dummyArityHead        } from './dummyArityHead.js';
 import {freshKeyName          } from './freshKeyName.js';
@@ -224,14 +225,45 @@ class Asserter extends Stringifier {
       wrapper = dummyArityHead(node, this.overloadArityOf(node), isAsync, isGenerator);
       node.rtiOverloadArguments = wrapper.callName;
       node.rtiOverloadWrapper = wrapper;
+    } else if (this.arrowNeedsArguments(node)) {
+      // The wrapper sits where the arrow sat, so it infers the same name.
+      wrapper = dummyArityHead(node, arrowArity(node), isAsync, isGenerator);
+      node.rtiOverloadArguments = wrapper.callName;
     }
     let arrowName = null;
-    if (wrapper) {
+    if (sections.overloads.length) {
       arrowName = arrowInferredName(node, this.parent);
     }
-    const keepName = Boolean(wrapper && arrowName !== null && !node.rtiOverloadKeyName);
+    const keepName = Boolean(arrowName !== null && !node.rtiOverloadKeyName);
     const nameKey = keepName ? overloadNameKey(null, arrowName) : '';
     return {wrapper, keepName, nameKey};
+  }
+  /**
+   * Whether a check of this arrow reads an argument as it was passed. Arrows
+   * have no `arguments` of their own: the name throws in a module and reads
+   * the enclosing function's arguments otherwise, so such an arrow needs the
+   * wrapper that stores them.
+   * @param {import('@babel/types').ArrowFunctionExpression} node - Arrow node.
+   * @returns {boolean} True when the arrow needs stored arguments.
+   */
+  arrowNeedsArguments(node) {
+    const isPattern = ({type}) => type === 'ObjectPattern' || type === 'ArrayPattern';
+    if (!node.params.some(param => isPattern(param) || param.left && isPattern(param.left))) {
+      return false;
+    }
+    const ignored = overloadIgnoreSet(this.getLeadingComment(node));
+    const documented = this.getJSDoc(node)?.params;
+    if (!documented) {
+      return false;
+    }
+    return Object.keys(documented).some((name, index) => {
+      const param = node.params[index];
+      const isIgnored = ignored instanceof Set && ignored.has(name);
+      if (!param || isIgnored || this.nodeHasParamName(node, name)) {
+        return false;
+      }
+      return checksWholeArgument(param, documented[name]);
+    });
   }
   /**
    * Counts the dummy parameters an overload arrow wrapper needs.
@@ -1050,9 +1082,6 @@ class Asserter extends Stringifier {
         const paramIndex = Object.keys(params).findIndex(_ => _ === name);
         const param = testNode.params[paramIndex];
         if (param) {
-          const isObjectPattern = param.type === 'ObjectPattern';
-          const isArrayPattern = param.type === 'ArrayPattern';
-          const isSupportedPattern = isObjectPattern || isArrayPattern;
           // There are four kinds of patterns:
           //   ObjectPattern:
           //     function test({x = 123}) {return x;} test({x: 456});
@@ -1062,11 +1091,11 @@ class Asserter extends Stringifier {
           //     function test({x = 123} = {}) {return x;} test();
           //   AssignmentPattern made up of ArrayPattern:
           //     function test([x = 123] = []) {return x;} test();
-          if (isSupportedPattern) {
+          if (checksWholeArgument(param, type)) {
             // The name doesn't matter any longer, because any pattern inherently
-            // drops the identifier from the AST. But we can access it
-            // via arguments[paramIndex] anyway.
-            name = `arguments[${paramIndex}]`;
+            // drops the identifier from the AST. But we can access the passed
+            // argument anyway, arrows read it from their wrapper.
+            name = `${testNode.rtiOverloadArguments ?? 'arguments'}[${paramIndex}]`;
           } else if (param.type === 'AssignmentPattern') {
             const loc = this.getName(node);
             const {left} = param;
@@ -1100,9 +1129,6 @@ class Asserter extends Stringifier {
                 out += `${spaces}  youCanAddABreakpointHere();\n${spaces}}\n`;
               }
               continue;
-            } else if (left.type === 'ObjectPattern') {
-              // The case when we have an ObjectPattern with a @typedef
-              name = `arguments[${paramIndex}]`;
             } else {
               this.warn(`generateTypeChecks> ${loc}> todo implement`,
                         `AssignmentPattern for parameter ${name}`);

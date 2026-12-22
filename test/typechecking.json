@@ -60,6 +60,10 @@
     "output": "./test/typechecking/arguments-output.mjs"
   },
   {
+    "input": "./test/typechecking/arrow-destructuring-input.mjs",
+    "output": "./test/typechecking/arrow-destructuring-output.mjs"
+  },
+  {
     "input": "./test/typechecking/bare-array-input.mjs",
     "output": "./test/typechecking/bare-array-output.mjs"
   },
