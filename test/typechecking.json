@@ -524,6 +524,10 @@
     "output": "./test/typechecking/validateDivision-top-output.mjs"
   },
   {
+    "input": "./test/typechecking/whole-argument-destructuring-input.mjs",
+    "output": "./test/typechecking/whole-argument-destructuring-output.mjs"
+  },
+  {
     "input": "./test/typechecking/writable-keys-input.mjs",
     "output": "./test/typechecking/writable-keys-output.mjs"
   }

@@ -7,24 +7,18 @@ import {runChecks      } from './runChecks.js';
  * Runs the helper on the first parameter of a throwaway function.
  * @param {string} parameter - Source of the destructuring parameter.
  * @param {string} type - Type source of the destructured value.
- * @returns {{bindings: object[], warnings: string[]}} Bindings and warnings.
+ * @returns {object[]|undefined} The bindings.
  */
 function bindingsOf(parameter, type) {
   const ast = parse(`function test(${parameter}) {}`);
   const [statement] = ast.program.body;
   const expanded = expandType(type);
-  const warnings = [];
-  const bindings = patternBindings(
-    statement.params[0],
-    expanded,
-    message => warnings.push(message),
-  );
-  return {bindings, warnings};
+  return patternBindings(statement.params[0], expanded);
 }
 // The variable is on the value side of a property, so a rename reports the
 // new name: the key never becomes a variable. Swapped names must follow too.
 function testRenameReportsTheVariable() {
-  const {bindings, warnings} = bindingsOf('{a: b, b: a}', '{a: number, b: string}');
+  const bindings = bindingsOf('{a: b, b: a}', '{a: number, b: string}');
   const expected = [{
     name: 'b',
     type: 'number',
@@ -32,12 +26,12 @@ function testRenameReportsTheVariable() {
     name: 'a',
     type: 'string',
   }];
-  return deepEqualType(bindings, expected) && warnings.length === 0;
+  return deepEqualType(bindings, expected);
 }
 // Defaults wrap the variable without changing its name or type, both for
 // the shorthand and for the renamed spelling.
 function testDefaultsAreTransparent() {
-  const {bindings} = bindingsOf('{a = 1, b: x = 2}', '{a: number, b: number}');
+  const bindings = bindingsOf('{a = 1, b: x = 2}', '{a: number, b: number}');
   const expected = [{
     name: 'a',
     type: 'number',
@@ -50,7 +44,7 @@ function testDefaultsAreTransparent() {
 // Nested patterns declare only their leaves, so the outer keys stay absent.
 function testNestedPatternsReportLeaves() {
   const parameter = '{a: {b: [x, {c}]}}';
-  const {bindings} = bindingsOf(parameter, '{a: {b: [string, {c: number}]}}');
+  const bindings = bindingsOf(parameter, '{a: {b: [string, {c: number}]}}');
   const expected = [{
     name: 'x',
     type: 'string',
@@ -60,39 +54,58 @@ function testNestedPatternsReportLeaves() {
   }];
   return deepEqualType(bindings, expected);
 }
-// Holes and rest elements have nothing to check, but they must not shift the
-// positions of the elements around them.
-function testHolesAndRestAreSkipped() {
-  const {bindings, warnings} = bindingsOf('[, x, ...others]', '[string, number, boolean]');
+// A hole has nothing to check, but it must not shift the positions of the
+// elements after it.
+function testHolesAreSkipped() {
+  const bindings = bindingsOf('[, x]', '[string, number]');
   const expected = [{
     name: 'x',
     type: 'number',
   }];
-  return deepEqualType(bindings, expected) && warnings.length === 0;
+  return deepEqualType(bindings, expected);
+}
+// A rest element collects positions no single type describes, so the whole
+// pattern gives up instead of leaving the collected values unchecked.
+function testRestHasNoBindings() {
+  const array = bindingsOf('[x, ...others]', 'number[]');
+  const object = bindingsOf('{a, ...others}', '{a: number, b: number}');
+  return array === undefined && object === undefined;
+}
+// Quoted and numeric keys are static, so they select like identifiers do.
+function testLiteralKeysSelectTheirProperty() {
+  const bindings = bindingsOf("{'a-b': x, 0: y}", "{'a-b': number, 0: string}");
+  const expected = [{
+    name: 'x',
+    type: 'number',
+  }, {
+    name: 'y',
+    type: 'string',
+  }];
+  return deepEqualType(bindings, expected);
 }
 // A computed key is a runtime value: `[a]` must not be mistaken for the
-// property `a`, so it warns instead of guessing a type.
+// property `a`, so there is no type to pair the variable with.
 function testComputedKeyIsNotGuessed() {
-  const {bindings, warnings} = bindingsOf('{[a]: x}', '{a: number}');
-  return bindings.length === 0 && warnings.length === 1;
+  const bindings = bindingsOf('{[a]: x}', '{a: number}');
+  return bindings === undefined;
 }
-// Undocumented keys warn, including names every object inherits: reading
+// Undocumented keys have no type, including names every object inherits: reading
 // `constructor` off the property map would yield a function as the type.
 function testInheritedNamesAreUndocumented() {
-  const {bindings, warnings} = bindingsOf('{constructor: x}', '{a: number}');
-  return bindings.length === 0 && warnings.length === 1;
+  const bindings = bindingsOf('{constructor: x}', '{a: number}');
+  return bindings === undefined;
 }
-// A nested named type is only known at runtime, so its variables are
-// reported as unresolvable instead of emitting a check on a missing name.
-function testNestedNamedTypeWarns() {
-  const {bindings, warnings} = bindingsOf('{bag: {a}}', '{bag: Bag}');
-  return bindings.length === 0 && warnings.length === 1;
+// A nested named type is only known at runtime, so its variables cannot be
+// typed here, even though the sibling could.
+function testNestedNamedTypeHasNoBindings() {
+  const bindings = bindingsOf('{b, bag: {a}}', '{b: number, bag: Bag}');
+  return bindings === undefined;
 }
 // Labelled tuple members are wrapper nodes no value can be inspected against,
-// so they warn instead of emitting a check that would reject valid values.
-function testLabelledTupleMemberWarns() {
-  const {bindings, warnings} = bindingsOf('[x]', '[first: number]');
-  return bindings.length === 0 && warnings.length === 1;
+// so they give up instead of pairing a type that would reject valid values.
+function testLabelledTupleMemberHasNoBindings() {
+  const bindings = bindingsOf('[x]', '[first: number]');
+  return bindings === undefined;
 }
 // End to end: the emitted check reads the renamed variable, so valid calls
 // run silently and a wrong value is reported exactly once.
@@ -125,10 +138,12 @@ export const tests = [
   testRenameReportsTheVariable,
   testDefaultsAreTransparent,
   testNestedPatternsReportLeaves,
-  testHolesAndRestAreSkipped,
+  testHolesAreSkipped,
+  testRestHasNoBindings,
+  testLiteralKeysSelectTheirProperty,
   testComputedKeyIsNotGuessed,
   testInheritedNamesAreUndocumented,
-  testNestedNamedTypeWarns,
-  testLabelledTupleMemberWarns,
+  testNestedNamedTypeHasNoBindings,
+  testLabelledTupleMemberHasNoBindings,
   testRenamedParameterRuns,
 ];

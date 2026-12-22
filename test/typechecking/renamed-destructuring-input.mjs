@@ -59,8 +59,8 @@ function renamedTemplate({name: label} = {name: /** @type {Name} */ ('none')}) {
 }
 const a = 'b';
 /**
- * A computed key is a runtime value, so RTI leaves its variable unchecked
- * instead of mistaking it for the property named like the key variable.
+ * A computed key is a runtime value, so the passed argument is checked as a
+ * whole instead of mistaking it for the property named like the key variable.
  * @param {{ a: number; b: string; }} [param0] - The param0.
  * @returns {string} The result.
  */
@@ -100,3 +100,5 @@ arrayHole([3, 'arrayHole']);
 renamedArrow({a: 'renamedArrow', b: 4});
 // @ts-expect-error
 renamedTemplate({name: 5});
+// @ts-expect-error
+computedKey({a: 2, b: 3});

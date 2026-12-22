@@ -1,6 +1,7 @@
 import {parse               } from '@babel/parser';
 import {isExpandedObject    } from './isExpandedObject.js';
 import {isIndexSignatureNode} from './isIndexSignatureNode.js';
+import {propertyKeyName     } from './propertyKeyName.js';
 /** @import {ExpandedType, ExpandParameterNode, ExpandTupleMemberNode, ExpandMappingNode, ExpandIndexSignatureNode, ExpandObjectNode} from './expandedType.js' */
 /**
  * @todo Better handling of weird case: Array<>
@@ -526,7 +527,7 @@ function toSourceBabelTS(node) {
             indexSignatures.push(indexSignature);
           }
         } else if (member.type === 'TSPropertySignature') {
-          const name = toSourceBabelTS(member.key);
+          const name = propertyKeyName(toSourceBabelTS(member.key));
           /** @type {ExpandedType} */
           let type = toSourceBabelTSOrAny(member.typeAnnotation);
           if (member.optional) {

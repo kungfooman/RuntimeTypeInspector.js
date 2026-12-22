@@ -33,12 +33,23 @@
     {
       "loc": "renamedArrow",
       "name": "param0",
-      "value": "renamedArrow"
+      "value": {
+        "a": "renamedArrow",
+        "b": 4
+      }
     },
     {
       "loc": "renamedTemplate",
       "name": "param0",
       "value": 5
+    },
+    {
+      "loc": "computedKey",
+      "name": "param0",
+      "value": {
+        "a": 2,
+        "b": 3
+      }
     }
   ]
 }

@@ -9,6 +9,7 @@
  * console.log(expandTypeDepFree(tooComplex));
  */
 import {isExpandedObject} from './isExpandedObject.js';
+import {propertyKeyName } from './propertyKeyName.js';
 /** @import {ExpandedType, ExpandMappingNode, ExpandMappedRaw, ExpandTupleMemberNode, ExpandIndexSignatureNode, ExpandAnnotatedAtomNode, ExpandObjectNode, ExpandParameterNode} from './expandedType.js' */
 /**
  * Splits a string by a delimiter, ignoring delimiters nested inside <>, {}, [], ().
@@ -1158,7 +1159,7 @@ function expandTypeDepFree(type) {
           expanded = wrapped;
         }
       }
-      properties[propName] = expanded;
+      properties[propertyKeyName(propName) ?? propName] = expanded;
     }
     // Bare `{}` carries no `properties` key, matching the TS/Babel parsers
     // (and distinguishing it from the `object` keyword, which does).

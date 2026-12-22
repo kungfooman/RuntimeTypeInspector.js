@@ -1068,6 +1068,7 @@ class Asserter extends Stringifier {
     //  ${JSON.stringify(jsdoc)}\n${parent}\n${spaces}*/\n`;
     for (let name in params) {
       const type = params[name];
+      let absentCheck = '';
       // Copy name for warnings, `name` may become `arguments[${paramIndex}]`.
       const nameFancy = name;
       if (ignored instanceof Set && ignored.has(nameFancy)) {
@@ -1096,20 +1097,18 @@ class Asserter extends Stringifier {
             // drops the identifier from the AST. But we can access the passed
             // argument anyway, arrows read it from their wrapper.
             name = `${testNode.rtiOverloadArguments ?? 'arguments'}[${paramIndex}]`;
+            // The default stands in for an absent argument, documented as
+            // optional or not.
+            if (param.type === 'AssignmentPattern' && !type.optional) {
+              absentCheck = `${name} !== undefined && `;
+            }
           } else if (param.type === 'AssignmentPattern') {
             const loc = this.getName(node);
             const {left} = param;
-            const isTypedArray = type.type === 'array' || type.type === 'tuple';
-            const hasProperties = type.properties && Object.keys(type.properties).length > 0;
-            const hasElementTypes = left.type === 'ArrayPattern' && isTypedArray;
-            const hasPropertyTypes = left.type === 'ObjectPattern' && hasProperties;
-            if (hasElementTypes || hasPropertyTypes) {
+            // Resolvable by now, see `checksWholeArgument`.
+            const bindings = patternBindings(left, type);
+            if (bindings && left.type !== 'Identifier') {
               // Add a type assertion for each variable the pattern declares
-              /** @param {string} message - Describes the position left unchecked. */
-              const warn = (message) => {
-                this.warn(`generateTypeChecks> ${loc}> ${message}`);
-              };
-              const bindings = patternBindings(left, type, warn);
               for (const {
                 name: bindingName,
                 type: bindingType,
@@ -1167,7 +1166,7 @@ class Asserter extends Stringifier {
         t = '"' + this.toSource(classDecl.id) + '"';
       }
       const loc = this.getName(node);
-      let prevCheck = '';
+      let prevCheck = absentCheck;
       // JSDoc doesn't support multiple function signatures yet, but this is
       // exactly what we would need to deal with ObjectPool'ing
       const skipLengthCheck = loc === 'ContactPoint#constructor';

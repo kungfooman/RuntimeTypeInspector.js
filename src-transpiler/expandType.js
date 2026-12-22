@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import {isExpandedObject    } from './isExpandedObject.js';
 import {isIndexSignatureNode} from './isIndexSignatureNode.js';
+import {propertyKeyName     } from './propertyKeyName.js';
 /** @import {ExpandedType, ExpandConditionNode, ExpandMappingNode} from './expandedType.js' */
 /** @import {ExpandParameterNode, ExpandTupleMemberNode} from './expandedType.js' */
 /** @import {ExpandIndexSignatureNode, ExpandObjectNode} from './expandedType.js' */
@@ -546,7 +547,7 @@ function toSourceTS(node) {
           if (!ts.isPropertySignature(member)) {
             throw Error("Impossible");
           }
-          const name = toSourceTS(member.name);
+          const name = propertyKeyName(toSourceTS(member.name));
           /** @type {ExpandedType} */
           let type = toSourceTS(member.type) ?? 'any';
           if (member.questionToken) {

@@ -1,0 +1,79 @@
+{
+  "throws": [
+    {
+      "loc": "nestedTypedef",
+      "name": "param0",
+      "value": {
+        "bag": {
+          "a": "nestedTypedef"
+        }
+      }
+    },
+    {
+      "loc": "requiredTypedef",
+      "name": "param0",
+      "value": {
+        "a": "requiredTypedef"
+      }
+    },
+    {
+      "loc": "tupleTypedef",
+      "name": "param0",
+      "value": [
+        3,
+        "tupleTypedef"
+      ]
+    },
+    {
+      "loc": "literalKeys",
+      "name": "param0",
+      "value": "literalKeys"
+    },
+    {
+      "loc": "literalKeys",
+      "name": "param0",
+      "value": "literalKeys"
+    },
+    {
+      "loc": "computedLiteral",
+      "name": "param0",
+      "value": {
+        "a": "computedLiteral"
+      }
+    },
+    {
+      "loc": "labelledTuple",
+      "name": "param0",
+      "value": [
+        10,
+        20
+      ]
+    },
+    {
+      "loc": "tupleRest",
+      "name": "param0",
+      "value": [
+        10,
+        "two",
+        3
+      ]
+    },
+    {
+      "loc": "objectRest",
+      "name": "param0",
+      "value": {
+        "a": 10,
+        "b": "objectRest"
+      }
+    },
+    {
+      "loc": "nestedArrow",
+      "name": "param0",
+      "value": {
+        "bag": {
+          "a": "nestedArrow"
+        }
+      }
+    }
+  ]
+}

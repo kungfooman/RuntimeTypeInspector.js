@@ -114,17 +114,28 @@ registerClass(arrayHole, 'arrayHole');
  * @returns {number} The result.
  */
 
-const renamedArrow = ({
-  a: x,
+const renamedArrow = (...rtiOverloadRest) => {
+  const rtiOverloadStore = [...rtiOverloadRest];
+  return (({
+    a: x,
 ...others
 } = {
-  a: 1,
-  b: 2
-}) => {
-  if (!inspectType(x, "number", 'renamedArrow', 'param0')) {
-    youCanAddABreakpointHere();
+    a: 1,
+    b: 2
+  }) => {
+    if (!inspectType(rtiOverloadStore[0], {
+      "type": "object",
+      "properties": {
+        "a": "number",
+        "b": "number"
+      },
+      "optional": true
+    }, 'renamedArrow', 'param0')) {
+      youCanAddABreakpointHere();
+    }
+    return x + others.b;
   }
-  return x + others.b;
+  )(...rtiOverloadRest);
 };
 
 /**
@@ -150,8 +161,8 @@ registerClass(renamedTemplate, 'renamedTemplate');
 const a = 'b';
 
 /**
- * A computed key is a runtime value, so RTI leaves its variable unchecked
- * instead of mistaking it for the property named like the key variable.
+ * A computed key is a runtime value, so the passed argument is checked as a
+ * whole instead of mistaking it for the property named like the key variable.
  * @param {{ a: number; b: string; }} [param0] - The param0.
  * @returns {string} The result.
  */
@@ -162,6 +173,16 @@ function computedKey({
   a: 1,
   b: 'one'
 }) {
+  if (!inspectType(arguments[0], {
+    "type": "object",
+    "properties": {
+      "a": "number",
+      "b": "string"
+    },
+    "optional": true
+  }, 'computedKey', 'param0')) {
+    youCanAddABreakpointHere();
+  }
   return x;
 }
 registerClass(computedKey, 'computedKey');
@@ -262,4 +283,10 @@ renamedArrow({
 
 renamedTemplate({
   name: 5
+});
+// @ts-expect-error
+
+computedKey({
+  a: 2,
+  b: 3
 });

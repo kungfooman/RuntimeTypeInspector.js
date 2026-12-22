@@ -1,11 +1,11 @@
+import {patternBindings} from './patternBindings.js';
 /** @import {Node} from '@babel/types' */
 /** @import {ExpandedType} from './expandedType.js' */
-import {isObjectNode} from './isObjectNode.js';
 /**
  * Whether a parameter is checked through the argument as it was passed,
  * because no declared variable holds the documented value: a pattern
- * drops the name of the value it takes apart. A defaulted object pattern is
- * checked variable by variable while its property types are written out.
+ * drops the name of the value it takes apart. A defaulted pattern is checked
+ * variable by variable while every one of them has a type of its own.
  * @example
  * const [statement] = parse('function test({a}) {}').program.body;
  * checksWholeArgument(statement.params[0], expandType('{a: number}')); // true
@@ -21,10 +21,6 @@ function checksWholeArgument(param, type) {
   if (param.type === 'ObjectPattern' || param.type === 'ArrayPattern') {
     return true;
   }
-  if (param.type !== 'AssignmentPattern' || param.left.type !== 'ObjectPattern') {
-    return false;
-  }
-  const properties = isObjectNode(type) ? type.properties : undefined;
-  return !properties || Object.keys(properties).length === 0;
+  return param.type === 'AssignmentPattern' && !patternBindings(param.left, type);
 }
 export {checksWholeArgument};

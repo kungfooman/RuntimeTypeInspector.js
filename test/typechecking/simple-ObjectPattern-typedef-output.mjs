@@ -20,7 +20,7 @@ class Tokenizer {
     if (!inspectType(pretrained_model_name_or_path, "string", 'Tokenizer.from_pretrained', 'pretrained_model_name_or_path')) {
       youCanAddABreakpointHere();
     }
-    if (!inspectType(arguments[1], "PretrainedTokenizerOptions", 'Tokenizer.from_pretrained', 'options')) {
+    if (arguments[1] !== undefined && !inspectType(arguments[1], "PretrainedTokenizerOptions", 'Tokenizer.from_pretrained', 'options')) {
       youCanAddABreakpointHere();
     }
     const info = await loadTokenizer(pretrained_model_name_or_path, {
