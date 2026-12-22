@@ -15,6 +15,8 @@ leave it staged or unstaged in the working tree, and report what changed.
 Never amend a commit that has already been pushed: a pushed commit is shared
 history, so follow up with a new commit instead. Never push to a remote
 without an explicit push request; committing is not pushing.
+Never squash, rebase, reorder or otherwise rewrite commits that have already been pushed, and never force-push: all of these replace shared history, exactly like an amend. Check what is pushed with `git ls-remote --heads origin <branch>` instead of assuming it, because the user may have pushed in the meantime.
+GitHub's "Squash and merge" button is fine: it adds one new commit to main and leaves the commits of the branch untouched. The user decides how a pull request gets merged.
 When a commit is requested, inspect `git status` and `git diff` first, stage
 only the intended files, and write the message in the established repo style.
 
