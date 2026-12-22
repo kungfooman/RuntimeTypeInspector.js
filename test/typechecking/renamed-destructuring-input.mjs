@@ -1,5 +1,5 @@
-// Destructured parameters with a default are checked through the variables
-// the pattern declares, never through the property keys that select them.
+// A pattern leaves no variable holding the documented value, and its property
+// keys are not variables either, so the passed argument is checked instead.
 /**
  * @param {{ a: number; }} [param0] - The param0.
  * @returns {number} The result.
@@ -59,8 +59,7 @@ function renamedTemplate({name: label} = {name: /** @type {Name} */ ('none')}) {
 }
 const a = 'b';
 /**
- * A computed key is a runtime value, so the passed argument is checked as a
- * whole instead of mistaking it for the property named like the key variable.
+ * A computed key must not be mistaken for the property named like its variable.
  * @param {{ a: number; b: string; }} [param0] - The param0.
  * @returns {string} The result.
  */

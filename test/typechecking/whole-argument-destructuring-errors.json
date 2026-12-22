@@ -27,12 +27,20 @@
     {
       "loc": "literalKeys",
       "name": "param0",
-      "value": "literalKeys"
+      "value": {
+        "0": false,
+        "a-b": "literalKeys",
+        "c": "two"
+      }
     },
     {
       "loc": "literalKeys",
       "name": "param0",
-      "value": "literalKeys"
+      "value": {
+        "0": "literalKeys",
+        "a-b": 10,
+        "c": "two"
+      }
     },
     {
       "loc": "computedLiteral",
@@ -73,6 +81,54 @@
         "bag": {
           "a": "nestedArrow"
         }
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 10,
+        "b": 20
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 10
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 10,
+        "b": "two",
+        "c": "excess"
+      }
+    },
+    {
+      "loc": "emptyPattern",
+      "name": "param0",
+      "value": {
+        "a": "emptyPattern"
+      }
+    },
+    {
+      "loc": "shortArray",
+      "name": "param0",
+      "value": [
+        10,
+        20,
+        "shortArray"
+      ]
+    },
+    {
+      "loc": "escapedKeys",
+      "name": "param0",
+      "value": {
+        "a\tb": "escapedKeys",
+        "it's": "two"
       }
     }
   ]

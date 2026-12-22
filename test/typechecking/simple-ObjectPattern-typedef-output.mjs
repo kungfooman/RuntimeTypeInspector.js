@@ -10,13 +10,13 @@ class Tokenizer {
    * @returns {Promise<PreTrainedTokenizer>} A new instance of the `PreTrainedTokenizer` class.
    */
   static async from_pretrained(pretrained_model_name_or_path, {
-    progress_callback = null,
-    config = null,
-    cache_dir = null,
-    local_files_only = false,
-    revision = 'main',
-    legacy = null,
-} = {}) {
+    progress_callback = inspectDefault(null, "PretrainedTokenizerOptions", ["progress_callback"], 'Tokenizer.from_pretrained', 'options'),
+    config = inspectDefault(null, "PretrainedTokenizerOptions", ["config"], 'Tokenizer.from_pretrained', 'options'),
+    cache_dir = inspectDefault(null, "PretrainedTokenizerOptions", ["cache_dir"], 'Tokenizer.from_pretrained', 'options'),
+    local_files_only = inspectDefault(false, "PretrainedTokenizerOptions", ["local_files_only"], 'Tokenizer.from_pretrained', 'options'),
+    revision = inspectDefault('main', "PretrainedTokenizerOptions", ["revision"], 'Tokenizer.from_pretrained', 'options'),
+    legacy = inspectDefault(null, "PretrainedTokenizerOptions", ["legacy"], 'Tokenizer.from_pretrained', 'options'),
+} = inspectDefault({}, "PretrainedTokenizerOptions", [], 'Tokenizer.from_pretrained', 'options')) {
     if (!inspectType(pretrained_model_name_or_path, "string", 'Tokenizer.from_pretrained', 'pretrained_model_name_or_path')) {
       youCanAddABreakpointHere();
     }

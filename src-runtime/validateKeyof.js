@@ -1,3 +1,4 @@
+import {keyofName            } from './keyofName.js';
 import {getTypeKeys          } from "./getTypeKeys.js";
 import {typedefs             } from "./registerTypedef.js";
 import {createTypeFromMapping} from "./createTypeFromMapping.js";
@@ -62,7 +63,9 @@ function validateKeyof(value, expect, loc, name, critical, warn, depth) {
   if (!keys) {
     return false;
   }
-  const ret = keys.includes(value);
+  // Other arguments, like `typeof` an array, list their indices as text.
+  const isObject = argument?.type === 'object';
+  const ret = keys.includes(isObject ? keyofName(value) : value);
   if (!ret) {
     warn(`Key '${value}' isn't in keys.`, {value, keys});
   }

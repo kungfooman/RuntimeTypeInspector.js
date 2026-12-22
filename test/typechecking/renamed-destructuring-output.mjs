@@ -1,7 +1,7 @@
 
-// Destructured parameters with a default are checked through the variables
+// A pattern leaves no variable holding the documented value, and its property
 
-// the pattern declares, never through the property keys that select them.
+// keys are not variables either, so the passed argument is checked instead.
 
 /**
  * @param {{ a: number; }} [param0] - The param0.
@@ -9,10 +9,22 @@
  */
 function renamed({
   a: x
-} = {
+} = inspectDefault({
   a: 1
-}) {
-  if (!inspectType(x, "number", 'renamed', 'param0')) {
+}, {
+  "type": "object",
+  "properties": {
+    "a": "number"
+  },
+  "optional": true
+}, [], 'renamed', 'param0')) {
+  if (!inspectType(arguments[0], {
+    "type": "object",
+    "properties": {
+      "a": "number"
+    },
+    "optional": true
+  }, 'renamed', 'param0')) {
     youCanAddABreakpointHere();
   }
   return x + x;
@@ -25,11 +37,31 @@ registerClass(renamed, 'renamed');
  */
 
 function renamedWithDefault({
-  a: x = 2
-} = {}) {
-  if (!inspectType(x, {
+  a: x = inspectDefault(2, {
     "type": "atom",
     "atomType": "number",
+    "optional": true
+  }, [], 'renamedWithDefault', 'param0')
+} = inspectDefault({}, {
+  "type": "object",
+  "properties": {
+    "a": {
+      "type": "atom",
+      "atomType": "number",
+      "optional": true
+    }
+  },
+  "optional": true
+}, [], 'renamedWithDefault', 'param0')) {
+  if (!inspectType(arguments[0], {
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "atom",
+        "atomType": "number",
+        "optional": true
+      }
+    },
     "optional": true
   }, 'renamedWithDefault', 'param0')) {
     youCanAddABreakpointHere();
@@ -46,14 +78,25 @@ registerClass(renamedWithDefault, 'renamedWithDefault');
 function swapped({
   a: b,
   b: a
-} = {
+} = inspectDefault({
   a: 1,
   b: 'one'
-}) {
-  if (!inspectType(b, "number", 'swapped', 'param0')) {
-    youCanAddABreakpointHere();
-  }
-  if (!inspectType(a, "string", 'swapped', 'param0')) {
+}, {
+  "type": "object",
+  "properties": {
+    "a": "number",
+    "b": "string"
+  },
+  "optional": true
+}, [], 'swapped', 'param0')) {
+  if (!inspectType(arguments[0], {
+    "type": "object",
+    "properties": {
+      "a": "number",
+      "b": "string"
+    },
+    "optional": true
+  }, 'swapped', 'param0')) {
     youCanAddABreakpointHere();
   }
   return a + b;
@@ -68,11 +111,41 @@ registerClass(swapped, 'swapped');
 function nested({
   a: {
     b: x
-} = {
+} = inspectDefault({
     b: 3
-  }
-} = {}) {
-  if (!inspectType(x, "number", 'nested', 'param0')) {
+  }, {
+    "type": "object",
+    "properties": {
+      "b": "number"
+    },
+    "optional": true
+  }, [], 'nested', 'param0')
+} = inspectDefault({}, {
+  "type": "object",
+  "properties": {
+    "a": {
+      "type": "object",
+      "properties": {
+        "b": "number"
+      },
+      "optional": true
+    }
+  },
+  "optional": true
+}, [], 'nested', 'param0')) {
+  if (!inspectType(arguments[0], {
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "object",
+        "properties": {
+          "b": "number"
+        },
+        "optional": true
+      }
+    },
+    "optional": true
+  }, 'nested', 'param0')) {
     youCanAddABreakpointHere();
   }
   return x;
@@ -86,10 +159,34 @@ registerClass(nested, 'nested');
 
 function nestedTuple({
   a: [, x]
-} = {
+} = inspectDefault({
   a: [1, 'one']
-}) {
-  if (!inspectType(x, "string", 'nestedTuple', 'param0')) {
+}, {
+  "type": "object",
+  "properties": {
+    "a": {
+      "type": "tuple",
+      "elements": [
+        "number",
+        "string"
+      ]
+    }
+  },
+  "optional": true
+}, [], 'nestedTuple', 'param0')) {
+  if (!inspectType(arguments[0], {
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "tuple",
+        "elements": [
+          "number",
+          "string"
+        ]
+      }
+    },
+    "optional": true
+  }, 'nestedTuple', 'param0')) {
     youCanAddABreakpointHere();
   }
   return x;
@@ -101,8 +198,16 @@ registerClass(nestedTuple, 'nestedTuple');
  * @returns {number} The result.
  */
 
-function arrayHole([, x] = [1, 2]) {
-  if (!inspectType(x, "number", 'arrayHole', 'param0')) {
+function arrayHole([, x] = inspectDefault([1, 2], {
+  "type": "array",
+  "elementType": "number",
+  "optional": true
+}, [], 'arrayHole', 'param0')) {
+  if (!inspectType(arguments[0], {
+    "type": "array",
+    "elementType": "number",
+    "optional": true
+  }, 'arrayHole', 'param0')) {
     youCanAddABreakpointHere();
   }
   return x;
@@ -119,10 +224,17 @@ const renamedArrow = (...rtiOverloadRest) => {
   return (({
     a: x,
 ...others
-} = {
+} = inspectDefault({
     a: 1,
     b: 2
-  }) => {
+  }, {
+    "type": "object",
+    "properties": {
+      "a": "number",
+      "b": "number"
+    },
+    "optional": true
+  }, [], 'renamedArrow', 'param0')) => {
     if (!inspectType(rtiOverloadStore[0], {
       "type": "object",
       "properties": {
@@ -146,13 +258,25 @@ const renamedArrow = (...rtiOverloadRest) => {
 
 function renamedTemplate({
   name: label
-} = {
+} = inspectDefault({
   name: /** @type {Name} */ ('none')
-}) {
+}, {
+  "type": "object",
+  "properties": {
+    "name": "Name"
+  },
+  "optional": false
+}, [], 'renamedTemplate', 'param0', {"Name":"string"})) {
   const rtiTemplates = {
     "Name": "string"
   };
-  if (!inspectTypeWithTemplates(label, "Name", 'renamedTemplate', 'param0', rtiTemplates)) {
+  if (arguments[0] !== undefined && !inspectTypeWithTemplates(arguments[0], {
+    "type": "object",
+    "properties": {
+      "name": "Name"
+    },
+    "optional": false
+  }, 'renamedTemplate', 'param0', rtiTemplates)) {
     youCanAddABreakpointHere();
   }
   return label;
@@ -161,18 +285,24 @@ registerClass(renamedTemplate, 'renamedTemplate');
 const a = 'b';
 
 /**
- * A computed key is a runtime value, so the passed argument is checked as a
- * whole instead of mistaking it for the property named like the key variable.
+ * A computed key must not be mistaken for the property named like its variable.
  * @param {{ a: number; b: string; }} [param0] - The param0.
  * @returns {string} The result.
  */
 
 function computedKey({
   [a]: x
-} = {
+} = inspectDefault({
   a: 1,
   b: 'one'
-}) {
+}, {
+  "type": "object",
+  "properties": {
+    "a": "number",
+    "b": "string"
+  },
+  "optional": true
+}, [], 'computedKey', 'param0')) {
   if (!inspectType(arguments[0], {
     "type": "object",
     "properties": {

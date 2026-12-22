@@ -42,6 +42,7 @@ function runChecks(src, expose, body) {
     const names = [
       'inspectType',
       'inspectTypeWithTemplates',
+      'inspectDefault',
       'inspectOverloads',
       'markFresh',
       'markFreshSpread',
@@ -65,6 +66,7 @@ function runChecks(src, expose, body) {
     const values = [
       runtime.inspectType,
       runtime.inspectTypeWithTemplates,
+      runtime.inspectDefault,
       runtime.inspectOverloads,
       runtime.markFresh,
       runtime.markFreshSpread,

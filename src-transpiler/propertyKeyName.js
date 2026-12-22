@@ -1,3 +1,4 @@
+import {unescapeString} from './unescapeString.js';
 /**
  * Name of an object type member as the runtime sees it on a value: quotes
  * are only spelling, and numeric keys turn into their canonical string.
@@ -18,7 +19,7 @@ function propertyKeyName(key) {
     return undefined;
   }
   if (/^(['"]).*\1$/s.test(key)) {
-    return key.slice(1, -1);
+    return unescapeString(key.slice(1, -1));
   }
   if (/^\.?\d/.test(key)) {
     return String(Number(key));

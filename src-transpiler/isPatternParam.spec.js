@@ -1,38 +1,60 @@
-import {parse              } from '@babel/parser';
-import {checksWholeArgument} from './checksWholeArgument.js';
-import {expandType         } from './expandType.js';
-import {runChecks          } from './runChecks.js';
+import {parse         } from '@babel/parser';
+import {isPatternParam} from './isPatternParam.js';
+import {runChecks     } from './runChecks.js';
 /**
  * Runs the helper on the first parameter of a throwaway function.
  * @param {string} parameter - Source of the parameter.
- * @param {string} type - Type source of the parameter.
  * @returns {boolean} The verdict.
  */
-function verdictOf(parameter, type) {
+function verdictOf(parameter) {
   const ast = parse(`function test(${parameter}) {}`);
   const [statement] = ast.program.body;
-  const expanded = expandType(type);
-  return checksWholeArgument(statement.params[0], expanded);
+  return isPatternParam(statement.params[0]);
 }
-// A bare pattern leaves no variable holding the documented value, so the
-// passed argument is the only thing the check can read.
-function testBarePatternsReadTheArgument() {
-  const object = verdictOf('{a: x}', '{a: number}');
-  const array = verdictOf('[x]', 'number[]');
-  return object && array;
+// Patterns leave no variable holding the passed value, whether or not a
+// default is there to replace an absent one.
+function testPatternsAreFound() {
+  const sources = ['{a: x}', '[x]', '{a: x} = {}', '[x] = []', '{}', '[]'];
+  return sources.every(verdictOf);
 }
-// Named parameters stay readable by name, with and without a default.
-function testNamedParametersReadTheVariable() {
-  const plain = verdictOf('a', 'number');
-  const defaulted = verdictOf('a = 1', 'number');
-  return !plain && !defaulted;
+// Named parameters are readable by name, even when the default is an object.
+function testNamedParametersAreNot() {
+  const sources = ['a', 'a = {}', '...a'];
+  return !sources.some(verdictOf);
 }
-// A default is only visible in the declared variables, so written-out
-// property types keep the check on them, while a named type cannot be split.
-function testDefaultedPatternDependsOnType() {
-  const written = verdictOf('{a} = {a: 1}', '{a: number}');
-  const named = verdictOf('{a} = {a: 1}', 'Bag');
-  return !written && named;
+// End to end: a default must not switch the check to the declared variables,
+// so a wrong value the pattern never names is still reported, and an absent
+// argument is fine because the default stands in for it.
+function testUnnamedPropertyIsChecked() {
+  const src = `
+    /**
+     * @param {{a: number, b: string}} param0 - The param0.
+     * @returns {number} The result.
+     */
+    function read({a: x} = {a: 1, b: 'one'}) {
+      return x;
+    }
+  `;
+  return runChecks(src, 'read', (scope, {hits}) => {
+    const {read} = scope;
+    const valid = {
+      a: 2,
+      b: 'two',
+    };
+    const invalid = {
+      a: 2,
+      b: 3,
+    };
+    const before = hits.length;
+    const results = [read(), read(valid)];
+    const afterValid = hits.length;
+    read(invalid);
+    return (
+      results.join() === '1,2' &&
+      afterValid === before &&
+      hits.length === before + 1
+    );
+  });
 }
 // The wrapper is an implementation detail: length and name of the arrow stay
 // what JavaScript assigns to the original, and valid calls stay silent.
@@ -107,9 +129,9 @@ function testIgnoredArrowStaysPlain() {
   });
 }
 export const tests = [
-  testBarePatternsReadTheArgument,
-  testNamedParametersReadTheVariable,
-  testDefaultedPatternDependsOnType,
+  testPatternsAreFound,
+  testNamedParametersAreNot,
+  testUnnamedPropertyIsChecked,
   testArrowKeepsLengthAndName,
   testComputedPropertyNamesTheArrow,
   testIgnoredArrowStaysPlain,

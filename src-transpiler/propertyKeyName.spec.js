@@ -10,7 +10,13 @@ function testQuotesAreStripped() {
   const single = propertyKeyName("'a-b'");
   const double = propertyKeyName('"a-b"');
   const inner = propertyKeyName('"it\'s"');
-  return single === 'a-b' && double === 'a-b' && inner === "it's";
+  const escaped = propertyKeyName("'it\\'s'");
+  return (
+    single === 'a-b' &&
+    double === 'a-b' &&
+    inner === "it's" &&
+    escaped === "it's"
+  );
 }
 // JavaScript stores numeric keys under their canonical string, whichever
 // parser delivers them as a number or as source text.

@@ -47,9 +47,13 @@ const typedefArrow = (...rtiOverloadRest) => {
   const rtiOverloadStore = [...rtiOverloadRest];
   return (({
     a: x
-} = {
+} = inspectDefault({
     a: 1
-  }) => {
+  }, {
+    "type": "atom",
+    "atomType": "Bag",
+    "optional": true
+  }, [], 'typedefArrow', 'param0')) => {
     if (!inspectType(rtiOverloadStore[0], {
       "type": "atom",
       "atomType": "Bag",

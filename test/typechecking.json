@@ -108,6 +108,10 @@
     "output": "./test/typechecking/depfree-gaps-output.mjs"
   },
   {
+    "input": "./test/typechecking/destructuring-defaults-input.mjs",
+    "output": "./test/typechecking/destructuring-defaults-output.mjs"
+  },
+  {
     "input": "./test/typechecking/dom-eventmap-input.mjs",
     "output": "./test/typechecking/dom-eventmap-output.mjs"
   },

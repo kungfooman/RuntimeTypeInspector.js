@@ -1,7 +1,6 @@
-// Some positions of a pattern have no type of their own: named types, rest
-// elements, computed keys, labelled tuple members. Such a parameter is checked
-// through the passed argument as a whole. An absent argument is always fine,
-// the default stands in for it.
+// The passed argument is checked as a whole, so the verdict never depends on
+// what the pattern happens to name. An absent argument is always fine, the
+// default stands in for it.
 /**
  * @typedef {object} Bag
  * @property {number} a - The amount.
@@ -69,6 +68,35 @@ function objectRest({a: x, ...others} = {a: 1, b: 2}) {
  * @returns {number} The result.
  */
 const nestedArrow = ({bag: {a: x}} = {bag: {a: 1}}) => x;
+/**
+ * @param {{ a: number; b: string; }} [param0] - The param0.
+ * @returns {number} The result.
+ */
+function unnamedProperty({a: x} = {a: 1, b: 'one'}) {
+  return x;
+}
+/**
+ * @param {{ a: number; }} param0 - The param0.
+ * @returns {number} The result.
+ */
+function emptyPattern({} = {a: 1}) {
+  return 1;
+}
+/**
+ * An array type promises no length, so missing elements are fine.
+ * @param {number[]} [param0] - The param0.
+ * @returns {number} The result.
+ */
+function shortArray([x, y] = [1, 2]) {
+  return x ?? y;
+}
+/**
+ * @param {{ 'a\tb': number; 'it\'s': string; }} param0 - The param0.
+ * @returns {string} The result.
+ */
+function escapedKeys({'a\tb': x, 'it\'s': y}) {
+  return y + x;
+}
 nestedTypedef(); // ok
 nestedTypedef({bag: {a: 10}}); // ok
 requiredTypedef(); // ok
@@ -89,6 +117,11 @@ objectRest(); // ok
 objectRest({a: 10, b: 20}); // ok
 nestedArrow(); // ok
 nestedArrow({bag: {a: 10}}); // ok
+unnamedProperty({a: 10, b: 'two'}); // ok
+emptyPattern({a: 10}); // ok
+shortArray([]); // ok
+shortArray([10]); // ok
+escapedKeys({'a\tb': 10, "it's": 'two'}); // ok
 // @ts-expect-error
 nestedTypedef({bag: {a: 'nestedTypedef'}});
 // @ts-expect-error
@@ -109,3 +142,15 @@ tupleRest([10, 'two', 3]);
 objectRest({a: 10, b: 'objectRest'});
 // @ts-expect-error
 nestedArrow({bag: {a: 'nestedArrow'}});
+// @ts-expect-error
+unnamedProperty({a: 10, b: 20});
+// @ts-expect-error
+unnamedProperty({a: 10});
+// @ts-expect-error
+unnamedProperty({a: 10, b: 'two', c: 'excess'});
+// @ts-expect-error
+emptyPattern({a: 'emptyPattern'});
+// @ts-expect-error
+shortArray([10, 20, 'shortArray']);
+// @ts-expect-error
+escapedKeys({'a\tb': 'escapedKeys', "it's": 'two'});

@@ -3,32 +3,51 @@
     {
       "loc": "renamed",
       "name": "param0",
-      "value": "renamed"
+      "value": {
+        "a": "renamed"
+      }
     },
     {
       "loc": "renamedWithDefault",
       "name": "param0",
-      "value": "renamedWithDefault"
+      "value": {
+        "a": "renamedWithDefault"
+      }
     },
     {
       "loc": "swapped",
       "name": "param0",
-      "value": "swapped"
+      "value": {
+        "a": "swapped",
+        "b": "two"
+      }
     },
     {
       "loc": "nested",
       "name": "param0",
-      "value": "nested"
+      "value": {
+        "a": {
+          "b": "nested"
+        }
+      }
     },
     {
       "loc": "nestedTuple",
       "name": "param0",
-      "value": 3
+      "value": {
+        "a": [
+          2,
+          3
+        ]
+      }
     },
     {
       "loc": "arrayHole",
       "name": "param0",
-      "value": "arrayHole"
+      "value": [
+        3,
+        "arrayHole"
+      ]
     },
     {
       "loc": "renamedArrow",
@@ -41,7 +60,9 @@
     {
       "loc": "renamedTemplate",
       "name": "param0",
-      "value": 5
+      "value": {
+        "name": 5
+      }
     },
     {
       "loc": "computedKey",
