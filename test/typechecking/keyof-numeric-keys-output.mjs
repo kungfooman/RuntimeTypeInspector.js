@@ -16,6 +16,40 @@ registerTypedef('Escaped', {
     "it's": "string"
   }
 });
+registerTypedef('Holder', {
+  "type": "object",
+  "properties": {
+    "pair": {
+      "type": "union",
+      "members": [
+        "Mixed",
+        "Escaped"
+      ]
+    },
+    "one": {
+      "type": "object",
+      "properties": {
+        "0": "string",
+        "b": "string"
+      }
+    },
+    "open": {
+      "type": "union",
+      "members": [
+        "Mixed",
+        "null"
+      ],
+      "optional": true
+    }
+  }
+});
+registerTypedef('Either', {
+  "type": "union",
+  "members": [
+    "Left",
+    "Right"
+  ]
+}, ["Left","Right"]);
 
 /**
  * Keys written as numbers are numbers to `keyof` and quoted keys are text,
@@ -235,4 +269,165 @@ indexedValue('text'); // ok
 
 // @ts-expect-error
 indexedValue(5);
-export {plainKey, utilityKey, omittedKey, sharedKey, escapedKey, recordKeys, indexedValue};
+
+/**
+ * @typedef {{pair: Mixed | Escaped, one: {0: string, b: string}, open?: Mixed | null}} Holder
+ */
+
+
+/**
+ * @template Left - The first alternative.
+ * @template Right - The second alternative.
+ * @typedef {Left | Right} Either
+ */
+
+/** @param {keyof Holder['pair']} key - A union behind a property. */
+
+
+/**
+ * @typedef {{pair: Mixed | Escaped, one: {0: string, b: string}, open?: Mixed | null}} Holder
+ */
+
+/**
+ * @template Left - The first alternative.
+ * @template Right - The second alternative.
+ * @typedef {Left | Right} Either
+ */
+/** @param {keyof Holder['pair']} key - A union behind a property. */
+function propertyKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "indexedAccess",
+      "index": "'pair'",
+      "object": "Holder"
+    },
+    "optional": false
+  }, 'propertyKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(propertyKey, 'propertyKey');
+propertyKey(0); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+propertyKey('a');
+/** @param {keyof Partial<Holder['pair' | 'one']>} key - Several properties. */
+
+function propertiesKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "reference",
+      "name": "Partial",
+      "args": [
+        {
+          "type": "indexedAccess",
+          "index": {
+            "type": "union",
+            "members": [
+              "'pair'",
+              "'one'"
+            ]
+          },
+          "object": "Holder"
+        }
+      ]
+    },
+    "optional": false
+  }, 'propertiesKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(propertiesKey, 'propertiesKey');
+propertiesKey(0); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+propertiesKey('b');
+/** @param {keyof NonNullable<Holder['open']>} key - A nullable property. */
+
+function presentKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "reference",
+      "name": "NonNullable",
+      "args": [
+        {
+          "type": "indexedAccess",
+          "index": "'open'",
+          "object": "Holder"
+        }
+      ]
+    },
+    "optional": false
+  }, 'presentKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(presentKey, 'presentKey');
+presentKey('1'); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+presentKey(1);
+/** @param {keyof Either<Mixed, {a: number}>} key - A generic union. */
+
+function eitherKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "reference",
+      "name": "Either",
+      "args": [
+        "Mixed",
+        {
+          "type": "object",
+          "properties": {
+            "a": "number"
+          }
+        }
+      ]
+    },
+    "optional": false
+  }, 'eitherKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(eitherKey, 'eitherKey');
+eitherKey('a'); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+eitherKey(0);
+export {
+  plainKey,
+  utilityKey,
+  omittedKey,
+  sharedKey,
+  escapedKey,
+  recordKeys,
+  indexedValue,
+  propertyKey,
+  propertiesKey,
+  presentKey,
+  eitherKey
+};

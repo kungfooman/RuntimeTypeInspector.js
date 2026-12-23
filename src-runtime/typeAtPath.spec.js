@@ -67,7 +67,39 @@ function testUnknownPositions() {
   const beyond = follow('[number]', [3]);
   return any === undefined && missing === undefined && beyond === undefined;
 }
+// A type that only refers to itself must end without a type instead of
+// overflowing the stack, whichever way it refers to itself.
+function testCircularTypes() {
+  registerTypedef('TypeAtPathLoop', expandType('Readonly<TypeAtPathLoop>'));
+  registerTypedef('TypeAtPathUnion', expandType('TypeAtPathUnion | null'));
+  const loop = follow('TypeAtPathLoop', ['a']);
+  const union = follow('TypeAtPathUnion', ['a']);
+  return loop === undefined && union === undefined;
+}
+// Names, conditions and indexed access stand for another type, which decides.
+function testStandInTypes() {
+  registerTypedef('TypeAtPathPair', expandType('[string, number]'));
+  const named = follow('TypeAtPathPair', [1]);
+  const indexed = follow("{pair: TypeAtPathPair}['pair']", [0]);
+  return named === 'number' && indexed === 'string';
+}
+// Positions only exist in lists, and a position in front of a rest element
+// has its own type.
+function testPositionsOutsideLists() {
+  const object = follow('{0: number}', [0]);
+  const before = follow('[number, ...string[]]', [0]);
+  return object === undefined && before === 'number';
+}
+// Partial lets a property be absent, so `undefined` is a valid default for it.
+function testPartialMarksOptional() {
+  const found = follow('Partial<{a: number}>', ['a']);
+  return found.optional === true;
+}
 export const tests = [
+  testPartialMarksOptional,
+  testCircularTypes,
+  testStandInTypes,
+  testPositionsOutsideLists,
   testNestedPath,
   testTuplePositions,
   testUnionMembers,

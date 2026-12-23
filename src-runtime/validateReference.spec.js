@@ -533,7 +533,29 @@ function testConstrainedGenericAcceptsSatisfaction() {
     bumpTypedefVersion();
   }
 }
+// A number names a property like a quoted name does, alone or in a union, so
+// Pick has to require it and Omit has to forbid it.
+function testNumericKeysInUtilities() {
+  const shape = '{0: string, a: number}';
+  const check = (source, value) => (
+    validateType(value, expandType(source), 'loc', 'name', true, () => undefined, 0)
+  );
+  const text = {
+    0: 'x',
+  };
+  const wrong = {
+    0: 1,
+  };
+  const rest = {
+    a: 1,
+  };
+  return [`Pick<${shape}, 0>`, `Pick<${shape}, 0 | 'gone'>`].every((source) => (
+    check(source, text) && !check(source, wrong) && !check(source, {})
+  )) && check(`Omit<${shape}, 0>`, rest) && check(`Partial<Pick<${shape}, 0>>`, text) &&
+    !check(`Partial<Pick<${shape}, 0>>`, wrong);
+}
 export const tests = [
+  testNumericKeysInUtilities,
   testIssue241ArrayLikeValid,
   testIssue241ArrayLikeInvalid,
   testArrayLikeObject,

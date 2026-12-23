@@ -16,7 +16,13 @@ function testNumericEscapes() {
 function testPlainText() {
   return unescapeString('a-b') === 'a-b';
 }
+// Every letter escape of JavaScript turns into its own control character.
+function testLetterEscapes() {
+  const text = unescapeString('\\n\\t\\r\\b\\f\\v\\0');
+  return text === '\n\t\r\b\f\v\0';
+}
 export const tests = [
+  testLetterEscapes,
   testCharacterEscapes,
   testNumericEscapes,
   testPlainText,

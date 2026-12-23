@@ -1163,7 +1163,7 @@ function expandTypeDepFree(type) {
           expanded = wrapped;
         }
       }
-      const name = propertyKeyName(propName) ?? propName;
+      const name = propertyKeyName(propName);
       properties[name] = expanded;
       if (isQuotedNumber(propName)) {
         quotedKeys.push(name);

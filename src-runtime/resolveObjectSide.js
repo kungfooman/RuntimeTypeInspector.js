@@ -95,7 +95,7 @@ function resolveObjectSide(object, warn, depth = 0) {
     };
   }
   if (target.type === 'indexedAccess') {
-    return resolveObject(target, warn);
+    return resolveObject(target, warn, depth);
   }
   if (target.type === 'condition') {
     const evaluate = validators.evaluateCondition;

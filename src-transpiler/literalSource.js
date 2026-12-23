@@ -10,7 +10,7 @@ import {unescapeString} from './unescapeString.js';
  * @returns {string} The literal between the same outer quotes.
  */
 function literalSource(source) {
-  if (!/^(['"])[^]*\1$/.test(source) || !source.includes('\\')) {
+  if (!/^(['"])[^]*\1$/.test(source)) {
     return source;
   }
   return source[0] + unescapeString(source.slice(1, -1)) + source[0];

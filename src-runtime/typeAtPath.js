@@ -1,5 +1,5 @@
 import {matchIndexSignature} from './matchIndexSignature.js';
-import {typedefs           } from './registerTypedef.js';
+import {unwrapKeyedType    } from './unwrapKeyedType.js';
 import {resolveObjectSide  } from './resolveObjectSide.js';
 import {tupleEffective     } from './tupleEffective.js';
 /**
@@ -14,20 +14,23 @@ import {tupleEffective     } from './tupleEffective.js';
  * typeAtPath(expandType('any'), ['a']); // undefined
  * @param {*} type - The expanded type to start from.
  * @param {(string|number)[]} path - Property names and array positions.
+ * @param {number} depth - Steps taken without following the path, to detect recursion.
  * @returns {*} The type, undefined when the type says nothing about the path.
  */
-function typeAtPath(type, path) {
-  if (type === undefined || path.length === 0) {
+function typeAtPath(type, path, depth = 0) {
+  if (depth > 25) {
+    return undefined;
+  }
+  if (path.length === 0) {
     return type;
   }
-  if (type?.type === 'atom') {
-    return typeAtPath(type.atomType, path);
-  }
-  if (typeof type === 'string' && Object.hasOwn(typedefs, type)) {
-    return typeAtPath(typedefs[type], path);
+  // Partial makes its properties optional, which only the shape below knows.
+  const unwrapped = type?.name === 'Partial' ? undefined : unwrapKeyedType(type, () => undefined);
+  if (unwrapped !== undefined) {
+    return typeAtPath(unwrapped, path, depth + 1);
   }
   if (type?.type === 'union') {
-    const found = type.members.map(member => typeAtPath(member, path));
+    const found = type.members.map(member => typeAtPath(member, path, depth + 1));
     const members = found.filter(member => member !== undefined);
     if (members.length < 2) {
       return members[0];

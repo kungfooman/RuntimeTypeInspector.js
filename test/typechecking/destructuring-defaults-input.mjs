@@ -103,3 +103,23 @@ requiredWrapper({
     width: 1,
   },
 }); // ok
+/** Defaults in methods, one level deeper than functions. */
+class Panel {
+  /**
+   * @param {{size?: {width?: number}}} options - The options.
+   * @returns {number} The width.
+   */
+  resize({
+    // @ts-expect-error
+    size: {width = 'resize'} = {},
+  }) {
+    return width;
+  }
+}
+const panel = new Panel();
+panel.resize({}); // warns: the default applies
+panel.resize({
+  size: {
+    width: 1,
+  },
+}); // ok

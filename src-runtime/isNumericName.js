@@ -7,7 +7,7 @@
  * @example
  * isNumericName('01'); // false
  * isNumericName('NaN'); // false
- * @param {string} name - The property name.
+ * @param {string|number} name - The property name, a number is no text.
  * @returns {boolean} True for the canonical text of a finite number.
  */
 function isNumericName(name) {

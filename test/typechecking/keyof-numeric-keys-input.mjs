@@ -65,4 +65,52 @@ function indexedValue(value) {
 indexedValue('text'); // ok
 // @ts-expect-error
 indexedValue(5);
-export {plainKey, utilityKey, omittedKey, sharedKey, escapedKey, recordKeys, indexedValue};
+/**
+ * @typedef {{pair: Mixed | Escaped, one: {0: string, b: string}, open?: Mixed | null}} Holder
+ */
+/**
+ * @template Left - The first alternative.
+ * @template Right - The second alternative.
+ * @typedef {Left | Right} Either
+ */
+/** @param {keyof Holder['pair']} key - A union behind a property. */
+function propertyKey(key) {
+  return key;
+}
+propertyKey(0); // ok
+// @ts-expect-error
+propertyKey('a');
+/** @param {keyof Partial<Holder['pair' | 'one']>} key - Several properties. */
+function propertiesKey(key) {
+  return key;
+}
+propertiesKey(0); // ok
+// @ts-expect-error
+propertiesKey('b');
+/** @param {keyof NonNullable<Holder['open']>} key - A nullable property. */
+function presentKey(key) {
+  return key;
+}
+presentKey('1'); // ok
+// @ts-expect-error
+presentKey(1);
+/** @param {keyof Either<Mixed, {a: number}>} key - A generic union. */
+function eitherKey(key) {
+  return key;
+}
+eitherKey('a'); // ok
+// @ts-expect-error
+eitherKey(0);
+export {
+  plainKey,
+  utilityKey,
+  omittedKey,
+  sharedKey,
+  escapedKey,
+  recordKeys,
+  indexedValue,
+  propertyKey,
+  propertiesKey,
+  presentKey,
+  eitherKey,
+};

@@ -39,7 +39,8 @@ function testRootPath() {
 function testLiteralKeys() {
   const quoted = pathOf("{'a-b': x = 0}");
   const bracketed = pathOf("{['a']: x = 0}");
-  return quoted.join() === 'a-b' && bracketed.join() === 'a';
+  const number = pathOf('{[0]: x = 0}');
+  return quoted.join() === 'a-b' && bracketed.join() === 'a' && number.join() === '0';
 }
 // A key variable must not be taken for the name of the property, and a rest
 // element shifts the positions behind it.

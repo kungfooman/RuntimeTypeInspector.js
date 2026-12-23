@@ -431,3 +431,70 @@ requiredWrapper({
     width: 1,
   },
 }); // ok
+
+/** Defaults in methods, one level deeper than functions. */
+
+class Panel {
+  
+  /**
+   * @param {{size?: {width?: number}}} options - The options.
+   * @returns {number} The width.
+   */
+  resize({
+
+    // @ts-expect-error
+    size: {
+      width = inspectDefault('resize', {
+        "type": "atom",
+        "atomType": "number",
+        "optional": true
+      }, [], 'Panel#resize', 'options')
+  } = inspectDefault({}, {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "atom",
+          "atomType": "number",
+          "optional": true
+        }
+      },
+      "optional": true
+    }, [], 'Panel#resize', 'options'),
+}) {
+    if (!inspectType(arguments[0], {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "atom",
+              "atomType": "number",
+              "optional": true
+            }
+          },
+          "optional": true
+        }
+      },
+      "optional": false
+    }, 'Panel#resize', 'options')) {
+      youCanAddABreakpointHere();
+    }
+    return width;
+  }
+}
+registerClass(Panel, 'Panel');
+registerTypedef('Panel', {
+  "type": "object",
+  "properties": {
+    "resize": "Function"
+  }
+});
+const panel = new Panel();
+panel.resize({}); // warns: the default applies
+
+panel.resize({
+  size: {
+    width: 1,
+  },
+}); // ok

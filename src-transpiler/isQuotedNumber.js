@@ -10,7 +10,7 @@ import {propertyKeyName} from './propertyKeyName.js';
  * @returns {boolean} True when the quotes carry meaning.
  */
 function isQuotedNumber(key) {
-  if (typeof key !== 'string' || !/^['"]/.test(key)) {
+  if (!/^['"]/.test(key)) {
     return false;
   }
   const name = propertyKeyName(key);

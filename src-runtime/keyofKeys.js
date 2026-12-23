@@ -1,6 +1,7 @@
+import {isNumericName} from './isNumericName.js';
 import {getTypeKeys, keyNames} from './getTypeKeys.js';
-import {classes } from './registerClass.js';
-import {typedefs} from './registerTypedef.js';
+import {nonNullishMembers} from './nonNullishMembers.js';
+import {unwrapKeyedType  } from './unwrapKeyedType.js';
 /**
  * Keys that `keyof` admits for a type. A union only guarantees the keys all
  * of its members share, however deep it sits below utility types, while an
@@ -26,11 +27,15 @@ function keyofKeys(type, warn, depth = 0) {
    * @returns {*[]|undefined} Its keys.
    */
   const read = (part) => keyofKeys(part, warn, depth + 1);
-  if (typeof type === 'string' && !classes[type] && typedefs[type]) {
-    return read(typedefs[type]);
+  const unwrapped = unwrapKeyedType(type, warn);
+  if (unwrapped !== undefined) {
+    return read(unwrapped);
   }
-  if (type?.type === 'atom') {
-    return read(type.atomType);
+  if (type?.type === 'typeof') {
+    // A registered variable no longer knows how its numeric keys were
+    // written, so both kinds count.
+    const names = getTypeKeys(type, warn);
+    return names?.flatMap((name) => (isNumericName(name) ? [name, Number(name)] : [name]));
   }
   if (type?.type === 'union') {
     /** @type {(*[]|undefined)[]} */
@@ -44,18 +49,20 @@ function keyofKeys(type, warn, depth = 0) {
     const primitives = ['string', 'number', 'boolean', 'bigint', 'symbol'];
     /** @type {{members: *[]}} */
     const {members} = type;
-    const parts = members.filter((member) => !primitives.includes(member)).map(read);
+    const objects = members.filter((member) => !primitives.includes(member?.type ?? member));
+    const parts = objects.map(read);
     return parts.includes(undefined) ? undefined : [...new Set(parts.flat())];
   }
-  if (type?.type === 'reference' && type.args?.length) {
+  if (type?.name === 'NonNullable') {
+    return read({
+      type: 'union',
+      members: nonNullishMembers(type.args[0], warn),
+    });
+  }
+  if (type?.name === 'Omit') {
     const [base, names] = type.args;
-    if (['Partial', 'Required', 'Readonly', 'NoInfer'].includes(type.name)) {
-      return read(base);
-    }
-    if (type.name === 'Omit') {
-      const omitted = keyNames(names, warn, depth + 1);
-      return omitted && read(base)?.filter((key) => !omitted.includes(key));
-    }
+    const omitted = keyNames(names, warn, depth + 1);
+    return omitted && read(base)?.filter((key) => !omitted.includes(key));
   }
   return getTypeKeys(type, warn, depth + 1);
 }

@@ -1,6 +1,4 @@
-import {keyofKeys            } from './keyofKeys.js';
-import {typedefs             } from "./registerTypedef.js";
-import {createTypeFromMapping} from "./createTypeFromMapping.js";
+import {keyofKeys} from './keyofKeys.js';
 /**
  * @typedef {object} Keyof
  * @property {'keyof'} iterable - The type.
@@ -17,28 +15,11 @@ import {createTypeFromMapping} from "./createTypeFromMapping.js";
  * @returns {boolean} Boolean indicating if a type is correct.
  */
 function validateKeyof(value, expect, loc, name, critical, warn, depth) {
-  let {argument} = expect;
-  if (typeof argument === 'string' && typedefs[argument]) {
-    argument = typedefs[argument];
-  }
-  if (argument && argument.type === 'mapping') {
-    // Materialize mapped types (e.g. ComponentMap) before reading keys.
-    // A directly self-referential mapping terminates via the missing-keys
-    // fallback instead of looping: materialization needs strictly smaller types.
-    const materialized = createTypeFromMapping(argument, warn);
-    if (!materialized) {
-      return false;
-    }
-    argument = materialized;
-  }
-  const keys = keyofKeys(argument, warn);
+  const keys = keyofKeys(expect.argument, warn);
   if (!keys) {
     return false;
   }
-  // A registered variable no longer knows how its numeric keys were written,
-  // so either kind passes there.
-  const isKindLost = argument?.type === 'typeof' && typeof value === 'number';
-  const ret = keys.includes(isKindLost ? String(value) : value);
+  const ret = keys.includes(value);
   if (!ret) {
     warn(`Key '${value}' isn't in keys.`, {value, keys});
   }

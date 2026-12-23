@@ -14,7 +14,6 @@ import {isNumericName} from './isNumericName.js';
  */
 function withQuotedKeys(shape, keys) {
   const quotedKeys = keys.filter((key) => (
-    typeof key === 'string' &&
     isNumericName(key) &&
     Object.hasOwn(shape.properties, key)
   ));

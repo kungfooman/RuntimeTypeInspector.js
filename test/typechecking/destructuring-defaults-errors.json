@@ -49,6 +49,11 @@
       "loc": "requiredWrapper",
       "name": "options",
       "value": "requiredWrapper"
+    },
+    {
+      "loc": "Panel#resize",
+      "name": "options",
+      "value": "resize"
     }
   ]
 }

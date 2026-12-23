@@ -49,6 +49,26 @@
       "loc": "indexedValue",
       "name": "value",
       "value": 5
+    },
+    {
+      "loc": "propertyKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "propertiesKey",
+      "name": "key",
+      "value": "b"
+    },
+    {
+      "loc": "presentKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "eitherKey",
+      "name": "key",
+      "value": 0
     }
   ]
 }

@@ -5,7 +5,7 @@ import {isQuotedNumber   } from './isQuotedNumber.js';
 // Quotes matter only around text that a plain number would also produce.
 function testKeySources() {
   const quoted = ["'0'", '"1.5"', "'\\x30'"].every(isQuotedNumber);
-  const others = [0, '0', '1.5', "'01'", "''", "'a'", 'a', undefined].some(isQuotedNumber);
+  const others = [0, '0', '1.5', "'01'", "''", "'NaN'", "'a'", 'a', undefined].some(isQuotedNumber);
   return quoted && !others;
 }
 // All three type parsers must note the same keys, since any of them may feed

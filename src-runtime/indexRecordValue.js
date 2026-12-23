@@ -1,4 +1,3 @@
-import {isKeyName  } from './isKeyName.js';
 import {getTypeKeys} from "./getTypeKeys.js";
 /**
  * Resolves indexing a string-keyed record by string-literal keys to its
@@ -34,14 +33,6 @@ function indexRecordValue(object, index) {
   const indexKeys = getTypeKeys(index, noop);
   if (!Array.isArray(indexKeys) || indexKeys.length === 0) {
     return undefined;
-  }
-  // Key resolution only ever names literals (bare names resolve to nothing
-  // upstream), quoted or already stripped depending on the path, so every
-  // string member counts and anything else misses.
-  for (const key of indexKeys) {
-    if (!isKeyName(key)) {
-      return undefined;
-    }
   }
   return object.val;
 }

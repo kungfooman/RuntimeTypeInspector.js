@@ -1,9 +1,7 @@
-import {keyofKeys     } from './keyofKeys.js';
-import {isKeyName     } from "./isKeyName.js";
-import {objectKeys    } from "./objectKeys.js";
-import {withQuotedKeys} from "./withQuotedKeys.js";
-import {variables     } from "./registerVariable.js";
-import {stripKey      } from "./stripKey.js";
+import {keyofKeys } from './keyofKeys.js';
+import {objectKeys} from "./objectKeys.js";
+import {variables } from "./registerVariable.js";
+import {stripKey  } from "./stripKey.js";
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes} from "./registerClass.js";
 import {mergedClassShape, prototypeShape} from "./classShape.js";
@@ -79,7 +77,7 @@ function resolveKeys(target, warn, depth) {
     }
     return Object.keys(variable);
   }
-  if (target.type === 'mapping' || target.type === 'intersection') {
+  if (target.type === 'mapping') {
     return getTypeKeys(target, warn, depth + 1);
   }
   if (target.type === 'indexedAccess') {
@@ -106,9 +104,6 @@ function resolveKeys(target, warn, depth) {
     const keys = [];
     for (const name of names) {
       const key = stripKey(name);
-      if (!isKeyName(key) || !(key in object.properties)) {
-        continue;
-      }
       const sub = resolveKeys(object.properties[key], warn, depth + 1);
       if (sub) {
         keys.push(...sub);
@@ -153,7 +148,7 @@ function resolveKeys(target, warn, depth) {
  */
 function keyNames(keys, warn, depth) {
   if (keys && keys.type === 'union' && Array.isArray(keys.members)) {
-    return keys.members.map(stripKey).filter(isKeyName);
+    return keys.members.map(stripKey);
   }
   if (keys && keys.type === 'reference' && keys.name === 'Extract') {
     return keysOfExtract(keys, warn, depth);
@@ -162,7 +157,7 @@ function keyNames(keys, warn, depth) {
   if (!resolved) {
     return;
   }
-  return resolved.map(stripKey).filter(isKeyName);
+  return resolved.map(stripKey);
 }
 /**
  * @param {*} prop - A property type.
@@ -291,16 +286,16 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
   // the open bag behind them.
   const withSignatures = (shape, properties) => {
     if (!Array.isArray(shape.indexSignatures)) {
-      return withQuotedKeys({
+      return {
         type: 'object',
         properties,
-      }, shape.quotedKeys ?? []);
+      };
     }
-    return withQuotedKeys({
+    return {
       type: 'object',
       properties,
       indexSignatures: shape.indexSignatures,
-    }, shape.quotedKeys ?? []);
+    };
   };
   if (name === 'Partial') {
     const members = shapes.map((shape) => {
@@ -410,19 +405,17 @@ function resolveObject(type, warn, depth) {
     // Mirrors resolveObjectSide: merge member shapes, fail closed when any
     // member is unresolvable. Bare `{}` members contribute no keys.
     const properties = {};
-    const quotedKeys = [];
     for (const member of type.members) {
       const resolved = resolveObject(member, warn, depth + 1);
       if (!resolved) {
         return;
       }
       Object.assign(properties, resolved.properties ?? {});
-      quotedKeys.push(...resolved.quotedKeys ?? []);
     }
-    return withQuotedKeys({
+    return {
       type: 'object',
       properties,
-    }, quotedKeys);
+    };
   }
   if (type.type === 'mapping') {
     const materialize = validators.materializeMapping;
@@ -526,7 +519,7 @@ function resolveObject(type, warn, depth) {
  * @param {*} from - The original from-side (nominator source).
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
- * @returns {(string|number)[]|undefined} Kept keys or undefined.
+ * @returns {string[]|undefined} Kept keys or undefined.
  */
 function keysOfConditionalMapping(access, from, warn, depth) {
   const decide = validators.decideIfEquals;
@@ -540,20 +533,19 @@ function keysOfConditionalMapping(access, from, warn, depth) {
   if (from?.type === 'reference' && from.args?.length) {
     const nominator = resolveObject(from.args[0], warn, depth + 1);
     if (nominator && nominator.properties) {
-      candidates = objectKeys(nominator);
+      candidates = Object.keys(nominator.properties);
     }
   }
   if (!candidates) {
     const direct = getTypeKeys(mapping.iterable, warn, depth + 1) ?? [];
-    candidates = direct.filter(isKeyName).map(stripKey);
+    candidates = direct.filter((key) => typeof key === 'string').map(stripKey);
   }
   if (!candidates) {
     return;
   }
   const kept = [];
   for (const key of candidates) {
-    const keyType = typeof key === 'number' ? key : `"${key}"`;
-    const result = substituteType(mapping.result, element, keyType, warn);
+    const result = substituteType(mapping.result, element, `"${key}"`, warn);
     if (result?.type === 'reference' && result.name === 'IfEquals') {
       if (!decide) {
         return;
@@ -619,15 +611,8 @@ function keysOfExtract(expect, warn, depth) {
   const kept = [];
   for (const member of fromKeys) {
     if (typeof member === 'number') {
-      if (!evaluate) {
-        return;
-      }
-      const decision = evaluate(member, to, warn);
-      if (decision === true) {
+      if (evaluate?.(member, to, warn) === true) {
         kept.push(member);
-      }
-      if (decision === undefined) {
-        warn('keysOfExtract: undecidable member, skipping.', {member});
       }
       continue;
     }
@@ -713,8 +698,7 @@ function branchNameOf(type) {
  */
 function keysOfUtility(name, args, warn, depth) {
   const [target, keys] = args != null ? args : [];
-  const keepsAll = name === 'Partial' || name === 'Required';
-  if (keys === undefined && !keepsAll) {
+  if (keys === undefined && name !== 'Partial') {
     return;
   }
   if (name === 'Pick') {
@@ -740,7 +724,7 @@ function keysOfUtility(name, args, warn, depth) {
   if (!base) {
     return;
   }
-  if (keepsAll) {
+  if (name === 'Partial') {
     return [...base];
   }
   const names = keyNames(keys, warn, depth);
@@ -862,7 +846,7 @@ function getTypeKeys(expect, warn, depth = 0) {
       }
       return getTypeKeys(args[0], warn, depth + 1);
     }
-    if (name === 'Omit' || name === 'Pick' || name === 'Partial' || name === 'Required') {
+    if (name === 'Omit' || name === 'Pick' || name === 'Partial') {
       return keysOfUtility(name, args, warn, depth + 1);
     }
     if (name === 'Extract') {

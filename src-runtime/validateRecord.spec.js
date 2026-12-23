@@ -109,7 +109,23 @@ function testNumericLiteralKeys() {
   };
   return check(listed) && !check(unlisted) && !check(wrongValue);
 }
+// Converting a name blindly would read `'01'` and the empty name as numbers,
+// but no number is spelled that way as a property.
+function testNamesAreNoNumbers() {
+  const type = expandType("Record<number | 'a', string>");
+  const check = (value) => validateType(value, type, 'loc', 'name', true, () => undefined, 0);
+  const valid = check({
+    0: 'x',
+    a: 'x',
+  });
+  const names = ['b', '01', ''];
+  const invalid = names.some((name) => check({
+    [name]: 'x',
+  }));
+  return valid && !invalid;
+}
 const tests = [
+  testNamesAreNoNumbers,
   testNumericLiteralKeys,
   testStringRecordPasses,
   testStringRecordRejectsValues,

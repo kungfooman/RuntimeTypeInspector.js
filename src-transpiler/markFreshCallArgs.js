@@ -64,9 +64,7 @@ function markFreshCallArgs(node) {
     for (const param of params) {
       // Default values read as fresh literals in tsc, so they wrap.
       markFreshDefaults(param);
-      if (param?.type !== 'AssignmentPattern') {
-        markFreshCallArgs(param);
-      }
+      markFreshCallArgs(param);
     }
     if (node.body) {
       markFreshCallArgs(node.body);

@@ -9,15 +9,9 @@ import {unescapeString} from './unescapeString.js';
  * propertyKeyName(0); // '0'
  * propertyKeyName('1.50'); // '1.5'
  * @param {*} key - The key as parsed: source text or a number.
- * @returns {string|undefined} The name, undefined when it is not static.
+ * @returns {string} The name, a missing key stays missing.
  */
 function propertyKeyName(key) {
-  if (typeof key === 'number') {
-    return String(key);
-  }
-  if (typeof key !== 'string') {
-    return undefined;
-  }
   if (/^(['"]).*\1$/s.test(key)) {
     return unescapeString(key.slice(1, -1));
   }

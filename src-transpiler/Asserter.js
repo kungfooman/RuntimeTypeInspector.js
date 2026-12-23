@@ -21,7 +21,6 @@ import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
 import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
 import {escapeName            } from './escapeName.js';
-import {isObjectNode          } from './isObjectNode.js';
 import {isPatternParam        } from './isPatternParam.js';
 import {nodeIsFunctionLike    } from './nodeIsFunctionLike.js';
 import {parseJSDoc            } from './jsdoc-parsing-depfree/parseJSDoc.js';
@@ -253,14 +252,29 @@ class Asserter extends Stringifier {
     }
     const {left, right} = node;
     let value = this.toSource(right);
-    const isFunction = right.type === 'FunctionExpression' || right.type === 'ClassExpression';
-    const isAnonymous = right.type === 'ArrowFunctionExpression' || isFunction && !right.id;
-    if (left.type === 'Identifier' && isAnonymous) {
+    const functions = ['ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression'];
+    if (left.type === 'Identifier' && functions.includes(right.type)) {
       // An anonymous function takes its name from the variable it is assigned
       // to, which only works while nothing stands between the two.
       value = `{${left.name}: ${value}}.${left.name}`;
     }
     return `${this.toSource(left)} = inspectDefault(${value}, ${expectation})`;
+  }
+  /**
+   * Finds the documented name of a destructured parameter that gets checked.
+   * @param {import('@babel/types').Function} fnNode - The function.
+   * @param {number} index - Position of the parameter.
+   * @returns {string|undefined} Its name in the JSDoc, undefined when the
+   * parameter is no pattern, not documented or ignored.
+   */
+  checkedPatternName(fnNode, index) {
+    const name = Object.keys(this.getJSDoc(fnNode)?.params ?? {})[index];
+    if (!isPatternParam(fnNode.params[index])) {
+      return undefined;
+    }
+    const ignored = overloadIgnoreSet(this.getLeadingComment(fnNode));
+    const isIgnored = ignored instanceof Set && ignored.has(name);
+    return isIgnored || this.nodeHasParamName(fnNode, name) ? undefined : name;
   }
   /**
    * Describes what the default being emitted is checked against.
@@ -273,28 +287,19 @@ class Asserter extends Stringifier {
     const fnNode = parents[start];
     const nodes = parents.slice(start + 1);
     const index = fnNode?.params?.indexOf(nodes[0]) ?? -1;
-    if (index === -1 || !isPatternParam(nodes[0])) {
-      return undefined;
-    }
+    const name = index === -1 ? undefined : this.checkedPatternName(fnNode, index);
     const path = defaultPath(nodes);
-    const sections = splitOverloadSections(collectOverloadBlocks(fnNode, parents));
-    if (!path || sections.overloads.length) {
-      return undefined;
-    }
-    const {
-      params,
-      templates: ownTemplates,
-    } = this.getJSDoc(fnNode) ?? {};
-    const name = Object.keys(params ?? {})[index];
-    if (name === undefined || this.nodeHasParamName(fnNode, name)) {
+    if (name === undefined || !path) {
       return undefined;
     }
     const loc = this.getName(fnNode);
-    const ignored = overloadIgnoreSet(this.getLeadingComment(fnNode));
-    const isIgnored = ignored instanceof Set && ignored.has(name);
-    if (isIgnored || this.ignoreLocations.includes(loc)) {
+    if (this.ignoreLocations.includes(loc)) {
       return undefined;
     }
+    const {
+      params = {},
+      templates: ownTemplates,
+    } = this.getJSDoc(fnNode) ?? {};
     const templates = {
       ...this.getScopeTemplates(fnNode),
       ...ownTemplates,
@@ -302,7 +307,7 @@ class Asserter extends Stringifier {
     // Written-out properties resolve right here, so a bag of options does not
     // repeat its whole type for every default. The rest resolves at runtime.
     let expect = params[name];
-    while (path.length && isObjectNode(expect) && Object.hasOwn(expect.properties ?? {}, path[0])) {
+    while (Object.hasOwn(expect.properties ?? {}, path[0])) {
       expect = expect.properties[path.shift()];
     }
     const type = typeSourceWithRefs(expect, parents, fnNode);
@@ -326,22 +331,7 @@ class Asserter extends Stringifier {
    * @returns {boolean} True when the arrow needs stored arguments.
    */
   arrowNeedsArguments(node) {
-    if (!node.params.some(isPatternParam)) {
-      return false;
-    }
-    const ignored = overloadIgnoreSet(this.getLeadingComment(node));
-    const documented = this.getJSDoc(node)?.params;
-    if (!documented) {
-      return false;
-    }
-    return Object.keys(documented).some((name, index) => {
-      const param = node.params[index];
-      const isIgnored = ignored instanceof Set && ignored.has(name);
-      if (!param || isIgnored || this.nodeHasParamName(node, name)) {
-        return false;
-      }
-      return isPatternParam(param);
-    });
+    return node.params.some((_, index) => this.checkedPatternName(node, index) !== undefined);
   }
   /**
    * Counts the dummy parameters an overload arrow wrapper needs.

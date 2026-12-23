@@ -1,5 +1,4 @@
 import {inspectType   } from './inspectType.js';
-import {options       } from './options.js';
 import {substitutedFor} from './substitutedFor.js';
 import {typeAtPath    } from './typeAtPath.js';
 /**
@@ -22,9 +21,6 @@ import {typeAtPath    } from './typeAtPath.js';
  * @returns {Value} The unchanged value.
  */
 function inspectDefault(value, expect, path, loc, name, templates) {
-  if (!options.enabled) {
-    return value;
-  }
   let whole = expect;
   if (templates) {
     // Substitution is memoized by name, but one parameter can have defaults of

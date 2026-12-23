@@ -1,4 +1,3 @@
-import {isKeyName} from './isKeyName.js';
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes} from "./registerClass.js";
 import {validators, recurse} from "./validators.js";
@@ -239,12 +238,12 @@ function stripOption(key) {
 function keyList(keyType, warn) {
   if (keyType && keyType.type === 'union' && Array.isArray(keyType.members)) {
     const stripped = keyType.members.map((member) => stripOption(member));
-    return stripped.filter(isKeyName).map(String);
+    return stripped.map(String);
   }
   const keys = getTypeKeys(keyType, warn);
   if (Array.isArray(keys)) {
     const stripped = keys.map((key) => stripOption(key));
-    return stripped.filter(isKeyName).map(String);
+    return stripped.map(String);
   }
 }
 /**
