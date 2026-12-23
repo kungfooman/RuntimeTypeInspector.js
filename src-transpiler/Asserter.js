@@ -1036,7 +1036,9 @@ class Asserter extends Stringifier {
     if (skipLengthCheck || skipResultCheck || skipSingle) {
       guard = 'arguments.length !== 0 && ';
     }
-    const probe = `!inspectOverloads(${args}, ${source}, '${atLoc}', 'arguments')`;
+    const arity = fnNode.rtiOverloadWrapper ? this.overloadArityOf(fnNode) : 0;
+    const padded = arity ? `, ${arity}` : '';
+    const probe = `!inspectOverloads(${args}, ${source}, '${atLoc}', 'arguments'${padded})`;
     let out = `\n${this.spaces}if (${guard}${probe}) {\n`;
     out += `${this.spaces}  youCanAddABreakpointHere();\n${this.spaces}}\n`;
     const scoped = sections.impl ? parseJSDocDocument(sections.impl, this.expandType) : undefined;

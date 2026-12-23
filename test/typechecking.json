@@ -268,6 +268,10 @@
     "output": "./test/typechecking/only-description-output.mjs"
   },
   {
+    "input": "./test/typechecking/overload-arrow-omitted-input.mjs",
+    "output": "./test/typechecking/overload-arrow-omitted-output.mjs"
+  },
+  {
     "input": "./test/typechecking/overload-dotted-input.mjs",
     "output": "./test/typechecking/overload-dotted-output.mjs"
   },

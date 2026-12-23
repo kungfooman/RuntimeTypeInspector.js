@@ -1,7 +1,17 @@
+import {coversKey    } from './coversKey.js';
+import {listKeys     } from './listKeys.js';
+import {objectKeys   } from './objectKeys.js';
 import {isNumericName} from './isNumericName.js';
 import {getTypeKeys, keyNames} from './getTypeKeys.js';
 import {nonNullishMembers} from './nonNullishMembers.js';
 import {unwrapKeyedType  } from './unwrapKeyedType.js';
+// Keys a type admits without naming them.
+const anyString = {
+  atomType: 'string',
+};
+const anyNumber = {
+  atomType: 'number',
+};
 /**
  * Keys that `keyof` admits for a type. A union only guarantees the keys all
  * of its members share, however deep it sits below utility types, while an
@@ -38,12 +48,37 @@ function keyofKeys(type, warn, depth = 0) {
     return names?.flatMap((name) => (isNumericName(name) ? [name, Number(name)] : [name]));
   }
   if (type?.type === 'union') {
-    /** @type {(*[]|undefined)[]} */
-    const [first, ...others] = type.members.map(read);
-    if (!first || others.includes(undefined)) {
+    /** @type {*[]} */
+    const lists = type.members.map(read);
+    if (lists.includes(undefined)) {
       return undefined;
     }
-    return first.filter((key) => others.every((keys) => keys?.includes(key)));
+    const shared = lists.flat().filter((key) => lists.every((keys) => coversKey(keys, key)));
+    return shared.filter((key, index) => !coversKey(shared.slice(0, index), key));
+  }
+  if (['array', 'tuple'].includes(type?.type) || type?.name === 'ReadonlyArray') {
+    return [anyNumber, ...listKeys(type)];
+  }
+  if (type?.type === 'record') {
+    const {key} = type;
+    /** @type {*[]} */
+    const kinds = key?.type === 'union' ? key.members : [key];
+    const keys = kinds.map((kind) => {
+      if (kind === 'string') {
+        return [anyString];
+      }
+      return kind === 'number' ? [anyNumber] : getTypeKeys(kind, warn, depth + 1);
+    });
+    return keys.includes(undefined) ? undefined : keys.flat();
+  }
+  if (type?.indexSignatures) {
+    // Properties are text underneath, so a text signature takes numbers too.
+    /** @type {*[]} */
+    const signatures = type.indexSignatures;
+    const isText = signatures.some(({indexParameters}) => (
+      indexParameters[0].paramType === 'string'
+    ));
+    return [...objectKeys(type), anyNumber, ...isText ? [anyString] : []];
   }
   if (type?.type === 'intersection') {
     const primitives = ['string', 'number', 'boolean', 'bigint', 'symbol'];

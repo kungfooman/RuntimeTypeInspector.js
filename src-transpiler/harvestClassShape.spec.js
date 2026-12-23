@@ -131,7 +131,13 @@ function testHandTypedefSkipsHarvest() {
   }
   return true;
 }
+// Numeric and quoted fields are properties like any other.
+function testNumericField() {
+  const {out} = shapeFor('class A { 0 = 1; "b-c" = 2; }');
+  return out.includes('"0": "number"') && out.includes('"b-c": "number"');
+}
 const tests = [
+  testNumericField,
   testFieldInference,
   testJSDocBeatsInference,
   testBareFieldSkipped,

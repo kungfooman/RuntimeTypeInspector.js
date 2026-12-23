@@ -78,7 +78,34 @@ function testKeyofKindInMappedTypes() {
   const mapped = "{[Key in 0 | '1']: string}";
   return hasKeys(mapped, [0, '1'], ['0', 1]);
 }
+// Lists and open objects admit whole kinds of keys. Neither the text of a
+// number nor a value that is no key at all may slip in with them.
+function testOpenKeys() {
+  const silent = () => undefined;
+  const check = (source, value) => (
+    validateType(value, expandType(`keyof ${source}`), 'loc', 'key', true, silent, 0)
+  );
+  const array = check('string[]', 5) && check('string[]', 'length');
+  const tuple = check('[string, number]', '1') && !check('[string, number]', '2');
+  const record = check('Record<string, 1>', 'any') && !check('Record<string, 1>', 0);
+  const mixed = check("Record<number | 'a', 1>", 'a') && !check("Record<number | 'a', 1>", 'b');
+  const text = check('{[name: string]: 1}', 'any') && check('{[name: string]: 1}', 0);
+  const numbers = check('{[index: number]: 1}', 0) && !check('{[index: number]: 1}', 'a');
+  const wrong = check('string[]', '5') || check('Record<string, 1>', null);
+  const readonly = check('ReadonlyArray<string>', 5) && !check('ReadonlyArray<string>', 'push');
+  const isOpen = array && tuple && record && mixed && text && numbers && readonly;
+  return isOpen && !wrong;
+}
+// Keys shared by a closed and an open type are the names of the closed one.
+function testOpenAndClosedUnion() {
+  const silent = () => undefined;
+  const type = expandType('keyof ({a: 1, 0: 1} | Record<string, 1>)');
+  const check = (value) => validateType(value, type, 'loc', 'key', true, silent, 0);
+  return check('a') && !check('b') && !check(0);
+}
 export const tests = [
+  testOpenKeys,
+  testOpenAndClosedUnion,
   testKeyofGlobal,
   testKeyofRegisteredClass,
   testKeyofUnknownStaysClosed,

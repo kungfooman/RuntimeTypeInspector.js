@@ -1,3 +1,4 @@
+import {coversKey} from './coversKey.js';
 import {keyofKeys} from './keyofKeys.js';
 /**
  * @typedef {object} Keyof
@@ -19,7 +20,7 @@ function validateKeyof(value, expect, loc, name, critical, warn, depth) {
   if (!keys) {
     return false;
   }
-  const ret = keys.includes(value);
+  const ret = ['string', 'number'].includes(typeof value) && coversKey(keys, value);
   if (!ret) {
     warn(`Key '${value}' isn't in keys.`, {value, keys});
   }

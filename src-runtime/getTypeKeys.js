@@ -810,7 +810,11 @@ function getTypeKeys(expect, warn, depth = 0) {
   } else if (type === 'keyof') {
     const {argument} = expect;
     //console.log("want key for", argument);
-    return keyofKeys(argument, warn, depth + 1);
+    const keys = keyofKeys(argument, warn, depth + 1);
+    // Whoever asks here needs names, so a whole kind of keys only counts by
+    // the names written next to it.
+    const isNamed = keys?.every((key) => typeof key !== 'object');
+    return isNamed ? keys : getTypeKeys(argument, warn, depth + 1);
   } else if (type === 'intersection' && Array.isArray(expect.members)) {
     // keyof (A & B) is keyof A | keyof B: concat member keys. Bare
     // primitives (`& string` alias identities) contribute no keys.

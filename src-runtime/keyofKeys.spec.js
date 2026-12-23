@@ -98,7 +98,8 @@ function testPrimitiveBrands() {
 function testUnknownMember() {
   const first = admits('KeyofKeysNowhere | {a: string}', undefined);
   const last = admits('{a: string} | KeyofKeysNowhere', undefined);
-  return first && last;
+  const record = admits("Record<'a' | KeyofKeysNowhere, 1>", undefined);
+  return first && last && record;
 }
 export const tests = [
   testPrimitiveBrands,

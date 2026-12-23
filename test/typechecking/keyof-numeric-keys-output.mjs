@@ -418,7 +418,114 @@ eitherKey('a'); // ok
 
 // @ts-expect-error
 eitherKey(0);
+/** @param {keyof [string, number]} key - Positions and members of a list. */
+
+function listKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "tuple",
+      "elements": [
+        "string",
+        "number"
+      ]
+    },
+    "optional": false
+  }, 'listKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(listKey, 'listKey');
+listKey(0); // ok
+
+listKey('1'); // ok
+
+listKey('length'); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+listKey('2');
+/** @param {keyof Record<string, number>} key - Any text. */
+
+function recordKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "record",
+      "key": "string",
+      "val": "number"
+    },
+    "optional": false
+  }, 'recordKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(recordKey, 'recordKey');
+recordKey('anything'); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+recordKey(0);
+/** @param {keyof ({[index: number]: string} | {0: string, a: string})} key - Shared. */
+
+function openKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": {
+      "type": "union",
+      "members": [
+        {
+          "type": "object",
+          "indexSignatures": [
+            {
+              "type": "indexSignature",
+              "indexType": "string",
+              "indexParameters": [
+                {
+                  "type": "parameter",
+                  "paramType": "number",
+                  "name": "index"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "0": "string",
+            "a": "string"
+          }
+        }
+      ]
+    },
+    "optional": false
+  }, 'openKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(openKey, 'openKey');
+openKey(0); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+openKey('a');
 export {
+  listKey,
+  recordKey,
+  openKey,
   plainKey,
   utilityKey,
   omittedKey,

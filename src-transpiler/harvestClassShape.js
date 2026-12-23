@@ -56,7 +56,7 @@ function tagType(comment, tag, expandType) {
   }
 }
 /**
- * Reads a static property name: identifiers and string literals, including
+ * Reads a static property name: identifiers, string and number literals, including
  * computed `['name']` forms. Anything dynamic yields undefined.
  * @param {*} key - Babel key node.
  * @param {boolean} computed - Whether the key position is computed.
@@ -69,8 +69,8 @@ function keyName(key, computed) {
   if (key.type === 'Identifier' && !computed) {
     return key.name;
   }
-  if (key.type === 'StringLiteral') {
-    return key.value;
+  if (key.type === 'StringLiteral' || key.type === 'NumericLiteral') {
+    return String(key.value);
   }
 }
 /**

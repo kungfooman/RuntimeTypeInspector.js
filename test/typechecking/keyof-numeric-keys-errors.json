@@ -69,6 +69,21 @@
       "loc": "eitherKey",
       "name": "key",
       "value": 0
+    },
+    {
+      "loc": "listKey",
+      "name": "key",
+      "value": "2"
+    },
+    {
+      "loc": "recordKey",
+      "name": "key",
+      "value": 0
+    },
+    {
+      "loc": "openKey",
+      "name": "key",
+      "value": "a"
     }
   ]
 }
