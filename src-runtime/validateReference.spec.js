@@ -554,7 +554,29 @@ function testNumericKeysInUtilities() {
   )) && check(`Omit<${shape}, 0>`, rest) && check(`Partial<Pick<${shape}, 0>>`, text) &&
     !check(`Partial<Pick<${shape}, 0>>`, wrong);
 }
+// Pick requires and Omit forbids the same keys, however the list is written.
+function testNamedKeysInUtilities() {
+  registerTypedef('ReferenceKeyNames', expandType("'a' | 'b'"));
+  const shape = '{a: 1, b: 1, c: 1}';
+  const check = (source, value) => (
+    validateType(value, expandType(source), 'loc', 'name', true, () => undefined, 0)
+  );
+  const all = {
+    a: 1,
+    b: 1,
+    c: 1,
+  };
+  const last = {
+    c: 1,
+  };
+  const mixed = `Pick<${shape}, ReferenceKeyNames | 'c'>`;
+  const excluded = `Pick<${shape}, Exclude<keyof ${shape}, ReferenceKeyNames>>`;
+  const omitted = `Omit<${shape}, Exclude<keyof ${shape}, 'c'>>`;
+  const isRequired = check(mixed, all) && !check(mixed, last) && !check(excluded, {});
+  return isRequired && check(excluded, last) && check(omitted, last);
+}
 export const tests = [
+  testNamedKeysInUtilities,
   testNumericKeysInUtilities,
   testIssue241ArrayLikeValid,
   testIssue241ArrayLikeInvalid,

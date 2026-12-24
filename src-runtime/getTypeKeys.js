@@ -1,3 +1,4 @@
+import {recordKeys } from './recordKeys.js';
 import {recordShape} from './recordShape.js';
 import {keyofKeys  } from './keyofKeys.js';
 import {objectKeys } from "./objectKeys.js";
@@ -149,10 +150,15 @@ function resolveKeys(target, warn, depth) {
  */
 function keyNames(keys, warn, depth) {
   if (keys && keys.type === 'union' && Array.isArray(keys.members)) {
-    return keys.members.map(stripKey);
+    // A member can be the name of further keys, anything unknown is dropped.
+    return keys.members.flatMap((member) => keyNames(member, warn, depth + 1) ?? []);
   }
   if (keys && keys.type === 'reference' && keys.name === 'Extract') {
     return keysOfExtract(keys, warn, depth);
+  }
+  if (keys?.name === 'Exclude') {
+    const names = recordKeys(keys, warn, depth + 1);
+    return names?.filter((name) => typeof name !== 'object');
   }
   const resolved = getTypeKeys(keys, warn, depth + 1);
   if (!resolved) {

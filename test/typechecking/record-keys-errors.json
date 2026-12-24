@@ -64,6 +64,20 @@
       "value": {
         "admin": true
       }
+    },
+    {
+      "loc": "takeDraft",
+      "name": "entry",
+      "value": {
+        "name": "a"
+      }
+    },
+    {
+      "loc": "takeEntry",
+      "name": "entry",
+      "value": {
+        "id": 2
+      }
     }
   ]
 }

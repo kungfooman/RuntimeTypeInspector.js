@@ -112,7 +112,19 @@ function testNamesForOtherReaders() {
   const open = getTypeKeys(expandType('keyof {[name: string]: 1, a: 1}'), silent);
   return deepEqualType(union, ['a']) && deepEqualType(open, ['a']);
 }
+// Key lists hide behind names and Exclude, alone or next to other keys, and
+// every spelling has to end up at the same single names.
+function testNamedKeyLists() {
+  registerTypedef('KeyofKeysNames', expandType("'a' | 'b'"));
+  const shape = '{a: 1, b: 1, c: 1, 0: 1}';
+  const named = admits(`Omit<${shape}, KeyofKeysNames>`, [0, 'c']);
+  const mixed = admits(`Omit<${shape}, KeyofKeysNames | 'c'>`, [0]);
+  const excluded = admits(`Omit<${shape}, Exclude<keyof ${shape}, 'a'>>`, ['a']);
+  const kind = admits(`Omit<${shape}, Exclude<keyof ${shape}, number>>`, [0]);
+  return named && mixed && excluded && kind;
+}
 export const tests = [
+  testNamedKeyLists,
   testNamesForOtherReaders,
   testPrimitiveBrands,
   testUnknownMember,

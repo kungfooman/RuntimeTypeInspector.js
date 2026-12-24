@@ -83,3 +83,26 @@ takeUnpacked(); // ok
 // @ts-expect-error: the pattern does not name them, but they are missing
 takeUnpacked({admin: true});
 export {takeRoles, takeSomeRoles, takeAdmin, takeSized, takeUnpacked};
+/**
+ * @typedef {{name: string, size: number, id: number}} Entry
+ * @typedef {'name' | 'size'} Editable
+ */
+/**
+ * @param {Pick<Entry, Exclude<keyof Entry, 'id'>>} entry - All but the id.
+ */
+function takeDraft(entry) {
+  return entry;
+}
+takeDraft({name: 'a', size: 1}); // ok
+// @ts-expect-error: the size is missing
+takeDraft({name: 'a'});
+/**
+ * @param {Pick<Entry, Editable | 'id'>} entry - Names mixed with a name list.
+ */
+function takeEntry(entry) {
+  return entry;
+}
+takeEntry({name: 'a', size: 1, id: 2}); // ok
+// @ts-expect-error: the listed names are missing
+takeEntry({id: 2});
+export {takeDraft, takeEntry};

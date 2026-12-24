@@ -7,7 +7,7 @@ import {createTypeFromMapping      } from "./createTypeFromMapping.js";
 import {createTypeFromIndexedAccess} from "./createTypeFromIndexedAccess.js";
 import {mergedClassShape, prototypeShape} from "./classShape.js";
 import {nominalClassOf} from "./nominalClassOf.js";
-import {getTypeKeys, resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
+import {keyNames, resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
 import {instantiateReference} from "./instantiateReference.js";
 import {extendsCheck, resolveForExtends, stripLiteral} from "./evaluateCondition.js";
 import {evaluateCondition} from "./evaluateCondition.js";
@@ -221,34 +221,6 @@ function checkStringIntrinsic(name, value) {
       return !value.length || value[0] === value[0].toUpperCase();
     default:
       return !value.length || value[0] === value[0].toLowerCase();
-  }
-}
-/**
- * Strips quotes from literal keys, passing other values through untouched.
- * @param {*} key - The key candidate.
- * @returns {*} The stripped key name or the input unchanged.
- */
-function stripOption(key) {
-  if (typeof key === 'string') {
-    return stripLiteral(key);
-  }
-  return key;
-}
-/**
- * Reads a key list from a union of literals (or anything getTypeKeys handles).
- * @param {*} keyType - The key type.
- * @param {console["warn"]} warn - Function to warn with.
- * @returns {string[]|undefined} Stripped key names or undefined.
- */
-function keyList(keyType, warn) {
-  if (keyType && keyType.type === 'union' && Array.isArray(keyType.members)) {
-    const stripped = keyType.members.map((member) => stripOption(member));
-    return stripped.map(String);
-  }
-  const keys = getTypeKeys(keyType, warn);
-  if (Array.isArray(keys)) {
-    const stripped = keys.map((key) => stripOption(key));
-    return stripped.map(String);
   }
 }
 /**
@@ -828,7 +800,7 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
         return true;
       }
       const objects = resolveObjectArgs(target, warn);
-      const names = keyList(keys, warn);
+      const names = keyNames(keys, warn, 0)?.map(String);
       if (!objects.length || !names) {
         warn(`${refName} requires an object and key names.`, {expect});
         return false;
