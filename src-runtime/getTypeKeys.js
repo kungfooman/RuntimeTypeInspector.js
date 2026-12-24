@@ -1,7 +1,8 @@
-import {keyofKeys } from './keyofKeys.js';
-import {objectKeys} from "./objectKeys.js";
-import {variables } from "./registerVariable.js";
-import {stripKey  } from "./stripKey.js";
+import {recordShape} from './recordShape.js';
+import {keyofKeys  } from './keyofKeys.js';
+import {objectKeys } from "./objectKeys.js";
+import {variables  } from "./registerVariable.js";
+import {stripKey   } from "./stripKey.js";
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes} from "./registerClass.js";
 import {mergedClassShape, prototypeShape} from "./classShape.js";
@@ -416,6 +417,9 @@ function resolveObject(type, warn, depth) {
       type: 'object',
       properties,
     };
+  }
+  if (type.type === 'record') {
+    return recordShape(type);
   }
   if (type.type === 'mapping') {
     const materialize = validators.materializeMapping;

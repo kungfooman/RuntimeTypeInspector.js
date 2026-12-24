@@ -344,6 +344,8 @@ const tests = [
   ...(await import('./src-runtime/typeAtPath.spec.js')).tests,
   ...(await import('./src-runtime/isNumericName.spec.js')).tests,
   ...(await import('./src-runtime/keyofKeys.spec.js')).tests,
+  ...(await import('./src-runtime/recordKeys.spec.js')).tests,
+  ...(await import('./src-runtime/recordShape.spec.js')).tests,
   ...(await import('./src-runtime/coversKey.spec.js')).tests,
   ...(await import('./src-runtime/keyofType.spec.js')).tests,
   ...(await import('./src-runtime/listKeys.spec.js')).tests,

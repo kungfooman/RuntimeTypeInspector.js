@@ -9,18 +9,16 @@ import {wrapNestedLiterals} from './wrapNestedLiterals.js';
  * const [pattern] = statement.params;
  * markFreshDefaults(pattern);
  * pattern.properties[0].value.right.callee.name; // 'markFresh'
- * @param {Node|null} pattern - Parameter or nested pattern, null for a hole.
+ * @param {Node|null} pattern - Parameter, a part of its pattern or null for a hole.
  */
 function markFreshDefaults(pattern) {
   if (pattern?.type === 'AssignmentPattern') {
     pattern.right = wrapNestedLiterals(pattern.right);
     markFreshDefaults(pattern.left);
   } else if (pattern?.type === 'ObjectPattern') {
-    for (const property of pattern.properties) {
-      if (property.type === 'ObjectProperty') {
-        markFreshDefaults(property.value);
-      }
-    }
+    pattern.properties.forEach(markFreshDefaults);
+  } else if (pattern?.type === 'ObjectProperty') {
+    markFreshDefaults(pattern.value);
   } else if (pattern?.type === 'ArrayPattern') {
     pattern.elements.forEach(markFreshDefaults);
   }

@@ -1,3 +1,4 @@
+import {recordKeys   } from './recordKeys.js';
 import {coversKey    } from './coversKey.js';
 import {listKeys     } from './listKeys.js';
 import {objectKeys   } from './objectKeys.js';
@@ -60,16 +61,7 @@ function keyofKeys(type, warn, depth = 0) {
     return [anyNumber, ...listKeys(type)];
   }
   if (type?.type === 'record') {
-    const {key} = type;
-    /** @type {*[]} */
-    const kinds = key?.type === 'union' ? key.members : [key];
-    const keys = kinds.map((kind) => {
-      if (kind === 'string') {
-        return [anyString];
-      }
-      return kind === 'number' ? [anyNumber] : getTypeKeys(kind, warn, depth + 1);
-    });
-    return keys.includes(undefined) ? undefined : keys.flat();
+    return recordKeys(type.key, warn, depth + 1);
   }
   if (type?.indexSignatures) {
     // Properties are text underneath, so a text signature takes numbers too.

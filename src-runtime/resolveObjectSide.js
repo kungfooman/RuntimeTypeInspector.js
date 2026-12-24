@@ -1,3 +1,4 @@
+import {recordShape          } from './recordShape.js';
 import {getTypeKeys          } from './getTypeKeys.js';
 import {instantiateReference } from './instantiateReference.js';
 import {classes              } from './registerClass.js';
@@ -75,6 +76,9 @@ function resolveObjectSide(object, warn, depth = 0) {
       type: 'object',
       properties: target.properties ?? {},
     };
+  }
+  if (target.type === 'record') {
+    return recordShape(target);
   }
   if (target.type === 'mapping') {
     return createTypeFromMapping(target, warn) ?? undefined;

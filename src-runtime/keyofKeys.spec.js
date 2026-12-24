@@ -1,3 +1,4 @@
+import {getTypeKeys     } from './getTypeKeys.js';
 import {expandType      } from '../src-transpiler/expandType.js';
 import {deepEqualType   } from './deepEqualType.js';
 import {keyofKeys       } from './keyofKeys.js';
@@ -85,7 +86,10 @@ function testPickAndOmit() {
 function testCircularType() {
   registerTypedef('KeyofKeysLoop', expandType('Partial<KeyofKeysLoop>'));
   registerTypedef('KeyofKeysSelf', expandType("KeyofKeysSelf['a']"));
-  return admits('KeyofKeysLoop', undefined) && admits('KeyofKeysSelf', undefined);
+  let warnings = 0;
+  keyofKeys('KeyofKeysLoop', () => warnings++);
+  const isSilent = warnings === 0;
+  return !isSilent && admits('KeyofKeysLoop', undefined) && admits('KeyofKeysSelf', undefined);
 }
 // Branding an object with a primitive adds methods of that primitive, never
 // properties of the object, and must not make the keys unknown.
@@ -101,7 +105,15 @@ function testUnknownMember() {
   const record = admits("Record<'a' | KeyofKeysNowhere, 1>", undefined);
   return first && last && record;
 }
+// Readers of single names, like the key list of Pick, get the shared keys of a
+// union too, and the named ones of an open object.
+function testNamesForOtherReaders() {
+  const union = getTypeKeys(expandType('keyof ({a: 1, b: 1} | {a: 1, c: 1})'), silent);
+  const open = getTypeKeys(expandType('keyof {[name: string]: 1, a: 1}'), silent);
+  return deepEqualType(union, ['a']) && deepEqualType(open, ['a']);
+}
 export const tests = [
+  testNamesForOtherReaders,
   testPrimitiveBrands,
   testUnknownMember,
   testUnionsShareKeys,

@@ -1,3 +1,4 @@
+import {recordShape} from './recordShape.js';
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes} from "./registerClass.js";
 import {validators, recurse} from "./validators.js";
@@ -55,6 +56,10 @@ function resolveObjectArgs(type, warn) {
       }
       current = resolved;
       continue;
+    }
+    const shape = current?.type === 'record' ? recordShape(current) : undefined;
+    if (shape) {
+      return [shape];
     }
     if (current && current.type === 'mapping') {
       current = createTypeFromMapping(current, warn);

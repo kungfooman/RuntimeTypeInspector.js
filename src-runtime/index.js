@@ -104,6 +104,8 @@ export * from './lookupGlobalConstructor.js';
 export * from './makeJSDoc.js';
 export * from './options.js';
 export * from './partition.js';
+export * from './recordKeys.js';
+export * from './recordShape.js';
 export * from './registerClass.js';
 export * from './matchIndexSignature.js';
 export * from './nominalClassOf.js';

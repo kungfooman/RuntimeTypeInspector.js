@@ -1,3 +1,4 @@
+import {recordShape  } from './recordShape.js';
 import {isNumericName} from "./isNumericName.js";
 import {recurse      } from "./validators.js";
 /**
@@ -20,6 +21,10 @@ function validateRecord(value, expect, loc, name, critical, warn, depth) {
     warn(`> validateType> record> expected object, not '${value}'`);
     return false;
   }
+  const shape = recordShape(expect);
+  if (shape) {
+    return recurse(value, shape, loc, name, critical, warn, depth + 1);
+  }
   for (const prop of Object.keys(value)) {
     const nameKey = `${name}['${prop}']`;
     // Runtime keys are always strings: `string` (and `any`-family) keys
@@ -27,9 +32,8 @@ function validateRecord(value, expect, loc, name, critical, warn, depth) {
     // `'a'` fails) since `recurse` would compare string against number,
     // and everything else (unions, literals, typedefs, templates)
     // validates each key like a value.
-    if (key === 'number' || typeof key === 'number') {
-      const ok = typeof key === 'number' ? prop === String(key) : String(Number(prop)) === prop;
-      if (ok === false) {
+    if (key === 'number') {
+      if (!isNumericName(prop)) {
         warn(`> validateType> record> key '${prop}' is no number.`, {
           expect: key,
           value: prop,

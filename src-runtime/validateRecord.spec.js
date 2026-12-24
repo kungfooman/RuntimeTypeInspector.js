@@ -1,3 +1,4 @@
+import {markFresh      } from './freshObjects.js';
 import {validateType   } from './validateType.js';
 import {registerTypedef} from './registerTypedef.js';
 import {expandType     } from '../src-transpiler/expandType.js';
@@ -54,6 +55,7 @@ function testUnionKeysValidate() {
   const expect = expandType('Record<"admin" | "user", boolean>');
   const member = {
     admin: true,
+    user: false,
   };
   const stranger = {
     admin: true,
@@ -68,6 +70,7 @@ function testTypedefKeysValidate() {
   const expect = expandType('Record<Role, boolean>');
   const member = {
     admin: true,
+    user: true,
     guest: false,
   };
   const stranger = {
@@ -91,7 +94,8 @@ function testLiteralKeyValidates() {
 }
 function testNumericLiteralKeys() {
   // A value stores every key as text, so a key type of numeric literals must
-  // match by number, while names outside the listed ones still fail.
+  // match by number. A name outside the listed ones is an excess property,
+  // wrong in a literal at the call and fine on any other value.
   const type = expandType("Record<0 | 1 | '2', string>");
   const check = (value) => validateType(value, type, 'loc', 'name', true, warn, 0);
   const listed = {
@@ -107,7 +111,10 @@ function testNumericLiteralKeys() {
     ...listed,
     1: 5,
   };
-  return check(listed) && !check(unlisted) && !check(wrongValue);
+  const isExcess = check(unlisted) && !check(markFresh({
+    ...unlisted,
+  }));
+  return check(listed) && isExcess && !check(wrongValue);
 }
 // Converting a name blindly would read `'01'` and the empty name as numbers,
 // but no number is spelled that way as a property.
@@ -124,7 +131,28 @@ function testNamesAreNoNumbers() {
   }));
   return valid && !invalid;
 }
+// A record behind a property or in an intersection has the same properties as
+// one written in place, so utilities around it find them.
+function testRecordBehindOtherTypes() {
+  registerTypedef('RecordBehind', expandType("Record<'a' | 'b', number>"));
+  const check = (source, value) => (
+    validateType(value, expandType(source), 'loc', 'name', true, () => undefined, 0)
+  );
+  const right = {
+    a: 1,
+  };
+  const wrong = {
+    a: 'x',
+  };
+  const sources = [
+    "Partial<Pick<RecordBehind & {c: number}, 'a'>>",
+    "Partial<Omit<{held: RecordBehind}['held'], 'b'>>",
+  ];
+  return sources.every((source) => check(source, right) && !check(source, wrong)) &&
+    check("{held: RecordBehind}['held']['a']", 1);
+}
 const tests = [
+  testRecordBehindOtherTypes,
   testNamesAreNoNumbers,
   testNumericLiteralKeys,
   testStringRecordPasses,
