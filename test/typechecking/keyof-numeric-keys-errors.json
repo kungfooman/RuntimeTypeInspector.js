@@ -84,6 +84,21 @@
       "loc": "openKey",
       "name": "key",
       "value": "a"
+    },
+    {
+      "loc": "slotKey",
+      "name": "key",
+      "value": "0"
+    },
+    {
+      "loc": "slotKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "namedSlotKey",
+      "name": "key",
+      "value": "missing"
     }
   ]
 }

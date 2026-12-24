@@ -47,6 +47,9 @@ function resolveKeys(target, warn, depth) {
     return [target];
   }
   if (typeof target === 'string') {
+    if (classes[target]) {
+      return objectKeys(mergedClassShape(target));
+    }
     if (typedefs[target]) {
       return resolveKeys(typedefs[target], warn, depth + 1);
     }
@@ -779,16 +782,18 @@ function getTypeKeys(expect, warn, depth = 0) {
     if (isSingle || isDouble) {
       return [expect.slice(1, -1)];
     }
+    // A class knows its inherited members, its own typedef only the fields
+    // written in it, so the class goes first.
+    if (classes[expect]) {
+      // Registered classes resolve through the harvested constructor chain,
+      // so `keyof` sees members like tsc does (same as resolveObject below).
+      return getTypeKeys(mergedClassShape(expect), warn, depth + 1);
+    }
     if (typedefs[expect]) {
       const typedef = typedefs[expect];
       return getTypeKeys(typedef, warn, depth + 1);
       //warn("getTypeKeys: Unhandled typedef", {expect, typedef});
       //return;
-    }
-    if (classes[expect]) {
-      // Registered classes resolve through the harvested constructor chain,
-      // so `keyof` sees members like tsc does (same as resolveObject below).
-      return getTypeKeys(mergedClassShape(expect), warn, depth + 1);
     }
     if (typeof validators.lookupGlobalConstructor === 'function') {
       // Platform constructors (e.g. `keyof Date`) reflect off the prototype

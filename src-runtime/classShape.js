@@ -1,3 +1,4 @@
+import {withQuotedKeys} from './withQuotedKeys.js';
 import {classes, classVersion} from "./registerClass.js";
 import {typedefs, typedefVersion} from "./registerTypedef.js";
 import {registeredNameOf} from "./registeredNameOf.js";
@@ -77,6 +78,8 @@ function mergedClassShape(name) {
     return cached.shape;
   }
   const properties = {};
+  /** @type {string[]} */
+  const quotedKeys = [];
   let ctor = head;
   const seen = new Set();
   const chain = [];
@@ -94,14 +97,15 @@ function mergedClassShape(name) {
     const harvested = shapeName && typedefs[shapeName];
     if (harvested && harvested.type === 'object' && harvested.properties) {
       Object.assign(properties, harvested.properties);
+      quotedKeys.push(...harvested.quotedKeys ?? []);
     } else {
       Object.assign(properties, prototypeShape(chain[i]).properties);
     }
   }
-  const shape = deepFreeze({
+  const shape = deepFreeze(withQuotedKeys({
     type: 'object',
     properties,
-  });
+  }, quotedKeys));
   mergedShapes.set(name, {
     classV: classVersion,
     typedefV: typedefVersion,

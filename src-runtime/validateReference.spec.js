@@ -1,3 +1,4 @@
+import {runChecks     } from '../src-transpiler/runChecks.js';
 import {validateType  } from './validateType.js';
 import {validators    } from './validators.js';
 import {substituteType} from './substituteType.js';
@@ -575,7 +576,46 @@ function testNamedKeysInUtilities() {
   const isRequired = check(mixed, all) && !check(mixed, last) && !check(excluded, {});
   return isRequired && check(excluded, last) && check(omitted, last);
 }
+// A subclass has the members of its base, so Pick requires them and Omit
+// keeps them, although the subclass itself does not mention them.
+function testInheritedMembersInUtilities() {
+  const src = `
+    class ReferenceBase {
+      size = 1;
+      grow() {}
+    }
+    class ReferenceSub extends ReferenceBase {
+      title = 'text';
+    }
+    /** @param {Pick<ReferenceSub, 'size'>} value - The value. */
+    function pick(value) {}
+    /** @param {Omit<ReferenceSub, 'grow'>} value - The value. */
+    function omit(value) {}
+    /** @param {keyof Pick<ReferenceSub, 'size'>} value - The value. */
+    function key(value) {}
+  `;
+  return runChecks(src, 'pick, omit, key', (scope, {hits}) => {
+    const {pick, omit, key} = scope;
+    const before = hits.length;
+    pick({
+      size: 1,
+    });
+    omit({
+      size: 1,
+      title: 'a',
+    });
+    key('size');
+    const afterValid = hits.length;
+    pick({});
+    omit({
+      title: 'a',
+    });
+    key('title');
+    return afterValid === before && hits.length === before + 3;
+  });
+}
 export const tests = [
+  testInheritedMembersInUtilities,
   testNamedKeysInUtilities,
   testNumericKeysInUtilities,
   testIssue241ArrayLikeValid,

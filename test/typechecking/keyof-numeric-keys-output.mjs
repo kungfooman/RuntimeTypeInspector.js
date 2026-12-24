@@ -522,7 +522,91 @@ openKey(0); // ok
 
 // @ts-expect-error
 openKey('a');
+/** Fields keep the kind they are written in. */
+
+class Slots {
+  0 = 'number';
+  '1' = 'text';
+}
+registerClass(Slots, 'Slots');
+registerTypedef('Slots', {
+  "type": "object",
+  "properties": {
+    "0": "string",
+    "1": "string"
+  },
+  "quotedKeys": [
+    "1"
+  ]
+});
+/** @param {keyof Slots} key - A field. */
+
+function slotKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": "Slots",
+    "optional": false
+  }, 'slotKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(slotKey, 'slotKey');
+slotKey(0); // ok
+
+slotKey('1'); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+slotKey('0');
+// @ts-expect-error
+
+slotKey(1);
+/** A subclass has the fields and methods of its base as well. */
+
+class NamedSlots extends Slots {
+  title = 'slots';
+}
+registerClass(NamedSlots, 'NamedSlots');
+registerTypedef('NamedSlots', {
+  "type": "object",
+  "properties": {
+    "title": "string"
+  }
+});
+/** @param {keyof NamedSlots} key - A field of either class. */
+
+function namedSlotKey(key) {
+  if (!inspectType(key, {
+    "type": "keyof",
+    "argument": "NamedSlots",
+    "optional": false
+  }, 'namedSlotKey', 'key')) {
+    youCanAddABreakpointHere();
+  }
+  return key;
+}
+registerClass(namedSlotKey, 'namedSlotKey');
+namedSlotKey('title'); // ok
+
+namedSlotKey(0); // ok
+
+namedSlotKey('1'); // ok
+
+// @ts-expect-error
+
+ // ok
+
+// @ts-expect-error
+namedSlotKey('missing');
 export {
+  NamedSlots,
+  namedSlotKey,
+  Slots,
+  slotKey,
   listKey,
   recordKey,
   openKey,

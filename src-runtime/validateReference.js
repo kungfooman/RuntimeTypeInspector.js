@@ -29,12 +29,13 @@ function resolveObjectArgs(type, warn) {
   let current = type;
   for (let i = 0; i < 10; i++) {
     if (typeof current === 'string') {
-      if (typedefs[current]) {
-        current = typedefs[current];
-        continue;
-      }
+      // A class goes first, its own typedef lacks the inherited members.
       if (classes[current]) {
         current = mergedClassShape(current);
+        continue;
+      }
+      if (typedefs[current]) {
+        current = typedefs[current];
         continue;
       }
       // Platform constructors (e.g. `Date`) reflect off the prototype chain
