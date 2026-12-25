@@ -1,10 +1,12 @@
-import {coversKey                   } from './coversKey.js';
-import {keyNames                    } from './getTypeKeys.js';
-import {typedefs                    } from './registerTypedef.js';
-import {resolveTemplateLiteralValues} from './resolveTemplateLiteralValues.js';
+import {coversKey       } from './coversKey.js';
+import {keyNames        } from './getTypeKeys.js';
+import {typedefs        } from './registerTypedef.js';
+import {keyofKeys       } from './keyofKeys.js';
+import {templatePatterns} from './templatePatterns.js';
 /**
  * Keys that the key type of a record stands for. Next to single keys the
- * list can hold a whole kind, written as an object with an `atomType`.
+ * list can hold a whole kind, written as an object with an `atomType` or as an
+ * open pattern of a template literal.
  * @example
  * recordKeys(expandType("'a' | number"), console.warn); // ['a', {atomType: 'number'}]
  * @example
@@ -23,7 +25,12 @@ function recordKeys(keyType, warn, depth = 0) {
       atomType: keyType,
     }];
   }
-  if (keyType === 'never') {
+  if (keyType === 'PropertyKey') {
+    return ['string', 'number'].map((atomType) => ({
+      atomType,
+    }));
+  }
+  if (keyType === 'never' || keyType === 'symbol') {
     return [];
   }
   if (Object.hasOwn(typedefs, keyType)) {
@@ -42,7 +49,12 @@ function recordKeys(keyType, warn, depth = 0) {
     return removed && keys?.filter((key) => !coversKey(removed, key));
   }
   if (keyType?.type === 'templateLiteral') {
-    return resolveTemplateLiteralValues(keyType, () => undefined);
+    return templatePatterns(keyType)?.map((pattern) => (
+      pattern.types.length ? pattern : pattern.quasis[0]
+    ));
+  }
+  if (keyType?.type === 'keyof') {
+    return keyofKeys(keyType.argument, warn, depth + 1);
   }
   return keyNames(keyType, warn, depth + 1);
 }

@@ -1,9 +1,9 @@
-import {recordKeys   } from './recordKeys.js';
-import {coversKey    } from './coversKey.js';
-import {listKeys     } from './listKeys.js';
-import {objectKeys   } from './objectKeys.js';
-import {isNumericName} from './isNumericName.js';
-import {getTypeKeys, keyNames} from './getTypeKeys.js';
+import {recordKeys       } from './recordKeys.js';
+import {coversKey        } from './coversKey.js';
+import {listKeys         } from './listKeys.js';
+import {objectKeys       } from './objectKeys.js';
+import {isNumericName    } from './isNumericName.js';
+import {getTypeKeys      } from './getTypeKeys.js';
 import {nonNullishMembers} from './nonNullishMembers.js';
 import {unwrapKeyedType  } from './unwrapKeyedType.js';
 // Keys a type admits without naming them.
@@ -64,13 +64,13 @@ function keyofKeys(type, warn, depth = 0) {
     return recordKeys(type.key, warn, depth + 1);
   }
   if (type?.indexSignatures) {
-    // Properties are text underneath, so a text signature takes numbers too.
     /** @type {*[]} */
     const signatures = type.indexSignatures;
-    const isText = signatures.some(({indexParameters}) => (
-      indexParameters[0].paramType === 'string'
+    const open = signatures.flatMap(({indexParameters}) => (
+      recordKeys(indexParameters[0].paramType, warn, depth + 1) ?? []
     ));
-    return [...objectKeys(type), anyNumber, ...isText ? [anyString] : []];
+    // Properties are text underneath, so a text signature takes numbers too.
+    return [...objectKeys(type), ...open, ...coversKey(open, anyString) ? [anyNumber] : []];
   }
   if (type?.type === 'intersection') {
     const primitives = ['string', 'number', 'boolean', 'bigint', 'symbol'];
@@ -88,8 +88,8 @@ function keyofKeys(type, warn, depth = 0) {
   }
   if (type?.name === 'Omit') {
     const [base, names] = type.args;
-    const omitted = keyNames(names, warn, depth + 1);
-    return omitted && read(base)?.filter((key) => !omitted.includes(key));
+    const omitted = recordKeys(names, warn, depth + 1);
+    return omitted && read(base)?.filter((key) => !coversKey(omitted, key));
   }
   return getTypeKeys(type, warn, depth + 1);
 }

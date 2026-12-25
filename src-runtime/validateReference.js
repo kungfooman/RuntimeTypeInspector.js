@@ -7,7 +7,8 @@ import {createTypeFromMapping      } from "./createTypeFromMapping.js";
 import {createTypeFromIndexedAccess} from "./createTypeFromIndexedAccess.js";
 import {mergedClassShape, prototypeShape} from "./classShape.js";
 import {nominalClassOf} from "./nominalClassOf.js";
-import {keyNames, resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
+import {selectKeys    } from './selectKeys.js';
+import {resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
 import {instantiateReference} from "./instantiateReference.js";
 import {extendsCheck, resolveForExtends, stripLiteral} from "./evaluateCondition.js";
 import {evaluateCondition} from "./evaluateCondition.js";
@@ -801,31 +802,17 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
         return true;
       }
       const objects = resolveObjectArgs(target, warn);
-      const names = keyNames(keys, warn, 0)?.map(String);
-      if (!objects.length || !names) {
+      const outs = objects.map((object) => selectKeys(object, refName, keys, warn));
+      if (!outs.length || outs.includes(undefined)) {
         warn(`${refName} requires an object and key names.`, {expect});
         return false;
       }
-      const wanted = new Set(names);
       const tagged = provenanceHint(refName, args);
-      const members = objects.map((object) => {
-        const properties = {};
-        for (const key of Object.keys(object.properties ?? {})) {
-          if (wanted.has(key) === (refName === 'Pick')) {
-            properties[key] = object.properties[key];
-          }
-        }
+      const members = outs.map((out) => {
         // Omit/Pick members always carry their exclusion tag (explainer
         // wording and stale/fresh verdicts alike read it downstream):
         // validation fails fresh-only while stale passes, but the tag
         // itself is verdict-independent.
-        const out = {
-          type: 'object',
-          properties,
-        };
-        if (Array.isArray(object.indexSignatures)) {
-          out.indexSignatures = object.indexSignatures;
-        }
         Object.defineProperty(out, '__provenance', {
           value: tagged,
           enumerable: false,

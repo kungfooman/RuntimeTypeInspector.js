@@ -201,7 +201,15 @@ function test9() {
   }
   return true;
 }
+// A template literal describes text, so a number never fits, not even where
+// its digits would.
+function testOnlyText() {
+  const expect = expandType('`${number}`'); // eslint-disable-line no-template-curly-in-string
+  const check = (value) => validateType(value, expect, 'loc', 'name', true, () => undefined, 0);
+  return check('1') && !check(1);
+}
 export const tests = [
+  testOnlyText,
   test1,
   test2,
   test3,

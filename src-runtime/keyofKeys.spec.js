@@ -1,4 +1,6 @@
-import {getTypeKeys     } from './getTypeKeys.js';
+import {classes  } from './registerClass.js';
+import {coversKey} from './coversKey.js';
+import {getTypeKeys, resolveUtilityShape} from './getTypeKeys.js';
 import {expandType      } from '../src-transpiler/expandType.js';
 import {deepEqualType   } from './deepEqualType.js';
 import {keyofKeys       } from './keyofKeys.js';
@@ -123,7 +125,49 @@ function testNamedKeyLists() {
   const kind = admits(`Omit<${shape}, Exclude<keyof ${shape}, number>>`, [0]);
   return named && mixed && excluded && kind;
 }
+// Arrays and typed arrays take any number as key, and so do classes that
+// extend them, while a Map has only its members.
+function testListClasses() {
+  classes.KeyofKeysList = class extends Array {
+    first() {}
+  };
+  classes.KeyofKeysBytes = class extends Uint8Array {};
+  classes.KeyofKeysMap = class extends Map {};
+  const admitsNumber = (source) => coversKey(keyofKeys(expandType(source), silent), 7);
+  const lists = ['KeyofKeysList', 'KeyofKeysBytes', "Omit<KeyofKeysList, 'first'>", 'Uint8Array'];
+  const result = lists.every(admitsNumber) && !admitsNumber('KeyofKeysMap') && !admitsNumber('Date');
+  ['KeyofKeysList', 'KeyofKeysBytes', 'KeyofKeysMap'].forEach((name) => delete classes[name]);
+  return result;
+}
+// A signature with an unknown key type adds nothing, the named keys remain.
+function testUnknownSignature() {
+  return admits('{[key: KeyofKeysNowhere]: 1, a: 1}', ['a']);
+}
+// Readers of names see a class with its inherited members, single keys in
+// their plain spelling, and no shape at all when a list of keys is unknown.
+function testReadersOfNames() {
+  classes.KeyofKeysParent = class {
+    go() {}
+  };
+  classes.KeyofKeysChild = class extends classes.KeyofKeysParent {};
+  registerTypedef('KeyofKeysChild', expandType('{a: 1}'));
+  const names = getTypeKeys('KeyofKeysChild', silent);
+  const partial = getTypeKeys(expandType('Partial<KeyofKeysChild>'), silent);
+  delete classes.KeyofKeysParent;
+  delete classes.KeyofKeysChild;
+  registerTypedef('KeyofKeysLiteral', expandType("'a' | 'b'"));
+  const plain = getTypeKeys(expandType('Pick<{a: 1, b: 1, c: 1}, KeyofKeysLiteral>'), silent);
+  const {args} = expandType('Omit<{a: 1} | {b: 1}, KeyofKeysNowhere>');
+  const unknown = resolveUtilityShape('Omit', args, silent);
+  const unnamed = getTypeKeys(expandType('Omit<{a: 1}, KeyofKeysNowhere>'), silent);
+  const isUnknown = unknown === undefined && unnamed === undefined;
+  return deepEqualType(names, ['go', 'a']) && deepEqualType(partial, names) &&
+    deepEqualType(plain, ['a', 'b']) && isUnknown;
+}
 export const tests = [
+  testReadersOfNames,
+  testUnknownSignature,
+  testListClasses,
   testNamedKeyLists,
   testNamesForOtherReaders,
   testPrimitiveBrands,

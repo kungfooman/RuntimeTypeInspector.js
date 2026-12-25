@@ -45,11 +45,13 @@ function testRecordLiteralIndexResolves() {
   const created = createTypeFromIndexedAccess(parsed, silent);
   return created === 'number';
 }
-// We want: a bare index into a record to stay unresolvable, because without
-// a literal no member can be named and the check must fail closed.
-function testRecordBareIndexYieldsUndefined() {
+// We want: a whole kind of keys to read the type behind the index signature,
+// and to find nothing in a type without one.
+function testWholeKindAsIndex() {
   const parsed = expandType('Record<string, number>[string]');
-  return createTypeFromIndexedAccess(parsed, silent) === undefined;
+  const closed = expandType('{a: number}[string]');
+  return createTypeFromIndexedAccess(parsed, silent) === 'number' &&
+    createTypeFromIndexedAccess(closed, silent) === undefined;
 }
 // We want: a number to select the property of that name, directly or as the
 // outcome of a condition, because tsc reads `Table[0]` like `Table['a']`.
@@ -85,6 +87,6 @@ const tests = [
   testMissingPropYieldsUndefined,
   testUnresolvableObjectYieldsUndefined,
   testRecordLiteralIndexResolves,
-  testRecordBareIndexYieldsUndefined,
+  testWholeKindAsIndex,
 ];
 export {tests};

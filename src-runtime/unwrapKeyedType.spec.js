@@ -38,13 +38,17 @@ function testNamesAndGenerics() {
 }
 // A registered class wins over a typedef of the same name, because only the
 // class knows its inherited members.
-function testClassesStay() {
+function testClassesWin() {
   registerTypedef('UnwrapClass', expandType('{a: string}'));
-  classes.UnwrapClass = class {};
+  classes.UnwrapBase = class {
+    go() {}
+  };
+  classes.UnwrapClass = class extends classes.UnwrapBase {};
   try {
-    return leadsTo('UnwrapClass', undefined);
+    return leadsTo('UnwrapClass', '{go: Function, a: string}');
   } finally {
     delete classes.UnwrapClass;
+    delete classes.UnwrapBase;
   }
 }
 // Indexed access stands for the property type, unions included.
@@ -77,7 +81,7 @@ export const tests = [
   testNothingToUnwrap,
   testKeyPreservingUtilities,
   testNamesAndGenerics,
-  testClassesStay,
+  testClassesWin,
   testIndexedAccess,
   testConditions,
 ];

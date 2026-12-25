@@ -1,3 +1,6 @@
+import {coversKey    } from './coversKey.js';
+import {isNumericName} from './isNumericName.js';
+import {recordKeys   } from './recordKeys.js';
 /**
  * Finds the index signature covering a value key: `string` parameters match
  * every key, `number` parameters match canonical numeric names only (the
@@ -28,6 +31,11 @@ function matchIndexSignature(expect, key) {
     }
     if (kind === 'string') {
       stringFallback = stringFallback ?? signature;
+      continue;
+    }
+    const keys = kind && recordKeys(kind, () => undefined);
+    if (keys && (coversKey(keys, key) || (isNumericName(key) && coversKey(keys, Number(key))))) {
+      return signature;
     }
   }
   return stringFallback;

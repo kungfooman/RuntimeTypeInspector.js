@@ -34,13 +34,15 @@ function testNumberRecordAcceptsNumericKeys() {
   };
   return validateType(value, expect, 'loc', 'name', true, warn, 0) === true;
 }
-function testNumberRecordRejectsNamedKeys() {
-  // Non-numeric keys fail a numeric index signature.
+function testNumberRecordAndNamedKeys() {
+  // A name in a literal is an excess property next to a numeric signature,
+  // while a variable may hold more than its type mentions.
   const expect = expandType('Record<number, string>');
   const value = {
     a: 'x',
   };
-  return validateType(value, expect, 'loc', 'name', true, warn, 0) === false;
+  const fromVariable = validateType(value, expect, 'loc', 'name', true, warn, 0);
+  return fromVariable && !validateType(markFresh(value), expect, 'loc', 'name', true, warn, 0);
 }
 function testNumberRecordRejectsValues() {
   // Values still validate under numeric keys.
@@ -151,7 +153,23 @@ function testRecordBehindOtherTypes() {
   return sources.every((source) => check(source, right) && !check(source, wrong)) &&
     check("{held: RecordBehind}['held']['a']", 1);
 }
+// Key types that are no list of names still judge every name, and `any` and
+// `unknown` accept all of them.
+function testOtherKeyTypes() {
+  const check = (key, value) => (
+    validateType(value, expandType(`Record<${key}, number>`), 'loc', 'name', true, warn, 0)
+  );
+  const lower = {
+    a: 1,
+  };
+  const upper = {
+    A: 1,
+  };
+  const isStrict = check('Uppercase<string>', upper) && !check('Uppercase<string>', lower);
+  return isStrict && check('any', lower) && check('unknown', lower);
+}
 const tests = [
+  testOtherKeyTypes,
   testRecordBehindOtherTypes,
   testNamesAreNoNumbers,
   testNumericLiteralKeys,
@@ -159,7 +177,7 @@ const tests = [
   testStringRecordRejectsValues,
   testNullFailsWithoutThrowing,
   testNumberRecordAcceptsNumericKeys,
-  testNumberRecordRejectsNamedKeys,
+  testNumberRecordAndNamedKeys,
   testNumberRecordRejectsValues,
   testUnionKeysValidate,
   testTypedefKeysValidate,

@@ -1,3 +1,4 @@
+import {prototypeShape, mergedClassShape           } from './classShape.js';
 import {createTypeFromIndexedAccess} from './createTypeFromIndexedAccess.js';
 import {instantiateReference       } from './instantiateReference.js';
 import {classes                    } from './registerClass.js';
@@ -19,8 +20,15 @@ import {validators                 } from './validators.js';
  */
 function unwrapKeyedType(type, warn) {
   const name = typeof type === 'string' ? type : type?.type;
-  if (!classes[name] && Object.hasOwn(typedefs, name)) {
+  if (classes[name]) {
+    return mergedClassShape(name);
+  }
+  if (Object.hasOwn(typedefs, name)) {
     return typedefs[name];
+  }
+  const native = validators.lookupGlobalConstructor?.(name);
+  if (typeof native === 'function') {
+    return prototypeShape(native);
   }
   if (name === 'atom') {
     return type.atomType;

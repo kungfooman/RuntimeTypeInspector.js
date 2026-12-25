@@ -1,3 +1,5 @@
+import {coversKey  } from './coversKey.js';
+import {selectKeys } from './selectKeys.js';
 import {recordKeys } from './recordKeys.js';
 import {recordShape} from './recordShape.js';
 import {keyofKeys  } from './keyofKeys.js';
@@ -145,23 +147,15 @@ function resolveKeys(target, warn, depth) {
   }
 }
 /**
- * Key names from a key type: literal unions stripped, rest resolved.
+ * Key names from a key type that is no union: literals stripped, rest resolved.
  * @param {*} keys - The key type.
  * @param {console["warn"]} warn - Function to warn with.
  * @param {number} depth - The depth to detect recursion.
  * @returns {(string|number)[]|undefined} Names or undefined.
  */
 function keyNames(keys, warn, depth) {
-  if (keys && keys.type === 'union' && Array.isArray(keys.members)) {
-    // A member can be the name of further keys, anything unknown is dropped.
-    return keys.members.flatMap((member) => keyNames(member, warn, depth + 1) ?? []);
-  }
   if (keys && keys.type === 'reference' && keys.name === 'Extract') {
     return keysOfExtract(keys, warn, depth);
-  }
-  if (keys?.name === 'Exclude') {
-    const names = recordKeys(keys, warn, depth + 1);
-    return names?.filter((name) => typeof name !== 'object');
   }
   const resolved = getTypeKeys(keys, warn, depth + 1);
   if (!resolved) {
@@ -270,19 +264,6 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
       return;
     }
     const shape = resolveObject(type, warn, depth + 1);
-    // Signature bags (e.g. from `typeof` over a registered value) carry
-    // no declared members: Partial/Required/Omit ride them through with
-    // their signatures, while Pick stays unresolvable (picked keys need
-    // known member types).
-    const isPick = name === 'Pick';
-    const hasDeclared = shape && shape.type === 'object' && shape.properties &&
-      Object.keys(shape.properties).length;
-    if (isPick) {
-      if (hasDeclared) {
-        shapes.push(shape);
-      }
-      return;
-    }
     if (shape && shape.type === 'object') {
       shapes.push(shape);
     }
@@ -341,22 +322,10 @@ function resolveUtilityShape(name, args, warn, depth = 0) {
   if (keys === undefined) {
     return;
   }
-  const names = keyNames(keys, warn, depth + 1);
-  if (!names) {
+  const members = shapes.map((shape) => selectKeys(shape, name, keys, warn, depth + 1));
+  if (members.includes(undefined)) {
     return;
   }
-  const wanted = new Set(names.map(String));
-  const members = shapes.map((shape) => {
-    // Omit over a signature bag stays a bag: named members filter out,
-    // the open bag behind them survives.
-    const properties = {};
-    for (const key of Object.keys(shape.properties ?? {})) {
-      if (wanted.has(key) === (name === 'Pick')) {
-        properties[key] = shape.properties[key];
-      }
-    }
-    return withSignatures(shape, properties);
-  });
   const out = members.length === 1 ? members[0] : {
     type: 'union',
     members,
@@ -715,20 +684,9 @@ function keysOfUtility(name, args, warn, depth) {
     return;
   }
   if (name === 'Pick') {
-    // Pick keys are K, intersected with the base when resolvable.
-    const _names = keyNames(keys, warn, depth);
-    if (!_names) {
-      return;
-    }
-    if (target === undefined) {
-      return _names;
-    }
-    const _base = resolveKeys(target, warn, depth + 1);
-    if (!_base) {
-      return _names;
-    }
-    const valid = new Set(_base);
-    return _names.filter(key => valid.has(key));
+    // The listed keys exist in the target, or the type itself is an error.
+    const listed = recordKeys(keys, warn, depth + 1);
+    return listed?.filter((key) => typeof key !== 'object');
   }
   if (target === undefined) {
     return;
@@ -740,12 +698,8 @@ function keysOfUtility(name, args, warn, depth) {
   if (name === 'Partial') {
     return [...base];
   }
-  const names = keyNames(keys, warn, depth);
-  if (!names) {
-    return;
-  }
-  const wanted = new Set(names);
-  return base.filter(key => !wanted.has(key));
+  const omitted = recordKeys(keys, warn, depth + 1);
+  return omitted && base.filter((key) => !coversKey(omitted, key));
 }
 /**
  * @example

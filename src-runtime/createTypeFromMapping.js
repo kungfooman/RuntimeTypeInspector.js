@@ -1,9 +1,13 @@
-import {withQuotedKeys} from './withQuotedKeys.js';
-import {substituteType} from "./substituteType.js";
-import {deepFreeze    } from "./deepFreeze.js";
-import {versionedCache} from "./memoize.js";
-import {canonicalKey  } from "./canonicalKey.js";
-import {getTypeKeys   } from "./getTypeKeys.js";
+import {coversKey        } from './coversKey.js';
+import {recordKeys       } from './recordKeys.js';
+import {resolveObjectSide} from './resolveObjectSide.js';
+import {shapeOfKeys      } from './shapeOfKeys.js';
+import {withQuotedKeys   } from './withQuotedKeys.js';
+import {substituteType   } from "./substituteType.js";
+import {deepFreeze       } from "./deepFreeze.js";
+import {versionedCache   } from "./memoize.js";
+import {canonicalKey     } from "./canonicalKey.js";
+import {getTypeKeys      } from "./getTypeKeys.js";
 import {typedefs, typedefVersion} from "./registerTypedef.js";
 import {classVersion} from "./registerClass.js";
 import {evaluateCondition, extendsCheck, literalType} from "./evaluateCondition.js";
@@ -211,7 +215,17 @@ function createTypeFromMapping(expect, warn) {
  */
 function instantiateMapping(expect, warn) {
   const {iterable, element, result, nameType, question, readonly} = expect;
-  const typeKeys = getTypeKeys(iterable, warn);
+  // Arrays keep their own keys out of a mapped type, everything else maps
+  // whole kinds of keys to index signatures.
+  const isKeyof = iterable?.type === 'keyof';
+  const isList = isKeyof && !resolveObjectSide(iterable.argument, () => undefined);
+  const keys = isList ? getTypeKeys(iterable, warn) : recordKeys(iterable, warn);
+  // `keyof` keeps the properties next to a signature, in a union written out
+  // the whole kind takes them in.
+  const kindsOnly = keys?.filter((key) => typeof key === 'object');
+  const typeKeys = isKeyof ? keys : keys?.filter((key) => (
+    typeof key === 'object' || !coversKey(kindsOnly, key)
+  ));
   if (!typeKeys) {
     warn('validateMapping: missing typeKeys');
     return;
@@ -219,8 +233,10 @@ function instantiateMapping(expect, warn) {
   /** @type {Record<string, import('./validateType.js').Type>} */
   const properties = {};
   const kinds = [];
+  const open = new Map();
   for (const typeKey of typeKeys) {
-    const keyType = literalType(typeKey);
+    const isOpen = typeof typeKey === 'object';
+    const keyType = isOpen ? typeKey.atomType ?? typeKey : literalType(typeKey);
     let propType = flattenRest(substituteType(result, element, keyType, warn));
     if (propType && propType.type === 'indexedAccess') {
       // Eagerly resolve concrete indexed access so flags (`optional`,
@@ -242,7 +258,7 @@ function instantiateMapping(expect, warn) {
     }
     propType = applyQuestionModifier(propType, question);
     propType = applyReadonlyModifier(propType, readonly);
-    let propKey = stripQuotes(typeKey);
+    let propKey = typeKey;
     // Inference fallback (`createMappingForValue`) sets `keepDropped`: tsc
     // checks every source value against an inferred homomorphic target and
     // never excess-checks it, so keys the `as` clause would drop stay with
@@ -292,12 +308,18 @@ function instantiateMapping(expect, warn) {
         }
       }
     }
+    if (typeof propKey === 'object') {
+      open.set(propKey, propType);
+      continue;
+    }
     properties[propKey] = propType;
     kinds.push(propKey);
   }
+  const {indexSignatures} = shapeOfKeys([...open.keys()], (key) => open.get(key));
   return withQuotedKeys({
     type: 'object',
     properties,
+    indexSignatures,
     optional: false,
   }, kinds);
 }

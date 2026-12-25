@@ -1,6 +1,5 @@
-import {getTypeKeys         } from './getTypeKeys.js';
+import {selectKeys          } from './selectKeys.js';
 import {instantiateReference} from './instantiateReference.js';
-import {stripKey            } from './stripKey.js';
 import {resolveObjectSide   } from './resolveObjectSide.js';
 /**
  * Materializes Pick/Omit/Partial/Required to object shapes for indexed access.
@@ -45,20 +44,6 @@ function materializeUtility(target, warn, depth) {
   if (!resolved || !resolved.properties) {
     return;
   }
-  const names = getTypeKeys(keys, warn);
-  if (!Array.isArray(names)) {
-    return;
-  }
-  const wanted = new Set(names.map((name) => String(stripKey(name))));
-  const properties = {};
-  for (const key of Object.keys(resolved.properties)) {
-    if (wanted.has(key) === (target.name === 'Pick')) {
-      properties[key] = resolved.properties[key];
-    }
-  }
-  return {
-    type: 'object',
-    properties,
-  };
+  return selectKeys(resolved, target.name, keys, warn, depth + 1);
 }
 export {materializeUtility};

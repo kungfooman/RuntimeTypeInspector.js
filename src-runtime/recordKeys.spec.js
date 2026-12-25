@@ -21,8 +21,9 @@ function testFixedKeys() {
   const numbers = standsFor("0 | '1'", [0, '1']);
   const named = standsFor('RecordKeysMore', ['a', 'b', 0]);
   const keys = standsFor('keyof {a: 1, 0: 1}', [0, 'a']);
+  const property = standsFor("{names: RecordKeysNames}['names']", ['a', 'b']);
   const template = standsFor("`x-${RecordKeysNames}`", ['x-a', 'x-b']); // eslint-disable-line no-template-curly-in-string
-  return literal && numbers && named && keys && template;
+  return literal && numbers && named && keys && property && template;
 }
 // `string` and `number` name no key but a kind, and `never` names nothing.
 function testKinds() {
@@ -50,7 +51,16 @@ function testUnknownKeys() {
   const part = standsFor("'a' | RecordKeysNowhere", undefined);
   return part && standsFor('RecordKeysLoop', undefined);
 }
+// `PropertyKey` is every name and number. Symbols never show up as names, so
+// they add nothing, and open templates stay next to the texts they contain.
+function testOtherKinds() {
+  const keys = recordKeys(expandType("PropertyKey | symbol | `a${'b' | string}`"), silent); // eslint-disable-line no-template-curly-in-string
+  const [text, number, fixed, open] = keys;
+  const kinds = text.atomType === 'string' && number.atomType === 'number';
+  return keys.length === 4 && kinds && fixed === 'ab' && open.types.length === 1;
+}
 export const tests = [
+  testOtherKinds,
   testFixedKeys,
   testKinds,
   testExclude,
