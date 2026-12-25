@@ -46,16 +46,93 @@ class Tokenizer {
    * @returns {string | Tensor | number[]| number[][]} The tokenized output.
    */
   apply_chat_template(conversation, {
-    chat_template = null,
-    add_generation_prompt = false,
-    tokenize = true,
-    padding = false,
-    truncation = false,
-    max_length = null,
-    return_tensor = true,
-    tokenizer_kwargs = {},
+    chat_template = inspectDefault(null, {
+      "type": "atom",
+      "atomType": "string",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    add_generation_prompt = inspectDefault(false, {
+      "type": "atom",
+      "atomType": "boolean",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    tokenize = inspectDefault(true, {
+      "type": "atom",
+      "atomType": "boolean",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    padding = inspectDefault(false, {
+      "type": "atom",
+      "atomType": "boolean",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    truncation = inspectDefault(false, {
+      "type": "atom",
+      "atomType": "boolean",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    max_length = inspectDefault(null, {
+      "type": "atom",
+      "atomType": "number",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    return_tensor = inspectDefault(true, {
+      "type": "atom",
+      "atomType": "boolean",
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
+    tokenizer_kwargs = inspectDefault({}, {
+      "type": "object",
+      "properties": {},
+      "optional": true
+    }, [], 'Tokenizer#apply_chat_template', 'options'),
 ...kwargs
-} = {}) {
+} = inspectDefault({}, {
+    "type": "object",
+    "properties": {
+      "chat_template": {
+        "type": "atom",
+        "atomType": "string",
+        "optional": true
+      },
+      "add_generation_prompt": {
+        "type": "atom",
+        "atomType": "boolean",
+        "optional": true
+      },
+      "tokenize": {
+        "type": "atom",
+        "atomType": "boolean",
+        "optional": true
+      },
+      "padding": {
+        "type": "atom",
+        "atomType": "boolean",
+        "optional": true
+      },
+      "truncation": {
+        "type": "atom",
+        "atomType": "boolean",
+        "optional": true
+      },
+      "max_length": {
+        "type": "atom",
+        "atomType": "number",
+        "optional": true
+      },
+      "return_tensor": {
+        "type": "atom",
+        "atomType": "boolean",
+        "optional": true
+      },
+      "tokenizer_kwargs": {
+        "type": "object",
+        "properties": {},
+        "optional": true
+      }
+    },
+    "optional": false
+  }, [], 'Tokenizer#apply_chat_template', 'options')) {
     if (!inspectType(conversation, {
       "type": "array",
       "elementType": "Message",
@@ -63,59 +140,51 @@ class Tokenizer {
     }, 'Tokenizer#apply_chat_template', 'conversation')) {
       youCanAddABreakpointHere();
     }
-    if (!inspectType(chat_template, {
-      "type": "atom",
-      "atomType": "string",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(add_generation_prompt, {
-      "type": "atom",
-      "atomType": "boolean",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(tokenize, {
-      "type": "atom",
-      "atomType": "boolean",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(padding, {
-      "type": "atom",
-      "atomType": "boolean",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(truncation, {
-      "type": "atom",
-      "atomType": "boolean",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(max_length, {
-      "type": "atom",
-      "atomType": "number",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(return_tensor, {
-      "type": "atom",
-      "atomType": "boolean",
-      "optional": true
-    }, 'Tokenizer#apply_chat_template', 'options')) {
-      youCanAddABreakpointHere();
-    }
-    if (!inspectType(tokenizer_kwargs, {
+    if (arguments[1] !== undefined && !inspectType(arguments[1], {
       "type": "object",
-      "properties": {},
-      "optional": true
+      "properties": {
+        "chat_template": {
+          "type": "atom",
+          "atomType": "string",
+          "optional": true
+        },
+        "add_generation_prompt": {
+          "type": "atom",
+          "atomType": "boolean",
+          "optional": true
+        },
+        "tokenize": {
+          "type": "atom",
+          "atomType": "boolean",
+          "optional": true
+        },
+        "padding": {
+          "type": "atom",
+          "atomType": "boolean",
+          "optional": true
+        },
+        "truncation": {
+          "type": "atom",
+          "atomType": "boolean",
+          "optional": true
+        },
+        "max_length": {
+          "type": "atom",
+          "atomType": "number",
+          "optional": true
+        },
+        "return_tensor": {
+          "type": "atom",
+          "atomType": "boolean",
+          "optional": true
+        },
+        "tokenizer_kwargs": {
+          "type": "object",
+          "properties": {},
+          "optional": true
+        }
+      },
+      "optional": false
     }, 'Tokenizer#apply_chat_template', 'options')) {
       youCanAddABreakpointHere();
     }

@@ -1,3 +1,4 @@
+import {deepEqualType} from './deepEqualType.js';
 import {stringifyType} from './stringifyType.js';
 import {expandType   } from '../src-transpiler/expandType.js';
 // Objects with tuple props stringify in TS notation (issue 154).
@@ -295,7 +296,16 @@ function testMappingModifierMatrix() {
   }
   return true;
 }
+// A message must show a key in the kind the type has, because `0` and `'0'`
+// are different keys to `keyof`.
+function testNumericKeysKeepTheirKind() {
+  const source = "{0: string, '1': string, a: string, 'b-c': string}";
+  const printed = stringifyType(expandType(source));
+  const again = expandType(printed);
+  return deepEqualType(again, expandType(source));
+}
 export const tests = [
+  testNumericKeysKeepTheirKind,
   testIssue154,
   testIssue154PrettyNonNormalized,
   testRestKept,

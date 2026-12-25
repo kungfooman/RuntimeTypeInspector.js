@@ -21,6 +21,13 @@
         "legs": 0,
         "$type": "Animal"
       }
+    },
+    {
+      "loc": "takeOmitDog",
+      "name": "x",
+      "value": {
+        "legs": "x"
+      }
     }
   ]
 }

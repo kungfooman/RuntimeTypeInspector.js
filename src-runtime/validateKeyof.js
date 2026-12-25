@@ -1,6 +1,5 @@
-import {getTypeKeys          } from "./getTypeKeys.js";
-import {typedefs             } from "./registerTypedef.js";
-import {createTypeFromMapping} from "./createTypeFromMapping.js";
+import {coversKey} from './coversKey.js';
+import {keyofKeys} from './keyofKeys.js';
 /**
  * @typedef {object} Keyof
  * @property {'keyof'} iterable - The type.
@@ -17,52 +16,11 @@ import {createTypeFromMapping} from "./createTypeFromMapping.js";
  * @returns {boolean} Boolean indicating if a type is correct.
  */
 function validateKeyof(value, expect, loc, name, critical, warn, depth) {
-  let {argument} = expect;
-  if (typeof argument === 'string' && typedefs[argument]) {
-    argument = typedefs[argument];
-  }
-  if (argument && argument.type === 'mapping') {
-    // Materialize mapped types (e.g. ComponentMap) before reading keys.
-    // A directly self-referential mapping terminates via the missing-keys
-    // fallback instead of looping: materialization needs strictly smaller types.
-    const materialized = createTypeFromMapping(argument, warn);
-    if (!materialized) {
-      return false;
-    }
-    argument = materialized;
-  }
-  if (argument && argument.type === 'union' && Array.isArray(argument.members)) {
-    // `keyof (A | B)` reads the keys common to every member: tsc
-    // intersects member keys, never concatenates them, so a name counts
-    // only when each member carries it. Any unresolvable member fails
-    // the whole check closed, like the shared path below does.
-    let common;
-    for (const member of argument.members) {
-      const sub = getTypeKeys(member, warn);
-      if (!sub) {
-        return false;
-      }
-      if (common === undefined) {
-        common = new Set(sub);
-      } else {
-        for (const key of common) {
-          if (!sub.includes(key)) {
-            common.delete(key);
-          }
-        }
-      }
-    }
-    const ret = common !== undefined && common.has(value);
-    if (!ret) {
-      warn(`Key '${value}' isn't in keys.`, {value});
-    }
-    return ret;
-  }
-  const keys = getTypeKeys(argument, warn);
+  const keys = keyofKeys(expect.argument, warn);
   if (!keys) {
     return false;
   }
-  const ret = keys.includes(value);
+  const ret = ['string', 'number'].includes(typeof value) && coversKey(keys, value);
   if (!ret) {
     warn(`Key '${value}' isn't in keys.`, {value, keys});
   }

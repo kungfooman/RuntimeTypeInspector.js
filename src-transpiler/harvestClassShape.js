@@ -1,3 +1,4 @@
+import {isQuotedNumber      } from './isQuotedNumber.js';
 import {extractCurlyContent } from './extractCurlyContent.js';
 import {parseJSDocDocument  } from './jsdoc-parsing-depfree/parseJSDocDocument.js';
 import {inferTypeFromDefault} from './inferTypeFromDefault.js';
@@ -56,7 +57,7 @@ function tagType(comment, tag, expandType) {
   }
 }
 /**
- * Reads a static property name: identifiers and string literals, including
+ * Reads a static property name: identifiers, string and number literals, including
  * computed `['name']` forms. Anything dynamic yields undefined.
  * @param {*} key - Babel key node.
  * @param {boolean} computed - Whether the key position is computed.
@@ -69,8 +70,8 @@ function keyName(key, computed) {
   if (key.type === 'Identifier' && !computed) {
     return key.name;
   }
-  if (key.type === 'StringLiteral') {
-    return key.value;
+  if (key.type === 'StringLiteral' || key.type === 'NumericLiteral') {
+    return String(key.value);
   }
 }
 /**
@@ -415,6 +416,8 @@ function harvestClassShape(node, {expandType, warn}) {
     warn,
     className,
   };
+  /** @type {string[]} */
+  const quotedKeys = [];
   let ctor = null;
   for (const el of node.body.body) {
     if (el.type === 'ClassPrivateProperty' || el.type === 'ClassPrivateMethod') {
@@ -423,6 +426,9 @@ function harvestClassShape(node, {expandType, warn}) {
     const name = keyName(el.key, el.computed);
     if (name === undefined) {
       continue;
+    }
+    if (el.key.type === 'StringLiteral' && isQuotedNumber(`'${name}'`)) {
+      quotedKeys.push(name);
     }
     if (el.type === 'ClassProperty' || el.type === 'PropertyDefinition') {
       if (el.static || el.declare) {
@@ -507,6 +513,7 @@ function harvestClassShape(node, {expandType, warn}) {
     shape: {
       type: 'object',
       properties,
+      ...quotedKeys.length ? {quotedKeys} : {},
     },
   };
 }

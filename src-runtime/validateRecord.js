@@ -1,4 +1,5 @@
-import {recurse} from "./validators.js";
+import {recordShape} from './recordShape.js';
+import {recurse    } from "./validators.js";
 /**
  * @param {*} value - The actual value that we need to validate.
  * @param {*} expect - The supposed type information of said value.
@@ -19,38 +20,22 @@ function validateRecord(value, expect, loc, name, critical, warn, depth) {
     warn(`> validateType> record> expected object, not '${value}'`);
     return false;
   }
+  // `string` takes every name, so large records skip the way through a shape.
+  const isText = key === 'string';
+  const shape = isText ? undefined : recordShape(expect);
+  if (shape) {
+    return recurse(value, shape, loc, name, critical, warn, depth + 1);
+  }
   for (const prop of Object.keys(value)) {
     const nameKey = `${name}['${prop}']`;
-    // Runtime keys are always strings: `string` (and `any`-family) keys
-    // need no check, `number` needs a canonical match (`'0'` passes,
-    // `'a'` fails) since `recurse` would compare string against number,
-    // and everything else (unions, literals, typedefs, templates)
-    // validates each key like a value.
-    if (key === 'number' || typeof key === 'number') {
-      const ok = typeof key === 'number' ? prop === String(key) : String(Number(prop)) === prop;
-      if (ok === false) {
-        warn(`> validateType> record> key '${prop}' is no number.`, {
-          expect: key,
-          value: prop,
-        });
-        return false;
-      }
-    } else {
-      const isAnyKey = key === undefined || key === 'any' || key === 'unknown' || key === '*';
-      const isStringKey = key === 'string';
-      if (isAnyKey === false && isStringKey === false) {
-        const keyOk = recurse(prop, key, loc, nameKey, critical, warn, depth + 1);
-        if (keyOk === false) {
-          warn(
-            `> validateType> record> key '${prop}' has an invalid type.`,
-            {
-              expect: key,
-              value: prop,
-            },
-          );
-          return false;
-        }
-      }
+    // Other keys that are no plain list, like `Uppercase<string>`, validate
+    // like a value.
+    if (!isText && !recurse(prop, key, loc, nameKey, critical, warn, depth + 1)) {
+      warn(`> validateType> record> key '${prop}' has an invalid type.`, {
+        expect: key,
+        value: prop,
+      });
+      return false;
     }
     const valueKey = value[prop];
     if (val === undefined) {

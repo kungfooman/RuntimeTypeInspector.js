@@ -23,7 +23,7 @@ class OverloadFields {
           },
           "templates": {}
         }
-      ], 'OverloadFields#action', 'arguments')) {
+      ], 'OverloadFields#action', 'arguments', 1)) {
         youCanAddABreakpointHere();
       }
         return typeof value === 'number' ? value : 0;
@@ -56,7 +56,7 @@ class OverloadFields {
           },
           "templates": {}
         }
-      ], 'OverloadFields.action', 'arguments')) {
+      ], 'OverloadFields.action', 'arguments', 1)) {
         youCanAddABreakpointHere();
       }
         return typeof value === 'number' ? value : 0;
@@ -89,7 +89,7 @@ class OverloadFields {
           },
           "templates": {}
         }
-      ], 'OverloadFields##privateAction', 'arguments')) {
+      ], 'OverloadFields##privateAction', 'arguments', 1)) {
         youCanAddABreakpointHere();
       }
         return typeof value === 'number' ? value : 0;
@@ -122,7 +122,7 @@ class OverloadFields {
         },
         "templates": {}
       }
-    ], 'OverloadFields#dynamicField', 'arguments')) {
+    ], 'OverloadFields#dynamicField', 'arguments', 1)) {
       youCanAddABreakpointHere();
     }
       return typeof value === 'number' ? value : 0;

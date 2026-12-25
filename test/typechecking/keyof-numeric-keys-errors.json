@@ -1,0 +1,104 @@
+{
+  "throws": [
+    {
+      "loc": "plainKey",
+      "name": "key",
+      "value": "0"
+    },
+    {
+      "loc": "plainKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "utilityKey",
+      "name": "key",
+      "value": "0"
+    },
+    {
+      "loc": "omittedKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "omittedKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "sharedKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "escapedKey",
+      "name": "value",
+      "value": {
+        "it's": 1
+      }
+    },
+    {
+      "loc": "recordKeys",
+      "name": "value",
+      "value": {
+        "0": "a",
+        "1": 2
+      }
+    },
+    {
+      "loc": "indexedValue",
+      "name": "value",
+      "value": 5
+    },
+    {
+      "loc": "propertyKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "propertiesKey",
+      "name": "key",
+      "value": "b"
+    },
+    {
+      "loc": "presentKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "eitherKey",
+      "name": "key",
+      "value": 0
+    },
+    {
+      "loc": "listKey",
+      "name": "key",
+      "value": "2"
+    },
+    {
+      "loc": "recordKey",
+      "name": "key",
+      "value": 0
+    },
+    {
+      "loc": "openKey",
+      "name": "key",
+      "value": "a"
+    },
+    {
+      "loc": "slotKey",
+      "name": "key",
+      "value": "0"
+    },
+    {
+      "loc": "slotKey",
+      "name": "key",
+      "value": 1
+    },
+    {
+      "loc": "namedSlotKey",
+      "name": "key",
+      "value": "missing"
+    }
+  ]
+}

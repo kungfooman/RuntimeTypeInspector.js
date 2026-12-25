@@ -1,6 +1,9 @@
 import ts from 'typescript';
 import {isExpandedObject    } from './isExpandedObject.js';
 import {isIndexSignatureNode} from './isIndexSignatureNode.js';
+import {isQuotedNumber      } from './isQuotedNumber.js';
+import {literalSource       } from './literalSource.js';
+import {propertyKeyName     } from './propertyKeyName.js';
 /** @import {ExpandedType, ExpandConditionNode, ExpandMappingNode} from './expandedType.js' */
 /** @import {ExpandParameterNode, ExpandTupleMemberNode} from './expandedType.js' */
 /** @import {ExpandIndexSignatureNode, ExpandObjectNode} from './expandedType.js' */
@@ -529,6 +532,8 @@ function toSourceTS(node) {
       }
       /** @type {Object<string, ExpandedType>} */
       const properties = {};
+      /** @type {string[]} */
+      const quotedKeys = [];
       /** @type {ExpandIndexSignatureNode[] | undefined} */
       let indexSignatures;
       /**
@@ -546,7 +551,8 @@ function toSourceTS(node) {
           if (!ts.isPropertySignature(member)) {
             throw Error("Impossible");
           }
-          const name = toSourceTS(member.name);
+          const keySource = toSourceTS(member.name);
+          const name = propertyKeyName(keySource);
           /** @type {ExpandedType} */
           let type = toSourceTS(member.type) ?? 'any';
           if (member.questionToken) {
@@ -574,6 +580,9 @@ function toSourceTS(node) {
           }
           if (typeof name === 'string') {
             properties[name] = type;
+            if (isQuotedNumber(keySource)) {
+              quotedKeys.push(name);
+            }
           }
         } else {
           console.warn('TypeLiteral: unhandled member', member);
@@ -591,6 +600,9 @@ function toSourceTS(node) {
       }
       if (indexSignatures) {
         ret.indexSignatures = indexSignatures;
+      }
+      if (quotedKeys.length) {
+        ret.quotedKeys = quotedKeys;
       }
       return ret;
     }
@@ -646,8 +658,9 @@ function toSourceTS(node) {
     // ts.SyntaxKind[parseType("*").kind] === 'JSDocAllType'
     case JSDocAllType:
     case ThisType:
-    case StringLiteral:
       return node.getText();
+    case StringLiteral:
+      return literalSource(node.getText());
     case TrueKeyword:
       return true;
     case FalseKeyword:

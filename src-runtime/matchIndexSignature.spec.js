@@ -1,3 +1,6 @@
+import {expandType} from '../src-transpiler/expandType.js';
+import './resolveTemplateLiteralCandidates.js';
+import './validateType.js';
 import {matchIndexSignature} from './matchIndexSignature.js';
 function testStringMatchesAll() {
   // String parameters cover every key, like TypeScript's string index.
@@ -103,7 +106,20 @@ function testUnknownShapes() {
   }
   return matchIndexSignature(null, 'a') === undefined;
 }
+// A template signature takes the names it matches and wins over a text one,
+// and a signature can list several kinds.
+function testTemplateSignature() {
+  const shape = expandType('{[name: string]: 1, [data: `data-${string}`]: 2}'); // eslint-disable-line no-template-curly-in-string
+  const digits = expandType('{[digits: `n${number}` | number]: 3}'); // eslint-disable-line no-template-curly-in-string
+  const isData = matchIndexSignature(shape, 'data-x').indexType === 2;
+  const isOther = matchIndexSignature(shape, 'x').indexType === 1;
+  const isDigits = ['7', 'n7'].every((key) => matchIndexSignature(digits, key)?.indexType === 3);
+  const onlyData = expandType('{[data: `data-${string}`]: 2}'); // eslint-disable-line no-template-curly-in-string
+  const isStrict = !matchIndexSignature(digits, 'x') && !matchIndexSignature(onlyData, '7');
+  return isData && isOther && isDigits && isStrict;
+}
 const tests = [
+  testTemplateSignature,
   testStringMatchesAll,
   testNumberMatchesNumericOnly,
   testNumericPrefersNumber,

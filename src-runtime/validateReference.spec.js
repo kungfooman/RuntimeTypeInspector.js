@@ -1,3 +1,4 @@
+import {runChecks     } from '../src-transpiler/runChecks.js';
 import {validateType  } from './validateType.js';
 import {validators    } from './validators.js';
 import {substituteType} from './substituteType.js';
@@ -533,7 +534,90 @@ function testConstrainedGenericAcceptsSatisfaction() {
     bumpTypedefVersion();
   }
 }
+// A number names a property like a quoted name does, alone or in a union, so
+// Pick has to require it and Omit has to forbid it.
+function testNumericKeysInUtilities() {
+  const shape = '{0: string, a: number}';
+  const check = (source, value) => (
+    validateType(value, expandType(source), 'loc', 'name', true, () => undefined, 0)
+  );
+  const text = {
+    0: 'x',
+  };
+  const wrong = {
+    0: 1,
+  };
+  const rest = {
+    a: 1,
+  };
+  return [`Pick<${shape}, 0>`, `Pick<${shape}, 0 | 'gone'>`].every((source) => (
+    check(source, text) && !check(source, wrong) && !check(source, {})
+  )) && check(`Omit<${shape}, 0>`, rest) && check(`Partial<Pick<${shape}, 0>>`, text) &&
+    !check(`Partial<Pick<${shape}, 0>>`, wrong);
+}
+// Pick requires and Omit forbids the same keys, however the list is written.
+function testNamedKeysInUtilities() {
+  registerTypedef('ReferenceKeyNames', expandType("'a' | 'b'"));
+  const shape = '{a: 1, b: 1, c: 1}';
+  const check = (source, value) => (
+    validateType(value, expandType(source), 'loc', 'name', true, () => undefined, 0)
+  );
+  const all = {
+    a: 1,
+    b: 1,
+    c: 1,
+  };
+  const last = {
+    c: 1,
+  };
+  const mixed = `Pick<${shape}, ReferenceKeyNames | 'c'>`;
+  const excluded = `Pick<${shape}, Exclude<keyof ${shape}, ReferenceKeyNames>>`;
+  const omitted = `Omit<${shape}, Exclude<keyof ${shape}, 'c'>>`;
+  const isRequired = check(mixed, all) && !check(mixed, last) && !check(excluded, {});
+  return isRequired && check(excluded, last) && check(omitted, last);
+}
+// A subclass has the members of its base, so Pick requires them and Omit
+// keeps them, although the subclass itself does not mention them.
+function testInheritedMembersInUtilities() {
+  const src = `
+    class ReferenceBase {
+      size = 1;
+      grow() {}
+    }
+    class ReferenceSub extends ReferenceBase {
+      title = 'text';
+    }
+    /** @param {Pick<ReferenceSub, 'size'>} value - The value. */
+    function pick(value) {}
+    /** @param {Omit<ReferenceSub, 'grow'>} value - The value. */
+    function omit(value) {}
+    /** @param {keyof Pick<ReferenceSub, 'size'>} value - The value. */
+    function key(value) {}
+  `;
+  return runChecks(src, 'pick, omit, key', (scope, {hits}) => {
+    const {pick, omit, key} = scope;
+    const before = hits.length;
+    pick({
+      size: 1,
+    });
+    omit({
+      size: 1,
+      title: 'a',
+    });
+    key('size');
+    const afterValid = hits.length;
+    pick({});
+    omit({
+      title: 'a',
+    });
+    key('title');
+    return afterValid === before && hits.length === before + 3;
+  });
+}
 export const tests = [
+  testInheritedMembersInUtilities,
+  testNamedKeysInUtilities,
+  testNumericKeysInUtilities,
   testIssue241ArrayLikeValid,
   testIssue241ArrayLikeInvalid,
   testArrayLikeObject,

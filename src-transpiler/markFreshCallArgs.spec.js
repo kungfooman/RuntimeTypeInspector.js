@@ -92,7 +92,15 @@ function testRepeatedCallsScale() {
   const out = wrapped(src);
   return out === new Stringifier().toSource(parse(src, parserOptions)) && Date.now() - began < 5000;
 }
+// A function used as a default has calls of its own, and those take fresh
+// literals wherever the function stands.
+function testCallInDefaultFunctionWraps() {
+  const plain = wrapped('function run(make = () => g({a: 1})) {}');
+  const nested = wrapped('function run({make = () => g({a: 1})}) {}');
+  return [plain, nested].every((out) => out.includes('g(markFresh({'));
+}
 export const tests = [
+  testCallInDefaultFunctionWraps,
   testDirectObjectWraps,
   testStaleFormsUntouched,
   testNestedLiteralWraps,
