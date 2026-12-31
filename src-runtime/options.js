@@ -37,6 +37,12 @@ const options = {
    */
   checkInfinity: true,
   /**
+   * How many nested types a check follows. Everything deeper is accepted
+   * without a check. One level of data uses about five, because arrays,
+   * unions and type names count as well.
+   */
+  depthLimit: 64,
+  /**
    * Excess keys fail only on fresh object literals, matching `tsc`
    * (a stale variable or class instance passes structurally).
    * Kept as a legacy alias so old `setOptions({exactObjects})`

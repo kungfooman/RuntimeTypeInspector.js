@@ -21,15 +21,15 @@ function testNumberInObjectBypassesCustomValidations() {
     customValidations.length = 0;
   }
 }
-function testInstrumentedValidatorReentersAndBreaksValidCheck() {
+function testInstrumentedValidatorReenters() {
   // Hazard documentation: if a custom validator itself carries transpiled `inspectType`
   // prologue checks (what the backticked `@ignoreRTI` miss produces), every outer check
-  // re-enters the validator via `validateType`, hits the depth guard, and a perfectly
-  // valid `42:number` check fails spuriously. The call count proves the re-entry loop.
+  // re-enters the validator via `validateType` until the depth limit ends the loop.
+  // That is slow, which the call count proves, but the valid value still passes.
   let calls = 0;
   const instrumented = (value, expect, loc, name, critical, warn, depth) => {
     calls++;
-    if (calls > 60) {
+    if (calls > 200) {
       throw new Error('runaway validator recursion');
     }
     return validateType(value, 'any', 'validate', 'value', true, silent, depth + 1);
@@ -37,14 +37,14 @@ function testInstrumentedValidatorReentersAndBreaksValidCheck() {
   customValidations.push(instrumented);
   try {
     const ret = validateType(42, 'number', 'someLoc', 'someArg', true, silent, 0);
-    return calls > 1 && ret === false;
+    return calls > 1 && ret === true;
   } finally {
     customValidations.length = 0;
   }
 }
 function testValidatorRemovalRestoresBehavior() {
   // After the instrumented validator is unregistered the same valid check passes again,
-  // proving the failure above came from validator re-entry and left no global state behind.
+  // proving that the re-entry above left no global state behind.
   const instrumented = (value, expect, loc, name, critical, warn, depth) => validateType(value, 'any', 'v', 'w', true, silent, depth + 1);
   customValidations.push(instrumented);
   customValidations.length = 0;
@@ -52,6 +52,6 @@ function testValidatorRemovalRestoresBehavior() {
 }
 export const tests = [
   testNumberInObjectBypassesCustomValidations,
-  testInstrumentedValidatorReentersAndBreaksValidCheck,
+  testInstrumentedValidatorReenters,
   testValidatorRemovalRestoresBehavior,
 ];

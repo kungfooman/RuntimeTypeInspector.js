@@ -1,5 +1,7 @@
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
-import {classes} from "./registerClass.js";
+import {classes       } from "./registerClass.js";
+import {canonicalKey  } from "./canonicalKey.js";
+import {checkNamedType} from "./checkNamedType.js";
 import {validators, recurse} from "./validators.js";
 import {isFresh                    } from "./freshObjects.js";
 import {createTypeFromMapping      } from "./createTypeFromMapping.js";
@@ -1388,13 +1390,22 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
       // Generic typedef: instantiate via the shared memoized path instead of
       // cloning the whole tower per value (pure substitution, frozen once).
       const instance = instantiateReference(expect, warn);
-      return recurse(value, instance, loc, name, critical, warn, depth + 1);
+      const argsKey = canonicalKey(args);
+      return checkNamedType(
+        value,
+        argsKey === undefined ? undefined : `${refName}<${argsKey}>`,
+        () => recurse(value, instance, loc, name, critical, warn, depth + 1),
+      );
     }
     if (args?.length) {
       const message = `Generic typedef '${refName}' with type arguments isn't supported yet.`;
       warn(`${message} Validating against raw typedef.`, {expect});
     }
-    return recurse(value, typedefs[refName], loc, name, critical, warn, depth + 1);
+    return checkNamedType(
+      value,
+      refName,
+      () => recurse(value, typedefs[refName], loc, name, critical, warn, depth + 1),
+    );
   }
   if (classes[refName]) {
     // A class reference with type arguments (e.g. three.js's `Node<vec4>`,

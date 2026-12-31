@@ -30,7 +30,7 @@ function validateIntersection(value, expect, loc, name, critical, warn, depth) {
   const isObject = value !== null && typeof value === 'object' && !Array.isArray(value);
   const isNominal = (member) => typeof member === 'string' && classes[member];
   if (isObject && !members.some(isNominal)) {
-    const shapes = members.map((member) => resolveObject(member, warn, depth + 1));
+    const shapes = members.map((member) => resolveObject(member, warn, 0));
     if (shapes.every((shape) => shape && shape.type === 'object' && shape.properties)) {
       checking = shapes.map((shape, i) => {
         const extra = {};

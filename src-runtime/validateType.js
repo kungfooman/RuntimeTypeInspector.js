@@ -117,9 +117,9 @@ if (options.checkStats) {
  * @returns {boolean} Returns wether `value` is in the shape of `expect`.
  */
 function validateType(value, expect, loc, name, critical = true, warn, depth) {
-  if (depth > 16) {
-    warn('Exceeded recursive depth limit.');
-    return false;
+  if (depth > options.depthLimit) {
+    // Too deep to look further, which says nothing about the value.
+    return true;
   }
   if (!options.strictNullChecks && (value === null || value === undefined)) {
     return true;
