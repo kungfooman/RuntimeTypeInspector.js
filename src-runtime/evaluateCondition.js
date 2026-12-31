@@ -310,13 +310,13 @@ function extendsCheck(check, target) {
       return decided;
     }
     if (check && check.type === 'intersection' && Array.isArray(check.members)) {
-      // `(A & B) extends target` holds iff either member extends it.
-      for (const member of check.members) {
-        if (extendsCheck(member, target) === true) {
-          return true;
-        }
+      // `(A & B) extends target` holds when either member extends it. Objects
+      // can also fit only together, which stays undecided here.
+      const results = check.members.map((member) => extendsCheck(member, target));
+      if (results.includes(true)) {
+        return true;
       }
-      return false;
+      return results.includes(undefined) ? undefined : false;
     }
     if (target && target.type === 'keyof') {
       // `check extends keyof T` reads the key names first, then decides

@@ -365,7 +365,15 @@ function testBooleanLiteralCondition() {
   }
   return true;
 }
+// We want: an intersection to pass the bound `object`, because only a member
+// that surely fails may decide, and an object against `object` stays open.
+function testIntersectionAgainstObject() {
+  clearTypedefs();
+  const decide = (type, bound) => evaluateCondition(expandType(type), expandType(bound), warn);
+  return decide('{a: 1} & {b?: 1}', 'object') !== false && decide('"a" & string', 'number') === false;
+}
 export const tests = [
+  testIntersectionAgainstObject,
   testBooleanLiteralCondition,
   testMissingIndexedAccessKeyFailsClosed,
   testBareRuntimeClassIndexedAccess,
