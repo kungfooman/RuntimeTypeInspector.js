@@ -1,6 +1,37 @@
-import {recurse      } from "./validators.js";
-import {classes      } from "./registerClass.js";
-import {resolveObject} from "./getTypeKeys.js";
+import {recurse       } from "./validators.js";
+import {classes       } from "./registerClass.js";
+import {resolveObject } from "./getTypeKeys.js";
+import {unionMembersOf} from "./unionMembersOf.js";
+/**
+ * Checks an array, a function or a primitive against one member. The object
+ * types in `number[] & {a?: string}` only describe some of its properties, so
+ * neither other properties nor a missing optional one is a mistake.
+ * @param {*} value - The value, but not a plain object.
+ * @param {*} member - The member of the intersection.
+ * @param {string} loc - String like `BoundingBox#compute`
+ * @param {string} name - Name of the argument
+ * @param {boolean} critical - Only `false` for unions.
+ * @param {console["warn"]} warn - Function to warn with.
+ * @param {number} depth - The depth to detect recursion.
+ * @returns {boolean} Boolean indicating if a type is correct.
+ */
+function checkMember(value, member, loc, name, critical, warn, depth) {
+  const shape = classes[member] ? undefined : resolveObject(member, () => undefined, 0);
+  if (shape?.type !== 'object' || !shape.properties || shape.indexSignatures) {
+    return recurse(value, member, loc, name, critical, warn, depth);
+  }
+  return Object.keys(shape.properties).every((key) => {
+    const type = shape.properties[key];
+    const fits = recurse(value[key], type, loc, `${name}.${key}`, critical, warn, depth + 1);
+    if (!fits) {
+      warn(`Element ${name}.${key} has wrong type.`, {
+        expect: type,
+        value: value[key],
+      });
+    }
+    return fits;
+  });
+}
 /**
  * @param {*} value - The actual value that we need to validate.
  * @param {*} expect - The supposed type information of said value.
@@ -78,8 +109,27 @@ function validateIntersection(value, expect, loc, name, critical, warn, depth) {
       });
     }
   }
+  if (isObject && checking === members) {
+    // `(A | B) & C` means `(A & C) | (B & C)`. Checking `A | B` and `C` one
+    // after the other would reject the keys of `A` as unknown to `C`.
+    const index = members.findIndex(unionMembersOf);
+    if (index !== -1) {
+      const choices = unionMembersOf(members[index]).map((choice) => ({
+        type: 'intersection',
+        members: members.map((member, i) => (i === index ? choice : member)),
+        optional: false,
+      }));
+      return recurse(value, {
+        type: 'union',
+        members: choices,
+        optional: false,
+      }, loc, name, critical, warn, depth + 1);
+    }
+  }
   for (const member of checking) {
-    const good = recurse(value, member, loc, name, critical, warn, depth + 1);
+    const good = isObject || value === null || value === undefined ?
+      recurse(value, member, loc, name, critical, warn, depth + 1) :
+      checkMember(value, member, loc, name, critical, warn, depth + 1);
     if (!good) {
       warn(`Doesn't match intersection member.`, {member});
       return false;
