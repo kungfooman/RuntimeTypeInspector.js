@@ -1,9 +1,9 @@
-import {collectCandidates} from './collectCandidates.js';
-import {inspectType      } from './inspectType.js';
-import {mergeCandidate   } from './mergeCandidate.js';
-import {options          } from './options.js';
-import {substitutedFor   } from './substitutedFor.js';
-import {recurse          } from './validators.js';
+import {argumentCandidates} from './argumentCandidates.js';
+import {inspectType       } from './inspectType.js';
+import {mergeCandidate    } from './mergeCandidate.js';
+import {options           } from './options.js';
+import {substitutedFor    } from './substitutedFor.js';
+import {recurse           } from './validators.js';
 /**
  * Tries complete overload signatures with independent template bindings and
  * reports a single failure if none accepts the actual arguments.
@@ -48,7 +48,7 @@ function inspectOverloads(args, signatures, loc, name) {
       const site = `${name}:overload:${index}:${i}`;
       const sub = substitutedFor(expected, loc, site, templates, noop);
       const passes = recurse(args[i], sub, loc, site, false, noop, 0);
-      const candidates = collectCandidates(args[i], expected);
+      const candidates = argumentCandidates(args[i], expected);
       for (const candidate of candidates) {
         const {key, literal, value} = candidate;
         mergeCandidate(templates, state, key, literal, value, loc, site, !passes, noop);

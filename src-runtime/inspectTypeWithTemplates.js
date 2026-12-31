@@ -1,9 +1,9 @@
-import {collectCandidates} from "./collectCandidates.js";
-import {inspectType      } from "./inspectType.js";
-import {mergeCandidate   } from "./mergeCandidate.js";
-import {options          } from "./options.js";
-import {substitutedFor   } from "./substitutedFor.js";
-import {recurse          } from "./validators.js";
+import {argumentCandidates} from "./argumentCandidates.js";
+import {inspectType       } from "./inspectType.js";
+import {mergeCandidate    } from "./mergeCandidate.js";
+import {options           } from "./options.js";
+import {substitutedFor    } from "./substitutedFor.js";
+import {recurse           } from "./validators.js";
 /**
  * Per-call inference state, keyed by the per-invocation templates dict (fresh
  * object per call, so entries die with it). `pinned` records keys this call
@@ -45,7 +45,7 @@ function inspectInferred(value, expect, rawExpect, loc, name, templates) {
     inferenceState.set(templates, state);
   }
   if (recurse(value, expect, loc, name, true, noop, 0)) {
-    for (const candidate of collectCandidates(value, rawExpect)) {
+    for (const candidate of argumentCandidates(value, rawExpect)) {
       const {
         key,
         literal,
@@ -58,7 +58,7 @@ function inspectInferred(value, expect, rawExpect, loc, name, templates) {
   // Failed against current bindings: the value's own candidates may widen or
   // union a pin (joint inference) before reporting. Widen decisions persist
   // like tsc's fixing, even when this value still reports.
-  for (const candidate of collectCandidates(value, rawExpect)) {
+  for (const candidate of argumentCandidates(value, rawExpect)) {
     const {
       key,
       literal,
