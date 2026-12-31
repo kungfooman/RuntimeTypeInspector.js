@@ -1,7 +1,6 @@
-/**
- * @type {Record<string, string|object>}
- */
-const typedefs = {};
+import {bumpClassVersion, classes} from './registerClass.js';
+import {isPlainFunction} from './isPlainFunction.js';
+import {typedefs       } from './typedefs.js';
 /**
  * Template parameter names per generic typedef, e.g. `['T']` for
  * `@template T @typedef {...} Box`. Lets generic references like
@@ -40,6 +39,12 @@ function registerTypedef(name, typedef, templateParams, templateConstraints) {
     return;
   }
   typedefs[name] = typedef;
+  if (typedef && typeof typedef === 'object') {
+    if (classes[name] && isPlainFunction(classes[name])) {
+      delete classes[name];
+      bumpClassVersion();
+    }
+  }
   if (Array.isArray(templateParams) && templateParams.length) {
     typedefTemplates[name] = [...templateParams];
   }

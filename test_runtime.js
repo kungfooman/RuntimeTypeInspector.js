@@ -305,6 +305,7 @@ const tests = [
   ...(await import('./src-transpiler/keepOnLine.spec.js')).tests,
   ...(await import('./src-transpiler/ts2jsComments.spec.js')).tests,
   ...(await import('./src-transpiler/exportOf.spec.js')).tests,
+  ...(await import('./src-runtime/isPlainFunction.spec.js')).tests,
   ...(await import('./src-transpiler/importedNames.spec.js')).tests,
   ...(await import('./src-runtime/checkNamedType.spec.js')).tests,
   ...(await import('./src-runtime/mergeProperty.spec.js')).tests,

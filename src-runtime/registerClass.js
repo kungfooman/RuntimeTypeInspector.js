@@ -1,3 +1,5 @@
+import {isPlainFunction} from './isPlainFunction.js';
+import {typedefs       } from './typedefs.js';
 /** @type {Record<string, Function>} */
 const classes = {};
 /**
@@ -13,6 +15,7 @@ let classVersion = 0;
  * the pre-bundle spelling, so every name read (`classes[type]`,
  * `registeredNameOf`, diagnosis paths) answers with the original name.
  * Without it the runtime constructor name is used, as before.
+ * A plain function does not hide a typedef of the same name.
  * @param {Function} theClass - The class.
  * @param {string} [canonicalName] - Pre-bundle spelling.
  */
@@ -20,6 +23,10 @@ function registerClass(theClass, canonicalName) {
   const name = typeof canonicalName === 'string' && canonicalName ?
     canonicalName :
     theClass.name;
+  const typedef = typedefs[name];
+  if (typedef && typeof typedef === 'object' && isPlainFunction(theClass)) {
+    return;
+  }
   classes[name] = theClass;
   classVersion++;
 }
