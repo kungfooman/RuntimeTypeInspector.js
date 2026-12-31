@@ -361,9 +361,10 @@ function templateLiteralToJSDoc(node) {
  * or nothing when nothing can be said about the parameter.
  * @param {Node} param - The parameter node.
  * @param {number} index - The index of the parameter.
+ * @param {boolean} [overload] - Whether the line belongs to an `@overload` tag.
  * @returns {string|undefined} The `@param` line.
  */
-function paramToJSDoc(param, index) {
+function paramToJSDoc(param, index, overload = false) {
   if (param.type === 'TSParameterProperty') {
     param = param.parameter;
   }
@@ -420,7 +421,8 @@ function paramToJSDoc(param, index) {
   if (!type) {
     return `@param {any} ${nameStr}`;
   }
-  const typeStr = rest ? '...' + restElementType(type) : tsTypeToJSDoc(type);
+  const restType = overload ? wholeRestType : restElementType;
+  const typeStr = rest ? '...' + restType(type) : tsTypeToJSDoc(type);
   return `@param {${typeStr}} ${nameStr}`;
 }
 /**
@@ -445,6 +447,20 @@ function restElementType(node) {
   }
   const type = tsTypeToJSDoc(node);
   return node.type === 'TSTypeReference' ? `${type}[number]` : `(${type})[number]`;
+}
+/**
+ * Spells the type of a rest parameter in an `@overload` tag. TypeScript reads
+ * `{...string[]}` there as the type of the whole array, while `{...string}`
+ * accepts only a single argument.
+ * @param {Node} node - The type node of the whole array.
+ * @returns {string} The array type.
+ */
+function wholeRestType(node) {
+  if (node.type === 'TSTypeOperator' && node.operator === 'readonly') {
+    return wholeRestType(node.typeAnnotation);
+  }
+  const type = tsTypeToJSDoc(node);
+  return /^[\w$.]+(<[^<>]*>)?(\[\])*$/.test(type) ? type : `(${type})`;
 }
 /**
  * Infers a JSDoc type from a default value literal.
@@ -535,9 +551,10 @@ function templateLines(node) {
 /**
  * Returns the JSDoc lines for a function-like node.
  * @param {Node} node - The function-like node.
+ * @param {boolean} [overload] - Whether the lines belong to an `@overload` tag.
  * @returns {string[]} The JSDoc lines (without `@param`/`@returns` separators).
  */
-function jsdocLinesFromFunction(node) {
+function jsdocLinesFromFunction(node, overload = false) {
   const lines = templateLines(node);
   const self = thisParameter(node);
   if (self) {
@@ -547,7 +564,7 @@ function jsdocLinesFromFunction(node) {
     }
   }
   if (node.kind !== 'get' && hasTypedParams(node)) {
-    node.params.forEach((param, i) => lines.push(paramToJSDoc(param, i)));
+    node.params.forEach((param, i) => lines.push(paramToJSDoc(param, i, overload)));
   }
   if (node.returnType?.typeAnnotation) {
     lines.push(`@returns {${tsTypeToJSDoc(node.returnType.typeAnnotation)}}`);
@@ -560,7 +577,7 @@ function jsdocLinesFromFunction(node) {
  * @returns {string[]} The JSDoc lines.
  */
 function overloadLines(node) {
-  const lines = jsdocLinesFromFunction(node);
+  const lines = jsdocLinesFromFunction(node, true);
   const at = lines.findIndex((line) => !line.startsWith('@template'));
   lines.splice(at === -1 ? lines.length : at, 0, '@overload');
   return lines;

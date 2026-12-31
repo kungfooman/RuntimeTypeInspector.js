@@ -544,7 +544,7 @@ export function pick(key: any) { return key; }
  * @template T
  * @overload
  * @param {T[]} key
- * @param {...T} rest
+ * @param {...T[]} rest
  * @returns {T}
  */
 /**
@@ -553,6 +553,29 @@ export function pick(key: any) { return key; }
 export function pick(key) {
   return key;
 }`,
+  },
+  {
+    input: `
+export function join<T extends unknown[]>(...args: T): T;
+export function join(...args: [string, number] | [number]): void;
+export function join(...args: string[]) {}
+`,
+    output: `
+/**
+ * @template {unknown[]} T
+ * @overload
+ * @param {...T} args
+ * @returns {T}
+ */
+/**
+ * @overload
+ * @param {...([string, number]|[number])} args
+ * @returns {void}
+ */
+/**
+ * @param {...string} args
+ */
+export function join(...args) {}`,
   },
   {
     input: `
