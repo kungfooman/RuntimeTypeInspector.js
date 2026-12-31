@@ -6,6 +6,7 @@ import {validators           } from './validators.js';
 import {mergedClassShape     } from './classShape.js';
 import {createTypeFromMapping} from './createTypeFromMapping.js';
 import {materializeUtility   } from './materializeUtility.js';
+import {mergeProperty        } from './mergeProperty.js';
 import {resolveObject        } from './getTypeKeys.js';
 /**
  * Resolves the object side of an indexed access to a property map.
@@ -86,7 +87,10 @@ function resolveObjectSide(object, warn, depth = 0) {
       if (!resolved || !resolved.properties) {
         return;
       }
-      Object.assign(properties, resolved.properties);
+      for (const [key, type] of Object.entries(resolved.properties)) {
+        const isKnown = Object.hasOwn(properties, key);
+        properties[key] = isKnown ? mergeProperty(target.type, properties[key], type) : type;
+      }
     }
     return {
       type: 'object',
