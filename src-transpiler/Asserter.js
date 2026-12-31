@@ -1924,6 +1924,11 @@ class Asserter extends Stringifier {
   VariableDeclaration(node) {
     const {declarations, kind} = node;
     let ret = super.VariableDeclaration(node);
+    // The head of a loop has no room for another statement.
+    const {parent} = this;
+    if (/^For/.test(parent?.type) && parent.body !== node) {
+      return ret;
+    }
     for (const {id} of declarations) {
       const name = this.toSource(id);
       if (requiredTypeofs[name] === 'missing') {
