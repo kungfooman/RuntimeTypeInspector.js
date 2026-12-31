@@ -1,4 +1,5 @@
 import {capitalize   } from './capitalize.js';
+import {keepOnLine   } from './keepOnLine.js';
 import {trimEndSpaces} from './trimEndSpaces.js';
 /**
  * @typedef {import("@babel/types").Node} Node
@@ -115,7 +116,7 @@ class Stringifier {
     if (value.includes('\n')) {
       // A bit tricky to handle multiline comments,
       // we have to remove the given indentation level.
-      value = trimEndSpaces(value.replace(/^\s*\*/gm, '*'))
+      value = trimEndSpaces(value.replaceAll('\r\n', '\n').replace(/^\s*\*/gm, '*'))
         .split('\n')
         .filter(_ => _.length) // skip empty lines
         // Skip spaces in first line for /**
@@ -327,9 +328,6 @@ class Stringifier {
       body,
     } = node;
     let out = this.spaces;
-    if (generator) {
-      out += '*';
-    }
     if (id) {
       console.warn('Stringifier#ClassMethod> unhandled id', node);
     }
@@ -352,6 +350,9 @@ class Stringifier {
     if (computed) {
       methodName = `[${methodName}]`;
     }
+    if (generator) {
+      out += '*';
+    }
     out += methodName;
     out += `(${this.mapToSource(params).join(', ')})`;
     out += this.toSource(body);
@@ -364,11 +365,10 @@ class Stringifier {
   ClassExpression(node) {
     const {id, superClass, body} = node;
     let out = 'class ';
-    if (id !== null) {
-      // Babel: strange API, either null or undefined... pick a type, maybe oversight/bug
+    if (id) {
       out += this.toSource(id) + ' ';
     }
-    if (superClass !== null) {
+    if (superClass) {
       const s = this.toSource(superClass);
       out += `extends ${s} `;
     }
@@ -411,9 +411,6 @@ class Stringifier {
       body,
     } = node;
     let out = this.spaces;
-    if (generator) {
-      out += '*';
-    }
     if (id) {
       console.warn('Stringifier#ClassPrivateMethod> unhandled id', node);
     }
@@ -431,6 +428,9 @@ class Stringifier {
       // Nothing yet.
     } else {
       console.warn("unhandled kind", kind, "for", node);
+    }
+    if (generator) {
+      out += '*';
     }
     out += this.toSource(key);
     out += `(${this.mapToSource(params).join(', ')})`;
@@ -671,7 +671,7 @@ class Stringifier {
     if (!argument) {
       return spaces + 'return;';
     }
-    return spaces + 'return ' + this.toSource(argument) + ';';
+    return spaces + 'return ' + keepOnLine(this.toSource(argument)) + ';';
   }
   /**
    * @param {import("@babel/types").Identifier} node - The Babel AST node.
@@ -702,7 +702,9 @@ class Stringifier {
       if (this.forceCurly) {
         this.numSpaces++;
       }
-      out += ` else${this.toSourceCurly(alternate)}`;
+      const other = this.toSourceCurly(alternate);
+      // A branch without braces starts with its first word, like `return`.
+      out += /^\s/.test(other) ? ` else${other}` : ` else ${other}`;
       if (this.forceCurly) {
         this.numSpaces--;
       }
@@ -744,7 +746,12 @@ class Stringifier {
       op += ' ';
     }
     out += op;
-    out += this.toSource(argument);
+    const operand = this.toSource(argument);
+    // `- -a` and `+ ++a` need the space, otherwise the signs join up.
+    if (operand[0] === operator && (operator === '+' || operator === '-')) {
+      out += ' ';
+    }
+    out += operand;
     return out;
   }
   /**
@@ -1012,7 +1019,8 @@ class Stringifier {
     const {expressions, quasis} = node;
     let out = '`';
     for (let i = 0; i < quasis.length; i++) {
-      out += this.toSource(quasis[i]);
+      // Comments next to a chunk would become part of the text.
+      out += this.TemplateElement(quasis[i]);
       if (expressions[i]) {
         out += '${' + this.toSource(expressions[i]) + '}';
       }
@@ -1366,7 +1374,7 @@ class Stringifier {
   ThrowStatement(node) {
     const {argument} = node;
     const {spaces} = this;
-    const arg = this.toSource(argument);
+    const arg = keepOnLine(this.toSource(argument));
     return `${spaces}throw ${arg};`;
   }
   /**
@@ -1421,7 +1429,9 @@ class Stringifier {
   ArrayPattern(node) {
     const {elements} = node;
     const e = this.mapToSource(elements).join(', ');
-    return `[${e}]`;
+    // A hole at the end needs its own comma, `[a, ]` has no hole.
+    const hole = elements.length && elements[elements.length - 1] === null ? ',' : '';
+    return `[${e}${hole}]`;
   }
   /**
    * @param {import("@babel/types").SwitchStatement} node - The Babel AST node.
@@ -1506,9 +1516,6 @@ class Stringifier {
     //   debugger;
     // }
     let out = this.spaces;
-    if (generator) {
-      out += '*';
-    }
     if (id) {
       console.warn('Stringifier#ClassMethod> unhandled id', node);
     }
@@ -1527,6 +1534,9 @@ class Stringifier {
     let methodName = this.toSource(key);
     if (computed) {
       methodName = `[${methodName}]`;
+    }
+    if (generator) {
+      out += '*';
     }
     out += methodName;
     out += `(${this.mapToSource(params).join(', ')})`;
@@ -1839,7 +1849,7 @@ class Stringifier {
     if (delegate) {
       keyword += '*';
     }
-    const a = this.toSource(argument);
+    const a = argument ? keepOnLine(this.toSource(argument)) : '';
     return `${keyword} ${a}`;
   }
 }

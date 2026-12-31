@@ -48,10 +48,19 @@ export type Magic = string | number;
 export enum Status { New, InProgress = 2, Done }
 `,
     output: `
+/**
+ * @typedef {number} Status
+ * @typedef {0} Status.New
+ * @typedef {2} Status.InProgress
+ * @typedef {3} Status.Done
+ */
 export const Status = {
   New: 0,
   InProgress: 2,
-  Done: 3
+  Done: 3,
+  0: "New",
+  2: "InProgress",
+  3: "Done"
 };`,
   },
   {
@@ -77,8 +86,8 @@ export class Counter {
    * @param {number} [base = 0]
    */
   constructor(label, base = 0) {
-    this.base = base;
     this.label = label;
+    this.base = base;
   }
 }`,
   },
@@ -92,6 +101,7 @@ class Thing {
     output: `
 class Thing {
   /**
+   * @private
    * @type {number}
    */
   _v = 0;
@@ -149,9 +159,8 @@ const castValue = globalVal as unknown as string;
 const n = castValue!;
 `,
     output: `
-const castValue = globalVal;
-const n = castValue;
-`,
+const castValue = /** @type {string} */ (/** @type {unknown} */ (globalVal));
+const n = castValue;`,
   },
   {
     input: `
@@ -238,17 +247,17 @@ let validators: { [s: string]: Validation.StringValidator } = {};
 validators["ZIP code"] = new Validation.ZipCodeValidator();
 `,
     output: `
+/**
+ * @typedef {Object} Validation.StringValidator
+ * @property {(s: string) => boolean} isAcceptable
+ */
 var Validation;
 (function (Validation) {
-  /**
-   * @typedef {Object} StringValidator
-   * @property {(s: string) => boolean} isAcceptable
-   */
   const lettersRegexp = /^[A-Za-z]+$/;
   const numberRegexp = /^[0-9]+$/;
   const version = 1;
   /**
-   * @implements {StringValidator}
+   * @implements {Validation.StringValidator}
    */
   class LettersOnlyValidator {
     /**
@@ -257,9 +266,9 @@ var Validation;
     isAcceptable(s) {
       return lettersRegexp.test(s);
     }
-  }
+}
   /**
-   * @implements {StringValidator}
+   * @implements {Validation.StringValidator}
    */
   class ZipCodeValidator {
     /**
@@ -268,18 +277,17 @@ var Validation;
     isAcceptable(s) {
       return s.length === 5 && numberRegexp.test(s);
     }
-  }
+}
   Validation.version = version;
   Validation.LettersOnlyValidator = LettersOnlyValidator;
   Validation.ZipCodeValidator = ZipCodeValidator;
 })(Validation || (Validation = {}));
 let strings = ["Hello", "98052", "101"];
 /**
- * @type {{[s: string]: StringValidator}}
+ * @type {{[s: string]: Validation.StringValidator}}
  */
 let validators = {};
-validators["ZIP code"] = new Validation.ZipCodeValidator();
-`,
+validators["ZIP code"] = new Validation.ZipCodeValidator();`,
   },
   {
     input: `
@@ -502,25 +510,251 @@ export interface Locked {
     output: `
 /**
  * @typedef {[x: number, y?: number]} Point
-  */
+ */
 /**
  * @typedef {[first: string, ...rest: number[]]} Row
-  */
+ */
 /**
  * @typedef {{[n: number]: string}} Lookup
-  */
+ */
 /**
  * @typedef {(a: number, ...rest: string[]) => void} Fn
-  */
+ */
 /**
  * @template T
- * @typedef {{ readonly [K in keyof T]-: number }} Flags
-  */
+ * @typedef {{ readonly [K in keyof T]-?: number }} Flags
+ */
 /**
- * @typedef {Object} Locked
- * @property {number} readonly id
- * @property {string} [readonly label]
-  */`,
+ * @typedef {{readonly id: number, readonly label?: string}} Locked
+ */`,
+  },
+  {
+    input: `
+export function pick(key: string): string;
+export function pick<T>(key: T[], ...rest: readonly T[]): T;
+export function pick(key: any) { return key; }
+`,
+    output: `
+/**
+ * @overload
+ * @param {string} key
+ * @returns {string}
+ */
+/**
+ * @template T
+ * @overload
+ * @param {T[]} key
+ * @param {...T} rest
+ * @returns {T}
+ */
+/**
+ * @param {any} key
+ */
+export function pick(key) {
+  return key;
+}`,
+  },
+  {
+    input: `
+/** Bits. */
+export enum Flags { None, A = 1 << 0, B = 1 << 1, Both = A | B, "odd-name" = 8 }
+const enum Inline { X = "x" }
+enum Flags { More = Both + 1 }
+let flag: Flags.A = Flags.A;
+`,
+    output: `
+/**
+ * @typedef {number} Flags
+ * @typedef {0} Flags.None
+ * @typedef {1} Flags.A
+ * @typedef {2} Flags.B
+ * @typedef {3} Flags.Both
+ */
+/** Bits. */
+export const Flags = {
+  None: 0,
+  A: 1 << 0,
+  B: 1 << 1,
+  Both: 3,
+  "odd-name": 8,
+  0: "None",
+  1: "A",
+  2: "B",
+  3: "Both",
+  8: "odd-name"
+};
+/**
+ * @typedef {"x"} Inline
+ * @typedef {"x"} Inline.X
+ */
+const Inline = {
+  X: "x"
+};
+/**
+ * @typedef {4} Flags.More
+ */
+Object.assign(Flags, {
+  More: 4,
+  4: "More"
+});
+/**
+ * @type {Flags.A}
+ */
+let flag = Flags.A;`,
+  },
+  {
+    input: `
+namespace log { export let level = 1; export function log(this: Window) {} }
+namespace A.B { export type C = 1; export const c: C = 1; }
+`,
+    output: `
+var log;
+(function (log_) {
+  let level = 1;
+  /**
+   * @this {Window}
+   */
+  function log() {}
+  Object.defineProperty(log_, 'level', {
+    get: () => level,
+    set: (value) => {
+      level = value;
+    },
+    enumerable: true,
+  });
+  log_.log = log;
+})(log || (log = {}));
+/**
+ * @typedef {1} A.B.C
+ */
+var A;
+(function (A) {
+  var B;
+  (function (B) {
+    /**
+     * @type {A.B.C}
+     */
+    const c = 1;
+    B.c = c;
+  })(B || (B = {}));
+  A.B = B;
+})(A || (A = {}));`,
+  },
+  {
+    input: `
+export class Box<T = string> extends Base<T> implements Holder<T> {
+  declare base: T;
+  readonly items = new Map<string, T>();
+  protected note?: string;
+  constructor(private first: T, second: T) { super(second); }
+}
+`,
+    output: `
+/**
+ * @template [T=string]
+ * @extends {Base<T>}
+ * @implements {Holder<T>}
+ */
+export class Box extends Base {
+  /**
+   * @readonly
+   * @type {Map<string, T>}
+   */
+  items = new Map();
+  /**
+   * @protected
+   * @type {(string)|undefined}
+   */
+  note;
+  /**
+   * @param {T} first
+   * @param {T} second
+   */
+  constructor(first, second) {
+    super(second);
+    this.first = first;
+  }
+}`,
+  },
+  {
+    input: `
+export interface Callable { (a: number): string; readonly "a-b"?: 1; [key: string]: unknown; run(a: 1): 1; run(a: 2): 2; }
+export interface Split { a: 1 }
+export interface Split { b?: 2 }
+`,
+    output: `
+/**
+ * @typedef {((a: number) => string) & {readonly "a-b"?: 1, run: ((a: 1) => 1) & ((a: 2) => 2), [key: string]: unknown}} Callable
+ */
+/**
+ * @typedef {Object} Split
+ * @property {1} a
+ * @property {2} [b]
+ */`,
+  },
+  {
+    input: `
+import {Type, value} from './a.js';
+import {Used as Renamed} from './b';
+let a: Type = value, b: Renamed;
+export {a};
+const c = {a: 1} as const;
+`,
+    output: `
+/** @import { Type } from './a.js' */
+import {value} from './a.js';
+/** @import { Used as Renamed } from './b.js' */
+let /** @type {Type} */ a = value, /** @type {Renamed} */ b;
+export {a};
+const c = /** @type {const} */ ({
+  a: 1
+});`,
+  },
+  {
+    input: `
+function f(a: number) {
+  if (a) return - -a; else return /** Doc. */ function (b: 1) {};
+}
+`,
+    output: `
+/**
+ * @param {number} a
+ */
+function f(a) {
+  if (a)  return - -a; else  return (/** Doc. */ /**
+   * @param {1} b
+   */
+  function (b) {});
+}`,
+  },
+  {
+    input: `
+export default function f(a: number) {}`,
+    output: `
+/**
+ * @param {number} a
+ */
+export default function f(a) {};`,
+  },
+  {
+    input: `
+type A = 1;
+export default A;`,
+    output: `
+/**
+ * @typedef {1} A
+ */`,
+  },
+  {
+    input: `
+export default interface A {
+  a: 1;
+}`,
+    output: `
+/**
+ * @typedef {Object} A
+ * @property {1} a
+ */`,
   },
 ];
 /**

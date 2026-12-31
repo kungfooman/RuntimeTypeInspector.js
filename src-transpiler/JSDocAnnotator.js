@@ -1,5 +1,6 @@
 import {VISITOR_KEYS         } from '@babel/types';
 import {expandTypeDepFree    } from './expandTypeDepFree.js';
+import {exportOf             } from './exportOf.js';
 import {collectOverloadBlocks} from './jsdoc-parsing-depfree/collectOverloadBlocks.js';
 import {splitOverloadSections} from './jsdoc-parsing-depfree/splitOverloadSections.js';
 import {nodeIsFunctionLike   } from './nodeIsFunctionLike.js';
@@ -259,8 +260,7 @@ class JSDocAnnotator {
     let {leadingComments} = node;
     if (!leadingComments) {
       if (node.type === 'FunctionDeclaration') {
-        const exportNamedDeclaration = this.findParentOfType(node, 'ExportNamedDeclaration');
-        leadingComments = exportNamedDeclaration?.leadingComments;
+        leadingComments = exportOf(node, this.parents)?.leadingComments;
       } else if (node.type === 'ArrowFunctionExpression') {
         const tmp = this.getLeadingCommentsNodeForArrowFunctionExpression(node);
         leadingComments = tmp?.leadingComments;

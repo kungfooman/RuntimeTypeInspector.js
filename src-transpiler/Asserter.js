@@ -20,6 +20,8 @@ import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
 import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
 import {escapeName            } from './escapeName.js';
+import {exportOf              } from './exportOf.js';
+import {keepOnLine            } from './keepOnLine.js';
 import {nodeIsFunctionLike    } from './nodeIsFunctionLike.js';
 import {parseJSDoc            } from './jsdoc-parsing-depfree/parseJSDoc.js';
 import {parseJSDocDocument    } from './jsdoc-parsing-depfree/parseJSDocDocument.js';
@@ -166,7 +168,7 @@ class Asserter extends Stringifier {
         plain += this.generateTypeChecks(node);
         const {spaces} = this;
         this.numSpaces++;
-        plain += this.spaces + 'return ' + this.toSource(body) + ';\n';
+        plain += this.spaces + 'return ' + keepOnLine(this.toSource(body)) + ';\n';
         this.numSpaces--;
         plain += spaces;
         plain += '}';
@@ -192,7 +194,7 @@ class Asserter extends Stringifier {
       out += this.generateTypeChecks(node);
       const {spaces} = this;
       this.numSpaces++;
-      out += this.spaces + 'return ' + this.toSource(body) + ';\n';
+      out += this.spaces + 'return ' + keepOnLine(this.toSource(body)) + ';\n';
       this.numSpaces--;
       out += spaces;
       out += '}';
@@ -641,11 +643,10 @@ class Asserter extends Stringifier {
       const tmp = this.getLeadingCommentsNodeForFunctionExpression(node);
       leadingComments = tmp?.leadingComments;
     }
-    // Receive the leadingComments from ExportNamedDeclaration, if FunctionDeclaration has none
+    // Receive the leadingComments from the export, if FunctionDeclaration has none
     if (!leadingComments) {
       if (node.type === 'FunctionDeclaration') {
-        const exportNamedDeclaration = this.findParentOfType(node, 'ExportNamedDeclaration');
-        leadingComments = exportNamedDeclaration?.leadingComments;
+        leadingComments = exportOf(node, this.parents)?.leadingComments;
       }
       if (node.type === 'ArrowFunctionExpression') {
         const tmp = this.getLeadingCommentsNodeForArrowFunctionExpression(node);
@@ -777,20 +778,18 @@ class Asserter extends Stringifier {
   templatesOf(node) {
     let {leadingComments} = node;
     if (!leadingComments && (node.type === 'ClassDeclaration' || node.type === 'ClassExpression')) {
-      const exportNamed = this.findParentOfType(node, 'ExportNamedDeclaration');
-      leadingComments = exportNamed?.leadingComments;
-      if (!leadingComments) {
-        const exportDefault = this.findParentOfType(node, 'ExportDefaultDeclaration');
-        leadingComments = exportDefault?.leadingComments;
-      }
+      leadingComments = exportOf(node, this.parents)?.leadingComments;
       if (!leadingComments && node.type === 'ClassExpression') {
         // `/** @template K */ const Box = class {...}`: the comment lives on
         // the declaration, mirroring function-expression handling.
         const varDecl = this.findParentOfType(node, 'VariableDeclaration');
-        leadingComments = varDecl?.leadingComments;
+        if (varDecl) {
+          leadingComments = varDecl.leadingComments;
+          leadingComments ??= exportOf(varDecl, this.parents)?.leadingComments;
+        }
       }
     } else if (!leadingComments && node.type === 'FunctionDeclaration') {
-      leadingComments = this.findParentOfType(node, 'ExportNamedDeclaration')?.leadingComments;
+      leadingComments = exportOf(node, this.parents)?.leadingComments;
     } else if (!leadingComments && node.type === 'FunctionExpression') {
       const holder = this.getLeadingCommentsNodeForFunctionExpression(node);
       leadingComments = holder?.leadingComments;
