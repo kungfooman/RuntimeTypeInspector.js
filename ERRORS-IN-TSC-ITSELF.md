@@ -7,10 +7,13 @@ TypeScript exists twice today. 6.0.3 is the last release written in JavaScript. 
 source is in the branch `strada`, which has a few later fixes. From 7.0 on, the
 compiler is written in Go, in the branch `main`.
 
-- **`main` HEAD:** 4 bugs still fail (E1, E2, E3, E9). All have valid input, and no
-  existing report was found.
-- **6.0.3, the newest JavaScript version:** 12 bugs fail. No report was found for 9 of
-  them, one is similar to a known report, and two are known (E10, E12).
+- **`main` HEAD:** 19 bugs still fail. No report was found for 15 of them.
+- **6.0.3, the newest JavaScript version:** 31 bugs fail. No report was found for
+  22 of them.
+
+E1 to E15 are crashes, endless loops and wrong types. E16 to E34 are mostly worse: `tsc`
+reports no error, but the program it writes does something else than the source. The
+exceptions are the crashes E28 and E29.
 
 | | Bug | Input is valid | 6.0.3 | `strada` HEAD | 7.1.2 | `main` HEAD | All versions | Reported |
 |---|---|---|---|---|---|---|---|---|
@@ -29,6 +32,25 @@ compiler is written in Go, in the branch `main`.
 | E13 | Crash: decorator on a parameter of a private method | yes, see E13 | **fails** | **fails** | ok | ok | 5.0 to 6.0 | no |
 | E14 | Crash: decorator before `export default` | no | **fails** | **fails** | ok | ok | 5.0 to 6.0 | similar: [#58924](https://github.com/microsoft/TypeScript/issues/58924) |
 | E15 | Endless recursion: unfinished function in a `for` head | no | **fails** | **fails** | ok | ok | up to 6.0 | no |
+| E16 | Class in a loop shares its private fields between iterations | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E17 | `return` with a comment and a type assertion returns `undefined` | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E18 | `-(-x as number)` becomes `--x` and changes the variable | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E19 | Class expression at the start of a statement loses its parentheses | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E20 | `for ((async as any) of ...)` becomes a syntax error | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E21 | `super.x ??= value` in a static block always writes | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E22 | Computed key next to an object rest is converted twice | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E23 | Object rest of `null` does not throw | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E24 | `new.target` in an async arrow function is `undefined` | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E25 | Enum member with the value `-0` becomes `0` | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E26 | Minus before a negative `const enum` member is a syntax error | yes | **fails** | **fails** | ok | ok | up to 6.0 | no |
+| E27 | `(-x as number) ** 2` is a syntax error | yes | **fails** | **fails** | ok | ok | up to 6.0 | similar: [#65170](https://github.com/microsoft/TypeScript/issues/65170) |
+| E28 | Crash: class with a static private field in a loop head | yes | **fails** | **fails** | ok | ok | up to 6.0 | no |
+| E29 | Crash: private field after an optional chain | no | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E30 | `super.f?.()` in static code throws when `f` is missing | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#65640](https://github.com/microsoft/TypeScript/issues/65640) |
+| E31 | `for (this.#x of ...)` is a syntax error or throws | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#65413](https://github.com/microsoft/TypeScript/issues/65413) |
+| E32 | CommonJS: a loop does not update an exported variable | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#35881](https://github.com/microsoft/TypeScript/issues/35881) |
+| E33 | CommonJS: assignment through an assertion does not update the export | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#65683](https://github.com/microsoft/TypeScript/issues/65683) |
+| E34 | `make().n! ??= 1` calls `make()` twice | yes | **fails** | **fails** | ok | ok | up to 7.0 | [#65287](https://github.com/microsoft/TypeScript/issues/65287) |
 
 HEAD on 2026-12-31: `strada` is
 [`b465fdb`](https://github.com/microsoft/TypeScript/commit/b465fdbfe175304d9b977da137b2c178ae1091d3)
@@ -460,6 +482,401 @@ RangeError: Maximum call stack size exceeded
 - **Found by:** random damage to TypeScript's own test files.
 - **INSIGHTS:** No. 170.
 
+## E16. Class in a loop shares its private fields between iterations
+
+```ts
+const list = [];
+for (const i of [0, 1, 2]) {
+  class K {
+    static #p = i;
+    static get() { return K.#p; }
+  }
+  list.push(K);
+}
+console.log(list.map((k) => k.get()));
+```
+
+Expected `[0, 1, 2]`, but the output for ES2021 and older prints `[2, 2, 2]`. There is no
+error. The helper variables `_K_p` and `_a` are declared once, outside of the loop, so
+every class uses the ones of the last iteration.
+
+The same cause has other effects: with `#p` or `#m()` on instances, older objects throw a
+`TypeError`, `#p in other` answers `true` for an object of another class, and
+`static g = () => this.n` returns the value of the last class. No private name is needed
+for that one.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| Private field on instances | 4.7 to `main`: **fails** |
+| Private method | 4.7 to `main`: **fails** |
+| `#p in o` | 4.7 to `main`: **fails** |
+| `static g = () => this.n` | 4.7 to `main`: **fails** |
+| `const K = class { ... }` in the loop | 4.7 to `main`: **fails** |
+| `list.push(class K { ... })` | 4.7 to 5.1: **fails**, 5.2 to `main`: ok |
+| `target: es2022` | 4.7 to `main`: ok |
+| In a callback instead of a loop | 4.7 to `main`: ok |
+
+- **Workaround:** `target: es2022`, or create the class in a function that the loop calls.
+- **Existing reports:** none found for `tsc`. Babel, SWC and oxc had the same bug.
+- **INSIGHTS:** No. 171.
+
+## E17. `return` with a comment and a type assertion returns `undefined`
+
+```ts
+function f() {
+  return (/* first line
+    second line */ value() as any);
+}
+```
+
+The assertion is removed together with the parentheses. The comment has a line break, so
+JavaScript ends the statement after `return`. `value()` is never called:
+
+```js
+return /* first line
+  second line */ value();
+```
+
+`yield` gives `undefined` in the same way, and `throw` becomes a syntax error.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `return <any>/* ... */ value()` | 4.7 to `main`: **fails** |
+| `throw` | 4.7 to `main`: **fails** |
+| `yield` | 4.7 to `main`: **fails** |
+| Comment without a line break | 4.7 to `main`: ok |
+| `//` comment | 4.7 to `main`: ok |
+| No assertion | 4.7 to `main`: ok |
+
+- **Where:** `parenthesizeExpressionForNoAsi` in the emitter handles `//` comments. Comments
+  with `/* */` that contain a line break seem to be missing there.
+- **Workaround:** put the comment above the `return`.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 172.
+
+## E18. `-(-x as number)` becomes `--x` and changes the variable
+
+```ts
+let x = 3;
+console.log(-(-x as number)); // expected 3, prints 2
+console.log(x);               // expected 3, prints 2
+```
+
+The output is `--x`. `+(+x as number)` becomes `++x`. With a number instead of a variable,
+such as `-(-1 as number)`, the output `--1` is a syntax error.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `+(+x as number)` | 4.7 to `main`: **fails** |
+| `-(-1 as number)` | 4.7 to `main`: **fails** |
+| `-(-x)` | 4.7 to `main`: ok |
+
+- **Workaround:** leave out the assertion, or write `0 - x`.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 173.
+
+## E19. Class expression at the start of a statement loses its parentheses
+
+```ts
+(class { static f() {} } as any).f();
+```
+
+The output starts with `class {`, which JavaScript reads as a declaration without a name:
+a syntax error. The same with `function` instead of `class` is correct.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `(function () {} as any)()` | 4.7 to `main`: ok |
+
+- **Workaround:** put the class into a variable first.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 174.
+
+## E20. `for ((async as any) of ...)` becomes a syntax error
+
+```ts
+let async: any;
+for ((async as any) of [1]) {}
+```
+
+The output is `for (async of [1])`, which JavaScript does not allow. The same happens with
+`async!`. Rare, because the variable has to be called `async`.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+
+- **Workaround:** another name.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 175.
+
+## E21. `super.x ??= value` in a static block always writes
+
+```ts
+class A { static x = 6; }
+class B extends A { static { super.x ??= compute(); } }
+console.log(Object.keys(B)); // expected [], prints ["x"]
+```
+
+`compute()` is correctly not called, but `B` still gets an own property `x`, with the value
+of `A.x`. Later changes of `A.x` are then not seen in `B`. The same with `||=`.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `super.x ||= value` | 4.7 to `main`: **fails** |
+| `target: es2022` | 4.7 to `main`: ok |
+
+- **Workaround:** `target: es2022`, or `if (super.x == null) super.x = compute();`.
+- **Existing reports:** none found. [#65640](https://github.com/microsoft/TypeScript/issues/65640) is about `super` in static code too, but not
+  about this.
+- **INSIGHTS:** No. 176.
+
+## E22. Computed key next to an object rest is converted twice
+
+```ts
+const key: any = {toString() { console.log('called'); return 'q'; }};
+const {[key]: a, ...rest} = {q: 1, w: 2} as any; // prints "called" twice
+```
+
+Only visible when the conversion of the key to a string has a side effect.
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2015` | 4.7 to `main`: **fails** |
+| `target: es2020` | 4.7 to `main`: ok |
+
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 177.
+
+## E23. Object rest of `null` does not throw
+
+```ts
+const {...copy} = null as any; // must throw a TypeError
+```
+
+The helper `__rest` returns `{}` for `null` and `undefined`.
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2015` | 4.7 to `main`: **fails** |
+| `target: es2020` | 4.7 to `main`: ok |
+
+- **Existing reports:** none found. It may be a known limit of the helper.
+- **INSIGHTS:** No. 178.
+
+## E24. `new.target` in an async arrow function is `undefined`
+
+```ts
+class A {
+  constructor() {
+    (async () => new.target)().then((t) => console.log(t === A)); // expected true, prints false
+  }
+}
+new A();
+```
+
+For ES2015 and ES2016 the body moves into a generator function, which has its own
+`new.target`. `this` and `arguments` are handled there, but `new.target` is not.
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2015` | 4.7 to `main`: **fails** |
+| `target: es2020` | 4.7 to `main`: ok |
+
+- **Workaround:** `const target = new.target;` in the constructor.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 179.
+
+## E25. Enum member with the value `-0` becomes `0`
+
+```ts
+enum E { z = -0 }
+console.log(1 / E.z); // expected -Infinity, prints Infinity
+```
+
+Minor.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `const enum` | 4.7 to `main`: **fails** |
+
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 180.
+
+## E26. Minus before a negative `const enum` member is a syntax error
+
+```ts
+const enum E { a = -1 }
+console.log(-E.a);
+```
+
+The output is `--1 /* E.a */`. `E.a ** 2` becomes `-1 /* E.a */ ** 2`, also a syntax error.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `strada`: **fails**, 7.0 to `main`: ok |
+| `E.a ** 2` | 4.7 to `strada`: **fails**, 7.0 to `main`: ok |
+| `E.a ** 2`, `target: es2015` | 4.7 to `main`: ok |
+
+- **Workaround:** `0 - E.a`, or a normal `enum`.
+- **Existing reports:** none found for `tsc`. Bun had the `**` case.
+- **INSIGHTS:** No. 181.
+
+## E27. `(-x as number) ** 2` is a syntax error
+
+```ts
+let x = 3;
+console.log((-x as number) ** 2);
+```
+
+The output is `-x ** 2`, which JavaScript does not allow. [#65170](https://github.com/microsoft/TypeScript/issues/65170) is about the same input
+without parentheses.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `strada`: **fails**, 7.0 to `main`: ok |
+| `target: es2015` | 4.7 to `main`: ok |
+
+- **Workaround:** `((-x)) ** 2` without the assertion.
+- **INSIGHTS:** No. 182.
+
+## E28. Crash: class with a static private field in a loop head
+
+```ts
+for (const K = class { static #p = 5; static g() { return this.#p; } }; ; ) { break; }
+```
+
+```
+Debug Failure. False expression: Cannot add a block scoped variable outside of an iteration body.
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `strada`: **fails**, 7.0 to `main`: ok |
+| `target: es2022` | 4.7 to `main`: ok |
+
+- **Workaround:** create the class before the loop.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 183.
+
+## E29. Crash: private field after an optional chain
+
+```ts
+class A { #x = 2; g(o?: {a: A}) { return o?.a.#x.toFixed(1); } }
+```
+
+The code is valid JavaScript, but `tsc` rejects it with TS18030 ([#42734](https://github.com/microsoft/TypeScript/issues/42734)). After that error it
+still writes the output, and crashes:
+
+```
+panic: Unhandled case in Node.QuestionDotToken: KindIdentifier
+```
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2019` | 4.7 to `main`: **fails** |
+| `target: es2022` | 4.7 to 5.6: ok, 5.7 to `strada`: **fails**, 7.0 to `main`: ok |
+| `o?.a.#x` alone, `target: es2019` | 4.7 to `main`: n/a |
+| `o?.a.#x` alone, `target: es2022` | 4.7 to 5.6: ok, 5.7 to `strada`: **fails**, 7.0 to `main`: ok |
+
+- **Existing reports:** none found for the crash. The open pull request [#65743](https://github.com/microsoft/TypeScript/issues/65743) allows the
+  syntax and would probably fix it.
+- **INSIGHTS:** No. 184.
+
+## E30. `super.f?.()` in static code throws when `f` is missing
+
+```ts
+class A { static f?: () => void; }
+class B extends A { static s = super.f?.(); }
+```
+
+Throws a `TypeError` instead of giving `undefined`.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `target: es2022` | 4.7 to `main`: ok |
+
+- **Existing reports:** described in the pull request [#65687](https://github.com/microsoft/TypeScript/issues/65687) for [#65640](https://github.com/microsoft/TypeScript/issues/65640).
+- **INSIGHTS:** No. 185.
+
+## E31. `for (this.#x of ...)` is a syntax error or throws
+
+```ts
+class A { #x = 1; g() { for (this.#x of [7, 8]); return this.#x; } }
+```
+
+The loop variable becomes a call of the read helper.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `target: es2022` | 4.7 to `main`: ok |
+
+- **Existing reports:** [#65413](https://github.com/microsoft/TypeScript/issues/65413), open.
+- **INSIGHTS:** No. 186.
+
+## E32. CommonJS: a loop does not update an exported variable
+
+```ts
+let a = 1;
+export {a};
+for (a of [5]);  // a is 5, but exports.a is still 1
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `for (a in ...)` | 4.7 to `main`: **fails** |
+| `for ([a] of ...)` | 4.7 to `main`: **fails** |
+| `export let a` instead of `export {a}` | 4.7 to `main`: ok |
+
+- **Existing reports:** [#35881](https://github.com/microsoft/TypeScript/issues/35881), open since 2019.
+- **INSIGHTS:** No. 187.
+
+## E33. CommonJS: assignment through an assertion does not update the export
+
+```ts
+let a: any = 1;
+export {a};
+(a as any) = 2;  // a is 2, but exports.a is still 1
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `a!++` | 4.7 to `main`: **fails** |
+| `[a!] = [5]` | 4.7 to `main`: **fails** |
+| `export let a` instead of `export {a}` | 4.7 to `main`: ok |
+
+- **Existing reports:** [#65683](https://github.com/microsoft/TypeScript/issues/65683), open.
+- **INSIGHTS:** No. 188.
+
+## E34. `make().n! ??= 1` calls `make()` twice
+
+```ts
+const list: any[] = [null, null];
+let i = 0;
+list[i++]! ??= 5; // expected i = 1 and [5, null], but i = 2 and [null, 5]
+```
+
+Also with `as`, and with `**=` for ES2015.
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2020` | 4.7 to 7.0: **fails**, 7.1 to `main`: ok |
+| `(list[i++] as any) **= 2`, `target: es2015` | 4.7 to 7.0: **fails**, 7.1 to `main`: ok |
+| The example, `target: es2021` | 4.7 to `main`: ok |
+
+- **Existing reports:** [#65287](https://github.com/microsoft/TypeScript/issues/65287), fixed in 7.1.
+- **INSIGHTS:** No. 189.
+
 ## Without a visible effect
 
 These are wrong types in the compiler's own source. The code copes with them.
@@ -481,6 +898,18 @@ These are wrong types in the compiler's own source. The code copes with them.
 | 7.1.2 | 30937 compilations with random options and damaged files | E1 |
 | `main` HEAD | 6187 compilations with random options and damaged files | none |
 
+For E16 to E34, small programs were run directly in Node 18 and after compiling, and
+everything that they printed was compared:
+
+| Compiler | Programs | Targets |
+|---|---|---|
+| 6.0.3 and `main` HEAD | about 320 written by hand | ES2015 to ESNext |
+| 6.0.3 | about 20500 random ones | ES2015, ES2016, ES2018, ES2021, ESNext |
+
+For TypeScript syntax, a second program in plain JavaScript with the same meaning gave the
+expected result. Known limits of the target ES5 were not counted. The random programs did
+not run on `main`.
+
 The search for existing reports used GitHub's issue search and a web search. It
 covered the messages and the main keywords, so an older report with other words may
 have been missed.
@@ -500,5 +929,14 @@ CRASH_DAMAGE=1 node tmp/fuzz/crashes.mjs tmp/tsrun/js603 1 300    # the same for
 python3 tmp/errors-doc.py                         # writes the tables of this file
 ```
 
-A new bug gets the next number (E16), a case in `tsc-versions.mjs` with a control that
+The scripts for E16 to E34 are in `tmp/fuzz/emit/`: `batch.mjs` compares programs from a
+text file, and `gen.mjs` writes random ones and shrinks them.
+
+```sh
+COMPILERS=6.0.3,HEAD node tmp/fuzz/emit/batch.mjs tmp/fuzz/emit/v1.txt
+bash tmp/fuzz/emit/many.sh 1 9000 tmp/fuzz/emit/new.jsonl 45
+node tmp/fuzz/emit/show.mjs tmp/fuzz/emit/new.jsonl
+```
+
+A new bug gets the next number (E35), a case in `tsc-versions.mjs` with a control that
 must pass, and a section in `tmp/errors-template.md`. Numbers are never reused.

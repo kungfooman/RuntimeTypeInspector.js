@@ -4,12 +4,13 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 170, counted through the whole file.
+Every finding has one number, from 1 to 189, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
 Converting the TypeScript compiler found 127 to 137, and running it with checks on
-TypeScript's own tests found 138 to 170. Give new findings the next
-free number, and never reuse one.
+TypeScript's own tests found 138 to 170. Comparing small programs before and after
+compiling with `tsc` found 171 to 189. Give new findings the next free number, and
+never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
 valid JavaScript programs were then run twice, once as written and once through
@@ -742,6 +743,35 @@ No. 160 and 162 stopped the compiler during the runs with RTI's checks. The norm
 compiler crashes in the same way, so the checks were not needed to see them. Trying
 random options and damaged files without RTI found the other crashes. RTI's checks
 themselves found No. 137, 154 and 155.
+
+- **No. 171:** (E16) A class in a loop shares its private fields and its static `this` with the
+  classes of the other iterations, for ES2021 and older. The code runs without an error,
+  but gives wrong values. Every tested version, 4.7 to the newest source.
+- **No. 172:** (E17) `return (/* two lines */ x as any)` returns `undefined`, because the
+  parentheses are removed with the assertion.
+- **No. 173:** (E18) `-(-x as number)` becomes `--x`, which changes `x`.
+- **No. 174:** (E19) `(class {} as any).f()` loses its parentheses and is a syntax error.
+- **No. 175:** (E20) `for ((async as any) of list)` becomes a syntax error.
+- **No. 176:** (E21) `super.x ??= value` in static code writes even when `x` has a value.
+- **No. 177:** (E22) A computed key next to an object rest is converted to a string twice.
+- **No. 178:** (E23) `const {...copy} = null` does not throw for ES2017 and older.
+- **No. 179:** (E24) `new.target` is `undefined` in an async arrow function for ES2015 and ES2016.
+- **No. 180:** (E25) An enum member with the value `-0` becomes `0`.
+- **No. 181:** (E26) `-E.a` with a negative `const enum` member is a syntax error up to 6.0.
+- **No. 182:** (E27) `(-x as number) ** 2` is a syntax error up to 6.0.
+- **No. 183:** (E28) A class with a static private field in a loop head crashes up to 6.0.
+- **No. 184:** (E29) `o?.a.#x.toFixed()` crashes for ES2019 and older.
+- **No. 185:** (E30) `super.f?.()` in static code throws when `f` is missing. Known.
+- **No. 186:** (E31) `for (this.#x of list)` does not work for ES2021 and older. Known.
+- **No. 187:** (E32) A loop variable that is exported is not updated in CommonJS. Known.
+- **No. 188:** (E33) `(a as any) = 2` does not update an exported `a` in CommonJS. Known.
+- **No. 189:** (E34) `make().n! ??= 1` calls `make()` twice up to 7.0. Known.
+
+None of these need RTI. They were found by running each program directly in Node, then
+after compiling for each target, and comparing everything it printed. For casts and
+other TypeScript syntax, the same program without them gives the expected result.
+`ts2js` must avoid the same traps: removing a type must not join `-` and `-`, or let a
+comment with a line break follow `return`.
 
 The longest run checked 2% of the calls while compiling about 5400 files. It gave
 37012 reports in 190 groups. All of them have one of the causes in No. 153, 155 and
