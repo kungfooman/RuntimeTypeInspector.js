@@ -1,3 +1,4 @@
+import {restVariants       } from './restVariants.js';
 import {recurse            } from "./validators.js";
 import {isArrayValue       } from "./isArrayValue.js";
 import {tupleEffective     } from "./tupleEffective.js";
@@ -19,6 +20,18 @@ function validateTuple(value, expect, loc, name, critical, warn, depth) {
     return false;
   }
   const {elements} = expect;
+  const variants = restVariants(elements, warn);
+  if (variants) {
+    const silent = () => undefined;
+    const fits = variants.some((variant) => validateTuple(value, {
+      type: 'tuple',
+      elements: variant,
+    }, loc, name, false, silent, depth + 1));
+    if (!fits) {
+      warn('Given value fits no variant of the rest element.');
+    }
+    return fits;
+  }
   const {expanded, variadic, variadicPos, error} = expandTupleElements(elements);
   if (error) {
     warn('Multiple variadic rest elements not supported');
