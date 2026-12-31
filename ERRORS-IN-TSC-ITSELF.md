@@ -7,16 +7,28 @@ TypeScript exists twice today. 6.0.3 is the last release written in JavaScript. 
 source is in the branch `strada`, which has a few later fixes. From 7.0 on, the
 compiler is written in Go, in the branch `main`.
 
-| | Bug | Input is valid | 6.0.3 | `strada` HEAD | 7.1.2 | `main` HEAD | All versions |
-|---|---|---|---|---|---|---|---|
-| E1 | Crash: decorated class with a static accessor | yes | **fails** | **fails** | **fails** | **fails** | since 5.0 |
-| E2 | Rest parameter in `@overload` is not an array | yes | **fails** | **fails** | **fails** | **fails** | since 5.0 |
-| E3 | Rest parameter in `@callback` is not an array | yes | ok | ok | **fails** | **fails** | since 7.0 |
-| E4 | Crash: `verbatimModuleSyntax` and an unresolved type import | no | **fails** | **fails** | ok | ok | 5.6 to 7.0 |
-| E5 | Crash: nested pattern in a parameter property, with `declaration` | no | ok | ok | ok | ok | 5.5 to 5.9 |
-| E6 | Crash: pattern in a parameter property, with define semantics | no | ok | ok | ok | ok | 5.0 to 5.9 |
-| E7 | Crash: invalid private name, target ES5 | no | **fails** | **fails** | n/a | n/a | up to 6.0 |
-| E8 | Crash: exported class without a name, module System | no | **fails** | **fails** | n/a | n/a | up to 6.0 |
+- **`main` HEAD:** 4 bugs still fail (E1, E2, E3, E9). All have valid input, and no
+  existing report was found.
+- **6.0.3, the newest JavaScript version:** 12 bugs fail. No report was found for 9 of
+  them, one is similar to a known report, and two are known (E10, E12).
+
+| | Bug | Input is valid | 6.0.3 | `strada` HEAD | 7.1.2 | `main` HEAD | All versions | Reported |
+|---|---|---|---|---|---|---|---|---|
+| E1 | Crash: decorated class with a static accessor | yes | **fails** | **fails** | **fails** | **fails** | since 5.0 | no |
+| E2 | Rest parameter in `@overload` is not an array | yes | **fails** | **fails** | **fails** | **fails** | since 5.0 | no |
+| E3 | Rest parameter in `@callback` is not an array | yes | ok | ok | **fails** | **fails** | since 7.0 | no |
+| E4 | Crash: `verbatimModuleSyntax` and an unresolved type import | no | **fails** | **fails** | ok | ok | 5.6 to 7.0 | no |
+| E5 | Crash: nested pattern in a parameter property, with `declaration` | no | ok | ok | ok | ok | 5.5 to 5.9 | no |
+| E6 | Crash: pattern in a parameter property, with define semantics | no | ok | ok | ok | ok | 5.0 to 5.9 | no |
+| E7 | Crash: invalid private name, target ES5 | no | **fails** | **fails** | n/a | n/a | up to 6.0 | no |
+| E8 | Crash: exported class without a name, module System | no | **fails** | **fails** | n/a | n/a | up to 6.0 | no |
+| E9 | Crash: static field reads a property set in a `static` block | yes | **fails** | **fails** | **fails** | **fails** | 4.7 or earlier | no |
+| E10 | Endless loop: `/**` comment that ends in a hyphen | yes | **fails** | ok | ok | ok | 5.5 to 6.0 | [#63580](https://github.com/microsoft/TypeScript/issues/63580) |
+| E11 | Crash: `accessor` field in a `.js` file, with `declaration` | yes | **fails** | **fails** | ok | ok | 5.3 to 6.0 | no |
+| E12 | Crash: decorated class without a name | no | **fails** | **fails** | ok | ok | 5.0 to 7.0 | [#63962](https://github.com/microsoft/TypeScript/issues/63962) |
+| E13 | Crash: decorator on a parameter of a private method | yes, see E13 | **fails** | **fails** | ok | ok | 5.0 to 6.0 | no |
+| E14 | Crash: decorator before `export default` | no | **fails** | **fails** | ok | ok | 5.0 to 6.0 | similar: [#58924](https://github.com/microsoft/TypeScript/issues/58924) |
+| E15 | Endless recursion: unfinished function in a `for` head | no | **fails** | **fails** | ok | ok | up to 6.0 | no |
 
 HEAD on 2026-12-31: `strada` is
 [`b465fdb`](https://github.com/microsoft/TypeScript/commit/b465fdbfe175304d9b977da137b2c178ae1091d3)
@@ -26,8 +38,8 @@ HEAD on 2026-12-31: `strada` is
 format System.
 
 For invalid input, the bug is that `tsc` stops with a stack trace instead of an
-error message. None of these has been reported by us yet, and
-no existing report was found for any of them.
+error message. We have not reported any of these yet. "Reported: no" means that a
+search found nothing.
 
 **Tested versions:** the last patch release of each minor version, one nightly, and
 both HEADs:
@@ -273,6 +285,181 @@ TypeError: Cannot read properties of undefined (reading 'kind')
 - **Found by:** random options on TypeScript's own test files.
 - **INSIGHTS:** No. 163.
 
+## E9. Static field that reads a property set in a static block crashes
+
+```ts
+class C {
+  static x: number;
+  static { this.x = 1; }
+  static y = this.x;
+}
+```
+
+Option: `strictNullChecks: false`, or `strict: false`.
+
+```
+Debug Failure. False expression.
+    at getOptionalType
+    at isPropertyInitializedInStaticBlocks
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| With `static accessor x` | 4.7 to 4.8: n/a, 4.9 to `main`: **fails** |
+| `strictNullChecks: true` | 4.7 to `main`: ok |
+| `static y = C.x` | 4.7 to `main`: ok |
+| `static x = 0` | 4.7 to `main`: ok |
+
+- **Where:** `isPropertyInitializedInStaticBlocks` in `src/compiler/checker.ts` calls
+  `getOptionalType`, which starts with `Debug.assert(strictNullChecks)`. Nothing before
+  the call makes sure that the option is on. The Go version has the same two
+  functions (`checker.go`, lines 5085 and 19177).
+- **Workaround:** read the property as `C.x`, or give it a value.
+- **Existing reports:** none found.
+- **Found by:** random options on TypeScript's own test files, on 6.0.3.
+- **INSIGHTS:** No. 164.
+
+## E10. A comment that ends in a hyphen loops for ever
+
+```js
+/**comment-*/
+const x = 1;
+```
+
+Option: `allowJs`. `tsc` never ends. For `.ts` files `tsc` skips such comments, but
+programs that call `ts.createSourceFile`, such as linters, hang there too.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 5.4: ok, 5.5 to 6.0: **fails**, `strada` to `main`: ok |
+| `/** comment - */` | 4.7 to `main`: ok |
+| `/**comment*/` | 4.7 to `main`: ok |
+
+- **Where:** `scanJsDocToken` in `src/compiler/scanner.ts`. The loop condition lacks a pair of parentheses.
+- **Existing reports:** [#63580](https://github.com/microsoft/TypeScript/issues/63580),
+  fixed in [#63581](https://github.com/microsoft/TypeScript/pull/63581) on 2026-06-25.
+  No JavaScript release contains the fix: 6.0.3 is from April.
+- **Found by:** random damage to TypeScript's own test files.
+- **INSIGHTS:** No. 165.
+
+## E11. Accessor field in a JavaScript file crashes with `declaration`
+
+```js
+class C {
+  accessor p;
+  constructor() {
+    this.p = 1;
+  }
+}
+```
+
+Options: `allowJs`, `declaration: true`, `target: es2022`.
+
+```
+Debug Failure. False expression.
+    at serializePropertySymbol
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.8: n/a, 4.9 to 5.2: ok, 5.3 to `strada`: **fails**, 7.0 to `main`: ok |
+| Without `accessor` | 4.7 to `main`: ok |
+| Without `declaration` | 4.7 to 4.8: n/a, 4.9 to `main`: ok |
+
+- **Existing reports:** none found.
+- **Found by:** random options on TypeScript's own test files, on 6.0.3.
+- **INSIGHTS:** No. 166.
+
+## E12. Decorated class without a name crashes
+
+```ts
+declare const dec: any;
+@dec class {}
+```
+
+Option: `target: es2020`. Expected: error TS1211, a class declaration must have a name.
+
+```
+Debug Failure. A class declaration that is not a default export must have a name.
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.9: n/a, 5.0 to 7.0: **fails**, 7.1 to `main`: ok |
+| With a name | 4.7 to 4.9: n/a, 5.0 to `main`: ok |
+
+- **Existing reports:** [#63962](https://github.com/microsoft/TypeScript/issues/63962),
+  fixed in 7.1.
+- **Found by:** random damage to TypeScript's own test files.
+- **INSIGHTS:** No. 167.
+
+## E13. Decorator on a parameter of a private method crashes
+
+```ts
+function dec(target: any, key: any, index: number): void {}
+class C { #m(@dec x: any) {} }
+```
+
+Options: `target: es2022`, `experimentalDecorators: true`.
+
+```
+Debug Failure. Unsupported property name.
+    at getClassElementPropertyKeyType
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.9: ok, 5.0 to `strada`: **fails**, 7.0 to `main`: ok |
+| Method that is not private | 4.7 to `main`: ok |
+
+- **Valid input?** 4.7 to 4.9 and 7.x accept the code without an error.
+- **Existing reports:** none found.
+- **Found by:** random damage to TypeScript's own test files.
+- **INSIGHTS:** No. 168.
+
+## E14. Decorator before `export default` crashes
+
+```ts
+@export default
+```
+
+No options are needed. Expected: a syntax error.
+
+```
+Debug Failure. Use `modifierVisitor` instead.
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.9: ok, 5.0 to `strada`: **fails**, 7.0 to `main`: ok |
+
+- **Existing reports:** [#58924](https://github.com/microsoft/TypeScript/issues/58924) is
+  open and has the same message for other input.
+- **Found by:** random damage to TypeScript's own test files.
+- **INSIGHTS:** No. 169.
+
+## E15. Unfinished function in a `for` head recurses for ever
+
+```ts
+for(function{throw}(
+```
+
+No options are needed. Expected: a syntax error.
+
+```
+RangeError: Maximum call stack size exceeded
+    at isReachableFlowNodeWorker
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `strada`: **fails**, 7.0 to `main`: ok |
+
+- **Existing reports:** none found.
+- **Found by:** random damage to TypeScript's own test files.
+- **INSIGHTS:** No. 170.
+
 ## Without a visible effect
 
 These are wrong types in the compiler's own source. The code copes with them.
@@ -288,8 +475,11 @@ These are wrong types in the compiler's own source. The code copes with them.
 | Version | Runs | Crashes found |
 |---|---|---|
 | 5.9.3 | 76572 compilations of TypeScript's own test files with random options | E4 to E8 |
+| 6.0.3 | 6192 compilations with random options | E7, E9, E11 |
+| 6.0.3 | 23977 compilations with random options and damaged files | E7, E10 to E15 |
 | 7.1.2 | 14437 compilations with random options | none |
 | 7.1.2 | 30937 compilations with random options and damaged files | E1 |
+| `main` HEAD | 6187 compilations with random options and damaged files | none |
 
 The search for existing reports used GitHub's issue search and a web search. It
 covered the messages and the main keywords, so an older report with other words may
@@ -302,12 +492,13 @@ The scripts are in `tmp/fuzz/`, which is git-ignored.
 ```sh
 curl -s https://registry.npmjs.org/typescript > tmp/ext/ts-versions/index.json
 node tmp/fuzz/tsc-fetch.mjs                       # newest patch releases and nightly
-node tmp/fuzz/tsc-versions.mjs                    # all cases, about 80 seconds
+node tmp/fuzz/tsc-versions.mjs                    # all cases, about 2 minutes
 node tmp/fuzz/tsc-versions.mjs '^6'               # only cases that start with 6
 node tmp/fuzz/native-crashes.mjs 7.1.2 31 5       # seed 31, every 5th test file
 node tmp/fuzz/native-crashes.mjs 7.1.2 31 5 damage
+CRASH_DAMAGE=1 node tmp/fuzz/crashes.mjs tmp/tsrun/js603 1 300    # the same for 6.0.3
 python3 tmp/errors-doc.py                         # writes the tables of this file
 ```
 
-A new bug gets the next number (E9), a case in `tsc-versions.mjs` with a control that
+A new bug gets the next number (E16), a case in `tsc-versions.mjs` with a control that
 must pass, and a section in `tmp/errors-template.md`. Numbers are never reused.

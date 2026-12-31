@@ -4,11 +4,11 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 163, counted through the whole file.
+Every finding has one number, from 1 to 170, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
 Converting the TypeScript compiler found 127 to 137, and running it with checks on
-TypeScript's own tests found 138 to 163. Give new findings the next
+TypeScript's own tests found 138 to 170. Give new findings the next
 free number, and never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
@@ -695,10 +695,10 @@ was traced to its cause. These mistakes were in RTI:
 
 ### Has this found bugs in TypeScript?
 
-Yes: eight that users can notice. Five of them still fail in 6.0.3, the last release
-written in JavaScript, and three in 7.1.2 and in the newest source of 2026-12-23.
-`ERRORS-IN-TSC-ITSELF.md` describes each one with an example, the error, and the
-versions in which it fails.
+Yes: 15 that users can notice. 12 of them still fail in 6.0.3, the last release
+written in JavaScript, and four in the newest source of 2026-12-23. Two were already
+reported. `ERRORS-IN-TSC-ITSELF.md` describes each one with an example, the error, and
+the versions in which it fails.
 
 - **No. 154:** **A rest parameter in an `@overload` tag is not an array.** With
   `@param {...string} rest`, the call `log('a', 'b', 'c')` is an error, and the
@@ -727,6 +727,16 @@ versions in which it fails.
   `useDefineForClassFields`.
 - **No. 162:** (E7) `class K { #a = 1; #a = 2; }` crashes 6.0 and older with `target: es5`.
 - **No. 163:** (E8) `export class {}` crashes 6.0 and older with `module: system`.
+- **No. 164:** (E9) A static field that reads a property set in a `static` block crashes
+  every tested version, 4.7 to the newest source, when `strictNullChecks` is off. The
+  code is valid.
+- **No. 165:** (E10) `/**comment-*/` makes the parser of 5.5 to 6.0 loop for ever. Known.
+- **No. 166:** (E11) An `accessor` field in a `.js` file crashes 5.3 to 6.0 with
+  `declaration`.
+- **No. 167:** (E12) `@dec class {}` crashes 5.0 to 7.0. Known.
+- **No. 168:** (E13) A decorator on a parameter of a private method crashes 5.0 to 6.0.
+- **No. 169:** (E14) `@export default` crashes 5.0 to 6.0.
+- **No. 170:** (E15) `for(function{throw}(` recurses for ever in 6.0 and older.
 
 No. 160 and 162 stopped the compiler during the runs with RTI's checks. The normal
 compiler crashes in the same way, so the checks were not needed to see them. Trying
