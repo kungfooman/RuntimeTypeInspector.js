@@ -38,7 +38,8 @@ function markFresh(value) {
   return value;
 }
 /**
- * Reports whether a value was tagged as a fresh object literal.
+ * Reports whether a value was tagged as a fresh object literal. An array
+ * literal never counts: `tsc` accepts its indices next to any other property.
  * Never throws: revoked proxies and exotic values read as stale.
  * @param {*} value - The value to test.
  * @returns {boolean} True when the value was tagged fresh.
@@ -48,7 +49,7 @@ function isFresh(value) {
     return false;
   }
   try {
-    return freshObjects.has(value);
+    return !Array.isArray(value) && freshObjects.has(value);
   } catch {
     return false;
   }
@@ -99,4 +100,27 @@ function isToleratedSpreadKey(value, key) {
     return false;
   }
 }
-export {markFresh, isFresh, markFreshSpread, isToleratedSpreadKey};
+/**
+ * Ends the freshness of a literal and of the literals written inside of it.
+ * A literal is only fresh for the call that it is written in: a function may
+ * pass its argument on to another one that knows fewer properties.
+ * Never throws: exotic values keep the marks inside of them.
+ * @param {*} value - The value whose check has passed.
+ * @example
+ * const fresh = markFresh({a: 1});
+ * unmarkFresh(fresh);
+ * isFresh(fresh); // false
+ */
+function unmarkFresh(value) {
+  if (value === null || typeof value !== 'object' || !freshObjects.delete(value)) {
+    return;
+  }
+  try {
+    for (const key of Object.keys(value)) {
+      unmarkFresh(Object.getOwnPropertyDescriptor(value, key)?.value);
+    }
+  } catch {
+    // An unreadable value can not be passed on as a literal either.
+  }
+}
+export {markFresh, isFresh, markFreshSpread, isToleratedSpreadKey, unmarkFresh};

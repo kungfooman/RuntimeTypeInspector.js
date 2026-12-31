@@ -1,4 +1,9 @@
-import {isFresh, isToleratedSpreadKey, markFresh, markFreshSpread} from './freshObjects.js';
+import {expandType} from '../src-transpiler/expandType.js';
+import {isFresh, isToleratedSpreadKey, markFresh, markFreshSpread, unmarkFresh} from './freshObjects.js';
+import {inspectOverloads        } from './inspectOverloads.js';
+import {inspectType             } from './inspectType.js';
+import {inspectTypeWithTemplates} from './inspectTypeWithTemplates.js';
+import {validateType            } from './validateType.js';
 // We want: spread-marked values to stay fresh, because the outer literal is
 // still a fresh literal and only its spread keys are forgiven.
 function testSpreadMarkKeepsFresh() {
@@ -69,7 +74,51 @@ function testSpreadMarkOverwritesWrittenSet() {
   markFreshSpread(value, ['a']);
   return isToleratedSpreadKey(value, 'a') === false && isToleratedSpreadKey(value, 'b') === true;
 }
+// We want: a literal to be fresh only for the call that it is written in,
+// because tsc lets the called function pass its argument on.
+function testPassedCheckEndsFreshness() {
+  const inner = markFresh({
+    b: 1,
+  });
+  const outer = markFresh({
+    inner,
+  });
+  const passes = inspectType(outer, expandType('{inner: {b: number}}'), 'passOn', 'a');
+  const generic = markFresh({
+    b: 1,
+  });
+  const templates = {
+    T: 'any',
+  };
+  inspectTypeWithTemplates(generic, 'T', 'passGeneric', 'a', templates);
+  const overloaded = markFresh({
+    b: 1,
+  });
+  const tuple = expandType('[a: {b: number}]');
+  inspectOverloads([overloaded], [{tuple}], 'passOverload', 'arguments');
+  return passes && ![inner, outer, generic, overloaded].some(isFresh);
+}
+// We want: nothing to happen to values that are no literals.
+function testUnmarkOthers() {
+  const b = 1;
+  const inner = markFresh({b});
+  const stale = {inner};
+  [stale, null, 1, undefined].forEach(unmarkFresh);
+  return isFresh(inner);
+}
+// We want: a list with an additional property to pass as an object with that
+// property, because tsc has no excess check for array literals.
+function testArrayIsNeverFresh() {
+  const list = markFresh([1, 2]);
+  list.pos = 1;
+  const expect = expandType('{pos: number}');
+  const silent = () => undefined;
+  return !isFresh(list) && validateType(list, expect, 'loc', 'a', true, silent, 0);
+}
 export const tests = [
+  testPassedCheckEndsFreshness,
+  testUnmarkOthers,
+  testArrayIsNeverFresh,
   testSpreadMarkKeepsFresh,
   testSpreadKeyTolerated,
   testPlainMarkToleratesNothing,

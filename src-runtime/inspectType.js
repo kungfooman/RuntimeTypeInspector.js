@@ -1,3 +1,4 @@
+import {unmarkFresh              } from './freshObjects.js';
 import {crossContextPostMessage  } from './crossContextPostMessage.js';
 import {applyWorkerCommand       } from './rti-messages/applyWorkerCommand.js';
 import {breakpointMessage        } from './rti-messages/breakpointMessage.js';
@@ -124,6 +125,9 @@ function inspectType(value, expect, loc, name, critical = true) {
     validateType(value, expect, loc, name, critical, innerWarn, 0);
   if (startedMs !== undefined) {
     recordCheck(loc, name, nowMs() - startedMs);
+  }
+  if (ret) {
+    unmarkFresh(value);
   }
   if (!ret && critical) {
     options.count++;

@@ -1,3 +1,4 @@
+import {unmarkFresh       } from './freshObjects.js';
 import {argumentCandidates} from './argumentCandidates.js';
 import {inspectType       } from './inspectType.js';
 import {mergeCandidate    } from './mergeCandidate.js';
@@ -58,6 +59,7 @@ function inspectOverloads(args, signatures, loc, name) {
     const tuple = substitutedFor(signature.tuple, loc, site, templates, noop);
     members.push(tuple);
     if (recurse(args, tuple, loc, name, false, noop, 0)) {
+      args.forEach(unmarkFresh);
       return inspectType(args, tuple, loc, name);
     }
   }

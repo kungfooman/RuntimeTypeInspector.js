@@ -1,3 +1,4 @@
+import {unmarkFresh       } from './freshObjects.js';
 import {argumentCandidates} from "./argumentCandidates.js";
 import {inspectType       } from "./inspectType.js";
 import {mergeCandidate    } from "./mergeCandidate.js";
@@ -53,6 +54,7 @@ function inspectInferred(value, expect, rawExpect, loc, name, templates) {
       } = candidate;
       mergeCandidate(templates, state, key, literal, sample, loc, name, false, noop);
     }
+    unmarkFresh(value);
     return true;
   }
   // Failed against current bindings: the value's own candidates may widen or
@@ -68,6 +70,7 @@ function inspectInferred(value, expect, rawExpect, loc, name, templates) {
   }
   const sub = substitutedFor(rawExpect, loc, name, templates, noop);
   if (recurse(value, sub, loc, name, true, noop, 0)) {
+    unmarkFresh(value);
     return true;
   }
   // Report against the rebuilt bindings (post-widen), so the message names
