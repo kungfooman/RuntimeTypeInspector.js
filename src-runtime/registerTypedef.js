@@ -27,7 +27,7 @@ const typedefConstraints = {};
 let typedefVersion = 0;
 /**
  * @param {string} name - Name of typedef.
- * @param {string|object} typedef - The parsed typedef from source.
+ * @param {string|number|boolean|object} typedef - The parsed typedef from source.
  * @param {string[]} [templateParams] - Template parameter names for generic typedefs.
  * @param {unknown[]} [templateConstraints] - Expanded parameter
  * constraints for generic typedefs, parallel to `templateParams`.
@@ -37,6 +37,13 @@ function registerTypedef(name, typedef, templateParams, templateConstraints) {
   if (typeof typedefs[name] === 'object' && typeof typedef === 'string') {
     // console.log("registerTypedef> ignore", name, typedef);
     return;
+  }
+  if (typedef === 0 || typedef === false) {
+    // A name is looked up with a truthiness check, which these two would fail.
+    typedef = {
+      type: 'atom',
+      atomType: typedef,
+    };
   }
   typedefs[name] = typedef;
   if (typedef && typeof typedef === 'object') {

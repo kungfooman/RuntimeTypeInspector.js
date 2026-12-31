@@ -1,7 +1,9 @@
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
-import {classes       } from "./registerClass.js";
-import {canonicalKey  } from "./canonicalKey.js";
-import {checkNamedType} from "./checkNamedType.js";
+import {classes        } from "./registerClass.js";
+import {canonicalKey   } from "./canonicalKey.js";
+import {checkNamedType } from "./checkNamedType.js";
+import {isPlainFunction} from "./isPlainFunction.js";
+import {libraryTypes   } from "./libraryTypes.js";
 import {validators, recurse} from "./validators.js";
 import {isFresh                    } from "./freshObjects.js";
 import {createTypeFromMapping      } from "./createTypeFromMapping.js";
@@ -279,7 +281,11 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
   // renames do not matter since identity survives every rename. With type
   // arguments the reference takes the normal path below (the generic
   // instantiation still needs to check the arguments).
-  if (typeof refCtor === 'function' && !args?.length) {
+  // A plain function that shares its name with a typedef is not the type.
+  const typedef = typedefs[refName];
+  const isTypedef = Boolean(typedef) && typeof typedef === 'object';
+  const isType = typeof refCtor === 'function' && !(isTypedef && isPlainFunction(refCtor));
+  if (isType && !args?.length) {
     try {
       if (value instanceof refCtor) {
         return true;
@@ -1406,6 +1412,9 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
       refName,
       () => recurse(value, typedefs[refName], loc, name, critical, warn, depth + 1),
     );
+  }
+  if (libraryTypes[refName] && !classes[refName]) {
+    return libraryTypes[refName](value);
   }
   if (classes[refName]) {
     // A class reference with type arguments (e.g. three.js's `Node<vec4>`,

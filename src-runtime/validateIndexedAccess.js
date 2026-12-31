@@ -18,7 +18,8 @@ import {recurse                    } from "./validators.js";
  */
 function validateIndexedAccess(value, expect, loc, name, critical, warn, depth) {
   const created = createTypeFromIndexedAccess(expect, warn);
-  if (!created) {
+  // The type can be the literal `0` or `false`.
+  if (created === undefined) {
     warn('validateIndexedAccess: unresolvable indexed access', {expect});
     return false;
   }

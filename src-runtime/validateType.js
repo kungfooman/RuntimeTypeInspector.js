@@ -1,5 +1,6 @@
 import {customTypes      } from "./customTypes.js";
 import {customValidations} from "./customValidations.js";
+import {libraryTypes     } from "./libraryTypes.js";
 import {options          } from "./options.js";
 import {classes          } from "./registerClass.js";
 import {typedefs         } from "./registerTypedef.js";
@@ -193,6 +194,9 @@ function validateType(value, expect, loc, name, critical = true, warn, depth) {
   if (typedefs[type] && !classes[type]) {
     // If a typedef is also a class, it's just a shorthand-typedef-class
     return validators.validateTypedef(value, expect, loc, name, critical, warn, depth + 1);
+  }
+  if (libraryTypes[type] && !classes[type]) {
+    return libraryTypes[type](value);
   }
   switch (type) {
     case 'undefined': {

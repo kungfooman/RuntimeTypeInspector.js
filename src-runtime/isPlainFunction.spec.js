@@ -1,6 +1,7 @@
 import {isPlainFunction} from './isPlainFunction.js';
 import {classes, registerClass      } from './registerClass.js';
 import {registerTypedef, typedefs   } from './registerTypedef.js';
+import {validateType} from './validateType.js';
 // Built-in classes are functions with native code.
 function testKinds() {
   const arrow = () => 1;
@@ -43,7 +44,28 @@ function testClassWins() {
   delete classes.PlainBox;
   return isKept;
 }
+// The check carries the function along as `ref`, which must not count either.
+function testReference() {
+  function PlainNode() {}
+  registerTypedef('PlainNode', {
+    type: 'object',
+    properties: {
+      kind: 'number',
+    },
+  });
+  const expect = {
+    type: 'reference',
+    name: 'PlainNode',
+    args: [],
+    ref: PlainNode,
+  };
+  const kind = 1;
+  const fits = validateType({kind}, expect, 'loc', 'a', true, () => undefined, 0);
+  delete typedefs.PlainNode;
+  return fits;
+}
 export const tests = [
+  testReference,
   testKinds,
   testTypedefWins,
   testClassWins,
