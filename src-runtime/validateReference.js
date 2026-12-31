@@ -1,3 +1,4 @@
+import {distributedMembers} from './distributedMembers.js';
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes        } from "./registerClass.js";
 import {canonicalKey   } from "./canonicalKey.js";
@@ -903,10 +904,7 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
         return false;
       }
       const resolvedTo = resolveForExtends(to, warn);
-      // Distribute over named unions too: resolve first, then filter members.
-      const resolvedFrom = resolveForExtends(from, warn) ?? from;
-      const isUnion = resolvedFrom?.type === 'union' && Array.isArray(resolvedFrom?.members);
-      const members = isUnion ? resolvedFrom.members : [resolvedFrom];
+      const members = distributedMembers(from, warn);
       const extendsTo = (member) => resolveForExtends(member, warn);
       const doesExtend = (member) => extendsCheck(extendsTo(member), resolvedTo, warn);
       const kept = members.filter((member) => doesExtend(member) !== false);
@@ -929,9 +927,7 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
         return false;
       }
       const resolvedTo = resolveForExtends(to, warn);
-      const resolvedFrom = resolveForExtends(from, warn) ?? from;
-      const isUnion = resolvedFrom?.type === 'union' && Array.isArray(resolvedFrom?.members);
-      const members = isUnion ? resolvedFrom.members : [resolvedFrom];
+      const members = distributedMembers(from, warn);
       const extendsTo = (member) => resolveForExtends(member, warn);
       const doesExtend = (member) => extendsCheck(extendsTo(member), resolvedTo, warn);
       const kept = members.filter((member) => doesExtend(member) !== true);
