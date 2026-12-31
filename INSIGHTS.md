@@ -4,10 +4,11 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 137, counted through the whole file.
+Every finding has one number, from 1 to 163, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
-Converting the TypeScript compiler found 127 to 137. Give new findings the next
+Converting the TypeScript compiler found 127 to 137, and running it with checks on
+TypeScript's own tests found 138 to 163. Give new findings the next
 free number, and never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
@@ -93,7 +94,7 @@ export default class {}
 - Fix: the smallest fix is to emit no registration for an unnamed class.
 - An unnamed default function and an unnamed class expression work.
 
-### 4. `ReturnType<typeof fn>` rejects valid values
+### 4. `ReturnType<typeof fn>` rejects valid values [fixed on branch]
 
 ```js
 /** @returns {number} n */
@@ -108,10 +109,10 @@ f('x'); // reported by both
   `ReturnType` case (`src-runtime/validateReference.js:1291`) accepts only
   `function` and `new` types, so it warns and fails for every value.
 - `ReturnType<Make>` works when `Make` is a function typedef.
-- Fix: resolve the `typeof` argument to the declared signature. Not yet
-  investigated: whether the runtime already has that signature available.
+- Fix: resolve the `typeof` argument to the declared signature. The runtime does
+  not have that signature, so on the branch every value passes, also `f('x')`.
 
-### 5. `typeof` tracking breaks loops and leaks between files
+### 5. `typeof` tracking breaks loops and leaks between files [loops fixed on branch]
 
 ```js
 /** @param {typeof item} a - a. */
@@ -128,7 +129,9 @@ for (const item of [1]) { f(item); }
   therefore breaks `for (const item of list)` in an unrelated file. The outcome
   depends on the order in which a bundler transforms files.
 - Seen in real code: four webpack source files.
-- Fix: keep the table per file, and skip declarations in loop heads.
+- Fix: keep the table per file, and skip declarations in loop heads. The branch
+  does the second. The shared table stays, because `typeof` of an imported
+  variable relies on it.
 
 ### 6. Comments inside template literals become part of the string [fixed on branch]
 
@@ -191,7 +194,7 @@ const f = (a) => // note
 - `ts2js` has a related case: `return function (a: number) {...}` gets its
   JSDoc block between `return` and `function`, with the same result.
 
-### 11. Recursive types fail on valid data after a few levels
+### 11. Recursive types fail on valid data after a few levels [fixed on branch]
 
 ```js
 /** @typedef {{value: number, next: Item | null}} Item */
@@ -437,7 +440,7 @@ branch fixes it.
   `src-runtime/validateTemplateLiteral.js:18`. PR #347: open.
 - **No. 102:** **Numeric keys in object types are dropped.** `{1: number}` accepts
   `{1: 'a'}`, and `{a: number, 1: number}` rejects `{a: 1, 1: 1}`. PR #347: fixed.
-- **No. 103:** **`T[][number]` rejects every value**, also as `(typeof LIST)[number]`:
+- **No. 103:** **[partly fixed on branch: `Error['message']` and `(typeof LIST)[number]` still fail]** **`T[][number]` rejects every value**, also as `(typeof LIST)[number]`:
   "unresolvable indexed access". `Error['message']` fails the same way (PR
   #347: open), and so does `Record<'a', number>['a']` (PR #347: fixed).
 - **No. 104:** **A required key may be missing if its type allows `undefined`.**
@@ -456,7 +459,7 @@ branch fixes it.
 - **No. 108:** `Partial<{}>` and `Required<{}>` reject `{}`.
 - **No. 109:** Excess keys are reported for literals inside `new Set([...])` and
   `new Map([...])`, where `tsc` allows them.
-- **No. 110:** Intersections with a weak object type reject valid values:
+- **No. 110:** **[fixed on branch]** Intersections with a weak object type reject valid values:
   `number[] & {a?: number}` with `[1]`, `string & {__brand?: 'x'}` with `'a'`.
 - **No. 111:** `1 .toFixed(2)` is printed as `1.toFixed(2)`, a syntax error.
 - **No. 112:** A typedef written on one line, `/** @template T @typedef {T} Box */`, loses
@@ -592,12 +595,17 @@ service, and the JavaScript result runs. The work had four milestones:
 | Every file converts and parses | 282 of 282, up from 257 |
 | The types survive, compared through `.d.ts` files | 99.32%, 21881 of 22031 exports |
 | Same behaviour as a normal build | 5 of 5 runs identical |
-| RTI's checks run inside the compiler | They run, but most reports are false |
+| RTI's checks run inside the compiler | They run, and every remaining group is explained |
 
 - The behaviour runs compare exit code, messages and every emitted file. The
   largest compiles the compiler itself and emits 558 files.
 - Of the 150 exports that differ, 14 are missing, 43 became `any`, and 93 have
   another type.
+- The converted compiler also gives the same messages and the same output as the
+  normal build for all 12375 files of `tests/cases/compiler` and
+  `tests/cases/conformance`. 6012 of them have error messages.
+- Since `ts2js` writes `{...T[]}` in overloads, one declaration fewer is the same
+  (21880), and the result is 99.31%. That is bug E2 in `ERRORS-IN-TSC-ITSELF.md`.
 - The 99.32% is lenient in four ways. Numeric enums count as `number`. Enum
   members are compared by value. 466 exports match only through one part of an
   intersection. 6452 entries from `declare module` blocks are left out, because
@@ -612,16 +620,16 @@ service, and the JavaScript result runs. The work had four milestones:
   `/** @param {number} a */ export function f(a) { function g(a) {} g('x'); }`,
   RTI reports `g('x')`. `tsc` gives the inner `a` the type `any`.
   **[fixed on branch]**
-- **No. 129:** A property of a union keeps only the last member. With `A` as
+- **No. 129:** **[fixed on branch]** A property of a union keeps only the last member. With `A` as
   `{kind: 1}` and `B` as `{kind: 2}`, `(A|B)["kind"]` rejects 1.
-- **No. 130:** The depth limit of bug 11 also hits types that are not recursive. A
+- **No. 130:** **[fixed on branch]** The depth limit of bug 11 also hits types that are not recursive. A
   chain of 8 aliases for `{a: number}` rejects `{a: 1}`. Inside a union the
   report does not mention the limit. This caused many of the false reports
   in the compiler.
-- **No. 131:** DOM types replace imported types. A file with
+- **No. 131:** **[fixed on branch]** DOM types replace imported types. A file with
   `import {Node} from './types.js'` still registers the DOM's `Node`, so values of
   the imported type are rejected. The same happens with `@import`.
-- **No. 132:** A function with the name of a typedef hides it. After
+- **No. 132:** **[fixed on branch]** A function with the name of a typedef hides it. After
   `function Thing() {}`, `{kind: 1}` no longer matches the typedef `Thing`.
 - **No. 133:** Branded types such as `string & {__brand: 'Path'}` reject every value,
   because the brand exists only for the type checker. This may be deliberate.
@@ -638,47 +646,129 @@ service, and the JavaScript result runs. The work had four milestones:
   comparing with `undefined` gives `false`. `tsc --strict` accepts the code,
   because it does not check whether a variable used in a closure was assigned.
 
+### Findings from TypeScript's own tests
+
+The compiler with checks compiled small files from its own test suite. Every report
+was traced to its cause. These mistakes were in RTI:
+
+- **No. 138:** **Three numbers make a template type `string`.** With
+  `@param {T[]} list` and `@param {T} item`, `pick([1, 2, 3], 4)` is reported, and
+  `pick([1, 2], 'a')` is not. `widenLiteral('number')` returned `'string'`.
+  **[fixed on branch]**
+- **No. 139:** **Functions with the same name share template types.** The cache for
+  substituted types used the names of the function and the argument as its key.
+  Five pairs of functions in the compiler collide. **[fixed on branch]**
+- **No. 140:** **A literal stays fresh after its call.** After `mk({a: 1, b: 2})`, `mk`
+  cannot pass its argument on to a function that only knows `a`: "Excess
+  property". `tsc` accepts it. Array literals counted as fresh objects too.
+  **[fixed on branch]**, except when `mk` has no types at all.
+- **No. 141:** **A getter that throws crashes the program.** The check read a property
+  that the program itself never reads. **[fixed on branch]**
+- **No. 142:** **A function named `any` or `string` replaces the built-in type.**
+  **[fixed on branch]**
+- **No. 143:** A typedef for the literal `0` or `false` rejects its own value. This hits the
+  first member of most enums. **[fixed on branch]**
+- **No. 144:** In overloads, the first element of a mixed list decides about `T`, so
+  `[1, 'a']` and `[undefined, 1]` are reported. **[fixed on branch]**
+- **No. 145:** `Exclude` and `Extract` cut off members at a depth limit and then reject
+  valid values. **[fixed on branch]**
+- **No. 146:** `T extends object` rejects an intersection such as `{a: 1} & {b?: 1}`.
+  **[fixed on branch]**
+- **No. 147:** `typeof write` accepts only the function `write` itself. `tsc` accepts every
+  function with a fitting signature. The signature is unknown at runtime, so on
+  the branch every function passes. **[fixed on branch]**
+- **No. 148:** `Parameters` and `ConstructorParameters` reject every value.
+  **[fixed on branch]** Optional parameters still count as required, because the
+  parsed function type does not keep the `?`.
+- **No. 149:** A rest element with a named type or a union, such as
+  `...args: [string, number] | [number]`, counts as one element.
+  **[fixed on branch]**
+- **No. 150:** `TemplateStringsArray`, `RegExpExecArray`, `PropertyKey`, `PromiseLike`,
+  `ThisType` and `WeakKey` are unknown types. **[fixed on branch]**
+- **No. 151:** Checking an intersection merged its members again each time, which took two
+  thirds of the running time. **[fixed on branch]**
+- **No. 152:** `typeof f` is unknown when `f` is declared below a `return` in another
+  function. The registration follows the declaration and never runs. Open.
+- **No. 153:** An all-optional type rejects a value without a common property, although
+  `tsc` accepted the declared type of that value. This follows from checking
+  values instead of declarations, and is probably unavoidable.
+
 ### Has this found bugs in TypeScript?
 
-Only No. 137, which has no visible effect. RTI also reported `withPackageId`, which
-gets `undefined` for `state`. That is deliberate: the call uses `undefined!` and a
-comment says that the value is not needed.
+Yes: eight that users can notice. Five of them still fail in 6.0.3, the last release
+written in JavaScript, and three in 7.1.2 and in the newest source of 2026-12-23.
+`ERRORS-IN-TSC-ITSELF.md` describes each one with an example, the error, and the
+versions in which it fails.
 
-The last run stopped at its 50 second limit, after 6387 reports in 126 groups. A few
-groups are explained, and most have not been examined. They are not evidence of
-bugs in TypeScript. That run also used a scratch copy of RTI with these changes:
+- **No. 154:** **A rest parameter in an `@overload` tag is not an array.** With
+  `@param {...string} rest`, the call `log('a', 'b', 'c')` is an error, and the
+  message shows the impossible signature `...rest: string | undefined`. The
+  `.d.ts` file has `...rest: string[]`. The workaround `{...string[]}` satisfies the
+  checker, but gives `string[][]` in the `.d.ts` file. The cause is
+  `getTypeFromJSDocVariadicType` in `src/compiler/checker.ts`, which knows
+  `@callback` but not `@overload`. A fix of three lines changes none of the 12375
+  test files. A search on 2026-12-31 found no existing report. `ts2js` now
+  writes the workaround.
+- **No. 155:** About 20 fields are declared as always present, but are `undefined` for some
+  time or for ever: `EmitNode.flags` and `internalFlags`, `nextContainer`,
+  `flowNode`, `endFlowNode`, `resolvedBaseTypes`, `resolvedProperties`,
+  `SourceFile.version` and `lineMap`, `NodeBuilderContext.enclosingFile`, and
+  others. The code that reads them copes with it.
+- **No. 156:** Everything else is a deliberate cast. `checkBlock(node as Block)` gets a
+  `ModuleBlock`, `getJsxNamespaceAt` returns `undefined!`, and tables such as
+  `nodeLinks[id] || ...` are read past their end. RTI is right to report these.
+- **No. 157:** (E1) `@dec class D { static accessor a = 1; }` crashes `tsc` from 5.0 to the
+  nightly with `target: esnext` and `useDefineForClassFields: false`. The code is valid.
+- **No. 158:** (E3) Since 7.0, a rest parameter in a `@callback` tag is not an array.
+- **No. 159:** (E4) `verbatimModuleSyntax` with an unresolved type import crashes 5.6 to 7.0.
+- **No. 160:** (E5) A nested pattern in a parameter property crashes the output of `.d.ts`
+  files in 5.5 to 5.9.
+- **No. 161:** (E6) A pattern in a parameter property crashes 5.0 to 5.9 with
+  `useDefineForClassFields`.
+- **No. 162:** (E7) `class K { #a = 1; #a = 2; }` crashes 6.0 and older with `target: es5`.
+- **No. 163:** (E8) `export class {}` crashes 6.0 and older with `module: system`.
 
-- Pull request #347 and the fixes for No. 127 and 128 are included.
-- The depth limit is 40 instead of 16, and DOM types are off.
-- Brands and functions that hide a typedef are ignored.
-- `parent`, `symbol`, `localSymbol` and `modifierFlagsCache` are not checked. The
-  compiler declares the first as always present, but fills it in later.
+No. 160 and 162 stopped the compiler during the runs with RTI's checks. The normal
+compiler crashes in the same way, so the checks were not needed to see them. Trying
+random options and damaged files without RTI found the other crashes. RTI's checks
+themselves found No. 137, 154 and 155.
 
-Fix 129 to 132 first. Until then, false reports hide the interesting ones.
+The longest run checked 2% of the calls while compiling about 5400 files. It gave
+37012 reports in 190 groups. All of them have one of the causes in No. 153, 155 and
+156, or are fields that this run did not exclude.
 
 ### Running it
 
 The TypeScript source is in `tmp/ext/typescript`. The normal build in
-`tmp/tsrun/ref` is the reference.
+`tmp/tsrun/ref` is the reference. All commands use at most 8 threads.
 
 ```sh
-node tmp/fuzz/tsproj.mjs ts2js tmp/tsrun/js     # convert, 3 seconds
-node tmp/fuzz/tssyntax.mjs tmp/tsrun/js         # does everything parse?
-node tmp/fuzz/tsbehave.mjs                      # same behaviour? 20 seconds
-node --max-old-space-size=12000 tmp/fuzz/tsparity.mjs   # .d.ts parity
-node tmp/fuzz/confirm-new.mjs $PWD              # minimal cases for 127 to 133
+node tmp/fuzz/all.mjs quick      # suite, parity, fuzzer and every 10th test file
+node tmp/fuzz/all.mjs long       # everything, and every test file
 ```
 
-With checks, using the scratch copy in `tmp/patched-pr`:
+Both compare with their last run. The parts also run alone:
 
 ```sh
-export RTI_ROOT=$PWD/tmp/patched-pr
-RTI_NO_DOM=1 node tmp/fuzz/tsproj.mjs rti tmp/tsrun/rti
-RTI_DEPTH=40 RTI_LATE=parent,modifierFlagsCache,symbol,localSymbol RTI_SECONDS=50 \
-  node --max-old-space-size=8000 tmp/fuzz/tsrti.mjs tmp/tsrun/rti tmp/tsrun/report.json \
-  --noEmit --strict --noLib tmp/tsrun/tiny.ts
-node tmp/fuzz/rtiwhy.mjs tmp/tsrun/report.json 20
+node tmp/fuzz/tsproj.mjs js tmp/tsrun/js              # convert, 3 seconds
+node tmp/fuzz/tssyntax.mjs tmp/tsrun/js               # does everything parse?
+node tmp/fuzz/tsbehave.mjs tmp/tsrun/js               # same behaviour? 1 minute
+node tmp/fuzz/tsparity.mjs tmp/tsrun/js               # .d.ts parity
+node tmp/fuzz/cases.mjs tmp/tsrun/ref tmp/tsrun/js    # TypeScript's tests, 90 s
 ```
+
+With checks, from a checkout that also contains pull request #347:
+
+```sh
+export RTI_ROOT=$PWD
+node tmp/fuzz/tsproj.mjs rti tmp/tsrun/rti
+RTI_STRICT=false sh tmp/fuzz/rti-cases.sh 50          # 8 processes, 50 seconds
+node tmp/fuzz/reasons.mjs tmp/tsrun/call.json 20      # grouped by reason
+node tmp/fuzz/roots.mjs tmp/tsrun/call.json           # grouped by field
+```
+
+`RTI_STRICT=true` also reports `null` and `undefined`. `RTI_LATE` lists fields that are
+not checked, and `RTI_SAMPLE` sets the share of calls that are.
 
 ## Rerunning the comparison
 
@@ -836,7 +926,8 @@ Later passes found exceptions inside some of these groups:
 
 - Step 1: Silent wrong results: bugs 1, 6 and 10, and negative literals (No. 71).
   Also No. 100, 101, 115, 116, 117, 118 and 126. PR #347 fixes 115.
-- Step 2: False reports in ordinary projects: bugs 11 and 12.
+- Step 2: False reports in ordinary projects: bug 12. The branch `support-ts` fixes
+  bug 11 and No. 138 to 142, which all hit ordinary code.
 - Step 3: Bug 5. It breaks unrelated files, depending on build order.
 - Step 4: Syntax errors and crashes: bugs 2, 3, 7, 8, 9 and 14. Most are small.
   Also No. 111, 119 to 122, 124 and 125. PR #347 fixes 122.
@@ -913,6 +1004,10 @@ Several "bugs" were mistakes in the test scripts, and one script hid a real bug:
 - The source text of functions differs by design, so do not compare it.
 - Errors from another realm have a different `TypeError` class.
 
+- Reports carry a copy of the value in which `undefined` is a text. Explaining a
+  report with the copy pointed at the wrong field.
+- A symbolic link made a probe load another checkout, which still had the bug.
+
 Confirm every finding with a small separate program before writing it down, and
 on the PR branch too.
 
@@ -922,6 +1017,10 @@ on the PR branch too.
   while the first program took 250 ms.
 - One process per shard is enough, since files and cases are independent. Limit
   V8's helper threads with `--v8-pool-size=1`, or the machine is overloaded.
+- Check a random 2 to 3% of the calls instead of all. The checked compiler then
+  finished 25 times more test files and found the same kinds of reports.
+- Group reports by the field that is wrong, not by the function that noticed it.
+  That turned 620 groups into 20 fields.
 - The whole of test262 takes about 35 seconds in 20 processes, and one minute of
   fuzzing gives a useful result. Both are short enough to run after every fix.
 
@@ -932,7 +1031,9 @@ on the PR branch too.
 - Checks must not change the program. Reading a getter, throwing on a `Symbol`
   or using `arguments` all do (No. 85, 101, 115 and 117).
 - Truthiness tests on types are dangerous, because `false`, `0` and `null` are valid
-  there (No. 100 and 122).
+  there (No. 100, 122 and 143).
+- Names are not unique. A cache or registry keyed by a name alone mixes up files
+  (bugs 5 and 12, No. 132, 139 and 142).
 - When the transpiler crashes, `addTypeChecks` returns the file unchecked and
   only logs the error. Tests should treat that as a failure.
 
@@ -942,7 +1043,8 @@ on the PR branch too.
 - Load many files into one process in random order, to find leaks between files
   like bugs 5 and 12.
 - Take types and values from TypeScript's own tests, starting with its JSDoc
-  tests. Turn each assignment into an argument check and ask `tsc` directly.
+  tests. Turn each assignment into an argument check and ask `tsc` directly. So far
+  these tests only served as input for the converted compiler.
 - Fuzz `ts2js`: random TypeScript, compared through the `.d.ts` check and by
   running both versions.
 - Fuzz the bundler plugins with small random projects.
