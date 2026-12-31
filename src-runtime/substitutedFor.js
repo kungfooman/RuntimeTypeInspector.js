@@ -1,20 +1,18 @@
 import {substituteType} from "./substituteType.js";
 import {deepFreeze    } from "./deepFreeze.js";
 /**
- * Substituted expect trees by call site plus template bindings. The expect
- * tree is static per site (inline literal from the transpiler); bindings
- * vary per call — pre-pinned literals and constraints alike land in the
- * key, so repeats hit instead of cloning and re-walking the tree, while
- * different bindings never share. Cleared with the session (fixture
- * resets), since same-spelled sites in different files may carry different
- * shapes. Trees are deep-frozen: validation is read-only over expects, so
+ * Substituted expect trees by call site, template bindings and the tree
+ * itself. Bindings vary per call: pre-pinned literals and constraints alike
+ * land in the key, so repeats hit instead of cloning and re-walking the
+ * tree, while different bindings never share. The tree is part of the key
+ * because functions in different files can have the same name. Trees are deep-frozen: validation is read-only over expects, so
  * a future mutator fails loudly instead of corrupting shared cache entries.
  * @type {Map<string, *>}
  */
 const substitutedCache = new Map();
 /**
  * Substitutes template bindings into a pristine expect tree, memoized by
- * call site plus bindings. Pure substitution shares unchanged subtrees
+ * call site, bindings and tree. Pure substitution shares unchanged subtrees
  * with the pristine tree instead of cloning it first.
  * @param {*} expect - Pristine expect tree (never mutated).
  * @param {string} loc - String like `BoundingBox#compute`.
@@ -29,7 +27,7 @@ const substitutedCache = new Map();
 function substitutedFor(expect, loc, name, templates, warn) {
   const entry = (key) => `${key}:${JSON.stringify(templates[key])}`;
   const dictKey = Object.keys(templates).sort().map(entry).join(',');
-  const key = `${loc}\n${name}\n${dictKey}`;
+  const key = `${loc}\n${name}\n${dictKey}\n${JSON.stringify(expect)}`;
   let sub = substitutedCache.get(key);
   if (sub === undefined) {
     // Pure substitution never mutates its input, so no pre-clone: the

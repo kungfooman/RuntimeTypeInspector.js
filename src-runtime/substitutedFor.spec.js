@@ -53,7 +53,21 @@ function testUnrelatedSharedIdentity() {
   };
   return substitutedFor(expect, 'order-ident', 'x', dict, noop) === expect;
 }
+// We want: two functions of the same name to keep their own types, because
+// different files often reuse a name like `make`.
+function testSameNameElsewhere() {
+  const dict = {
+    T: 'any',
+  };
+  const list = {
+    type: 'array',
+    elementType: 'T',
+  };
+  const first = substitutedFor(list, 'make', 'x', dict, noop);
+  return first.type === 'array' && substitutedFor('T', 'make', 'x', dict, noop) === 'any';
+}
 const tests = [
+  testSameNameElsewhere,
   testNestedOrderIndependent,
   testSingleBinding,
   testUnrelatedSharedIdentity,
