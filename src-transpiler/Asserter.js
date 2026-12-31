@@ -17,6 +17,7 @@ import {harvestTsTypedefs     } from './harvestTsTypedefs.js';
 import {harvestLibTypedefs    } from './harvestLibTypedefs.js';
 import {collectTypeNames      } from './collectTypeNames.js';
 import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
+import {importedNames         } from './importedNames.js';
 import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
 import {escapeName            } from './escapeName.js';
@@ -1869,10 +1870,12 @@ class Asserter extends Stringifier {
     // DOM library when it knows them (`Event`, `keyof Window`, ...): the
     // same lib.dom.d.ts tsc reads, heritage-closed, own-file-wins. Files
     // without DOM references skip the library read entirely.
+    // An imported name means the import, even if the DOM has one like it.
+    const imported = importedNames(node);
     const wanted = new Set();
     for (const struct of [...Object.values(this.typedefs), ...collected]) {
       for (const name of collectTypeNames(struct)) {
-        if (!this.typedefs[name]) {
+        if (!this.typedefs[name] && !imported.has(name)) {
           wanted.add(name);
         }
       }
@@ -1884,7 +1887,7 @@ class Asserter extends Stringifier {
         typedefConstraints,
       } = harvestLibTypedefs([...wanted], innerExpand);
       for (const name of Object.keys(typedefs)) {
-        if (!this.typedefs[name]) {
+        if (!this.typedefs[name] && !imported.has(name)) {
           this.typedefs[name] = typedefs[name];
           if (typedefTemplates[name]) {
             this.typedefTemplates[name] = typedefTemplates[name];
