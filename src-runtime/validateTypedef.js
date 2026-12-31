@@ -16,10 +16,11 @@ function validateTypedef(value, expect, loc, name, critical, warn, depth) {
     return true;
   }
   const typedef = typedefs[expect.type];
+  // `validateType` counted this step already, but a name adds no depth to the data.
   return checkNamedType(
     value,
     expect.type,
-    () => recurse(value, typedef, loc, name, critical, warn, depth + 1),
+    () => recurse(value, typedef, loc, name, critical, warn, depth - 1),
   );
 }
 export {validateTypedef};

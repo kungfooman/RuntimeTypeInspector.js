@@ -1,18 +1,19 @@
 /**
- * The names each object already passed, or is being checked against.
- * @type {Map<object, Set<string>>}
+ * The names each value already passed, or is being checked against.
+ * @type {Map<any, Set<string>>}
  */
 const passed = new Map();
 /**
  * The same entries in the order they were added.
- * @type {[object, string][]}
+ * @type {[any, string][]}
  */
 const added = [];
 let nesting = 0;
 /**
- * Checks an object against a named type once per top level check. An object
+ * Checks a value against a named type once per top level check. An object
  * that contains itself is assumed to fit while it is being checked, which is
- * how `tsc` compares recursive types. A failure forgets everything that was
+ * how `tsc` compares recursive types. The same goes for a type that only names
+ * itself, which `tsc` treats as `any`. A failure forgets everything that was
  * added since, because those results may rest on the wrong assumption.
  * @param {*} value - The value to check.
  * @param {string|undefined} key - The type name with its arguments, or
@@ -26,7 +27,7 @@ let nesting = 0;
  * check(); // true
  */
 function checkNamedType(value, key, check) {
-  if (key === undefined || value === null || typeof value !== 'object') {
+  if (key === undefined) {
     return check();
   }
   let names = passed.get(value);
@@ -47,8 +48,8 @@ function checkNamedType(value, key, check) {
   } finally {
     nesting--;
     if (!fits) {
-      for (const [object, name] of added.splice(start)) {
-        passed.get(object)?.delete(name);
+      for (const [entry, name] of added.splice(start)) {
+        passed.get(entry)?.delete(name);
       }
     }
     if (nesting === 0) {

@@ -38,10 +38,10 @@ const options = {
   checkInfinity: true,
   /**
    * How many nested types a check follows. Everything deeper is accepted
-   * without a check. One level of data uses about five, because arrays,
-   * unions and type names count as well.
+   * without a check. One level of data uses about four, because arrays and
+   * unions count as well. A higher limit makes checks on large graphs slow.
    */
-  depthLimit: 64,
+  depthLimit: 32,
   /**
    * Excess keys fail only on fresh object literals, matching `tsc`
    * (a stale variable or class instance passes structurally).

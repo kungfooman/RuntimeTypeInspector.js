@@ -33,7 +33,7 @@ function listOf(size, last) {
 // A recursive type accepts valid data and still finds a mistake inside of it.
 function testLinkedList() {
   registerTypes();
-  return fits(listOf(10, 1), 'CheckedItem') && !fits(listOf(10, 'x'), 'CheckedItem');
+  return fits(listOf(8, 1), 'CheckedItem') && !fits(listOf(8, 'x'), 'CheckedItem');
 }
 // A chain of names is no recursion at all.
 function testAliases() {
