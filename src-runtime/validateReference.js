@@ -1,3 +1,4 @@
+import {isUnknownSignature, parametersTuple} from './parametersTuple.js';
 import {distributedMembers} from './distributedMembers.js';
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes        } from "./registerClass.js";
@@ -1292,10 +1293,22 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
       // the fulfillment could be nullish, so only non-nullish passes.
       return recurse(value, inner ?? 'unknown', loc, name, critical, warn, depth + 1);
     }
+    case 'ConstructorParameters':
+    case 'Parameters': {
+      const tuple = parametersTuple(firstArg);
+      if (!tuple) {
+        warn(`${expect.name} requires a function type with known parameters.`, {expect});
+        return false;
+      }
+      return recurse(value, tuple, loc, name, critical, warn, depth + 1);
+    }
     case 'ReturnType': {
       if (!firstArg) {
         warn('ReturnType requires one type argument.', {expect});
         return false;
+      }
+      if (isUnknownSignature(firstArg)) {
+        return true;
       }
       const aliased = typeof firstArg === 'string' && typedefs[firstArg];
       const resolved = aliased ? typedefs[firstArg] : firstArg;

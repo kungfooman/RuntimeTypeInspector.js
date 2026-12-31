@@ -15,7 +15,12 @@ import {stripKey} from './stripKey.js';
  */
 function createTypeFromIndexedAccess(expect, warn) {
   const {object, index} = expect;
-  const sequence = resolveSequence(object, warn);
+  const isNested = object?.type === 'indexedAccess';
+  const outer = isNested ? createTypeFromIndexedAccess(object, warn) : object;
+  if (outer === 'any' || outer?.atomType === 'any') {
+    return 'any';
+  }
+  const sequence = resolveSequence(outer, warn);
   const resolvedObject = sequence ?? resolveObjectSide(object, warn);
   if (!sequence && !resolvedObject?.properties) {
     // Records carry no property map, but a string-literal index names the

@@ -1,5 +1,6 @@
 import {expandTupleElements } from './expandTupleElements.js';
 import {instantiateReference} from './instantiateReference.js';
+import {parametersTuple     } from './parametersTuple.js';
 import {typedefs            } from './registerTypedef.js';
 import {tupleEffective      } from './tupleEffective.js';
 import {tupleOptional       } from './tupleOptional.js';
@@ -28,6 +29,8 @@ function resolveSequence(type, warn) {
       };
     } else if (target.name === 'Readonly' || target.name === 'NonNullable') {
       target = target.args?.[0];
+    } else if (target.name === 'Parameters' || target.name === 'ConstructorParameters') {
+      target = parametersTuple(target.args?.[0]);
     } else if (Object.hasOwn(typedefs, target.name)) {
       target = instantiateReference(target, warn);
     } else {

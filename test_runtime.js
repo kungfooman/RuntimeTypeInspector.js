@@ -305,6 +305,7 @@ const tests = [
   ...(await import('./src-transpiler/keepOnLine.spec.js')).tests,
   ...(await import('./src-transpiler/ts2jsComments.spec.js')).tests,
   ...(await import('./src-transpiler/exportOf.spec.js')).tests,
+  ...(await import('./src-runtime/isConstructorLike.spec.js')).tests,
   ...(await import('./src-runtime/distributedMembers.spec.js')).tests,
   ...(await import('./src-runtime/readProperty.spec.js')).tests,
   ...(await import('./src-runtime/sequenceElement.spec.js')).tests,

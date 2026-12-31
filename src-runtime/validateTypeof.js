@@ -1,4 +1,5 @@
-import {classes} from "./registerClass.js";
+import {isConstructorLike} from './isConstructorLike.js';
+import {classes          } from "./registerClass.js";
 import {variables, variableKinds} from "./registerVariable.js";
 import {validators} from "./validators.js";
 /**
@@ -55,6 +56,9 @@ export function validateTypeof(value, expect, loc, name, critical, warn, depth) 
     if (inherits) {
       return true;
     }
+    if (typeof value === 'function' && !isConstructorLike(ctor)) {
+      return true;
+    }
     warn(`Expected typeof ${target}.`, {value, expect});
     return false;
   }
@@ -75,6 +79,9 @@ export function validateTypeof(value, expect, loc, name, critical, warn, depth) 
         inherits = false;
       }
       if (inherits) {
+        return true;
+      }
+      if (typeof value === 'function' && !isConstructorLike(ref)) {
         return true;
       }
       warn(`Expected typeof ${target}.`, {value, expect});
