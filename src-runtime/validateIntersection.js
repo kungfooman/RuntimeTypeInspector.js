@@ -1,6 +1,7 @@
-import {recurse       } from "./validators.js";
-import {classes       } from "./registerClass.js";
-import {resolveObject } from "./getTypeKeys.js";
+import {recurse      } from "./validators.js";
+import {classes      } from "./registerClass.js";
+import {resolveObject} from "./getTypeKeys.js";
+import {readProperty, unreadable} from "./readProperty.js";
 import {unionMembersOf} from "./unionMembersOf.js";
 /**
  * Checks an array, a function or a primitive against one member. The object
@@ -22,11 +23,13 @@ function checkMember(value, member, loc, name, critical, warn, depth) {
   }
   return Object.keys(shape.properties).every((key) => {
     const type = shape.properties[key];
-    const fits = recurse(value[key], type, loc, `${name}.${key}`, critical, warn, depth + 1);
+    const inner = readProperty(value, key);
+    const fits = inner === unreadable ||
+      recurse(inner, type, loc, `${name}.${key}`, critical, warn, depth + 1);
     if (!fits) {
       warn(`Element ${name}.${key} has wrong type.`, {
         expect: type,
-        value: value[key],
+        value: inner,
       });
     }
     return fits;

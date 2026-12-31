@@ -1,3 +1,4 @@
+import {readProperty, unreadable} from './readProperty.js';
 import {recurse} from "./validators.js";
 import {options} from "./options.js";
 import {isFresh, isToleratedSpreadKey} from "./freshObjects.js";
@@ -64,8 +65,9 @@ function validateObject(value, expect, loc, name, critical, warn, depth) {
           const signature = matchIndexSignature(expect, key);
           if (signature) {
             const leafDepth = depth + 1;
-            const leafOk = recurse(
-              value[key],
+            const leaf = readProperty(value, key);
+            const leafOk = leaf === unreadable || recurse(
+              leaf,
               signature.indexType,
               loc,
               `${name}.${key}`,
@@ -78,7 +80,7 @@ function validateObject(value, expect, loc, name, critical, warn, depth) {
                 `Element ${name}.${key} has wrong type.`,
                 {
                   expect: signature.indexType,
-                  value: value[key],
+                  value: leaf,
                 },
               );
               failed = true;
@@ -132,8 +134,9 @@ function validateObject(value, expect, loc, name, critical, warn, depth) {
           continue;
         }
         const leafDepth = depth + 1;
-        const leafOk = recurse(
-          value[key],
+        const leaf = readProperty(value, key);
+        const leafOk = leaf === unreadable || recurse(
+          leaf,
           signature.indexType,
           loc,
           `${name}.${key}`,
@@ -146,7 +149,7 @@ function validateObject(value, expect, loc, name, critical, warn, depth) {
             `Element ${name}.${key} has wrong type.`,
             {
               expect: signature.indexType,
-              value: value[key],
+              value: leaf,
             },
           );
           failed = true;
@@ -161,7 +164,10 @@ function validateObject(value, expect, loc, name, critical, warn, depth) {
     }
   }
   for (const key of Object.keys(properties ?? {})) {
-    const innerValue = value[key];
+    const innerValue = readProperty(value, key);
+    if (innerValue === unreadable) {
+      continue;
+    }
     const innerType = properties[key];
     const nameKey = `${name}.${key}`;
     const ret = recurse(innerValue, innerType, loc, nameKey, critical, warn, depth + 1);

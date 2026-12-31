@@ -1,3 +1,4 @@
+import {readProperty, unreadable} from './readProperty.js';
 import {unwrapMember} from "./unwrapMember.js";
 import {literalOf   } from "./literalOf.js";
 import {isArrayValue} from "./isArrayValue.js";
@@ -25,6 +26,9 @@ import {isArrayValue} from "./isArrayValue.js";
  * // [{key: 'T', literal: '"x"', value: 'x'}]
  */
 function collectCandidates(value, expect, out = []) {
+  if (value === unreadable) {
+    return out;
+  }
   if (typeof expect === 'string') {
     // Bare position (`T`, `string`, `"a"`): only unquoted names can be keys,
     // quoted strings and primitives are literals. Membership in `templates`
@@ -64,7 +68,7 @@ function collectCandidates(value, expect, out = []) {
       const {properties} = expect;
       if (properties && typeof properties === 'object') {
         for (const prop in properties) {
-          collectCandidates(value[prop], properties[prop], out);
+          collectCandidates(readProperty(value, prop), properties[prop], out);
         }
       }
       if (Array.isArray(expect.indexSignatures)) {
@@ -72,7 +76,7 @@ function collectCandidates(value, expect, out = []) {
           const isIndexed = signature && signature.type === 'indexSignature';
           if (isIndexed && signature.indexType !== undefined) {
             for (const key of Object.keys(value)) {
-              collectCandidates(value[key], signature.indexType, out);
+              collectCandidates(readProperty(value, key), signature.indexType, out);
             }
           }
         }
@@ -132,7 +136,7 @@ function collectCandidates(value, expect, out = []) {
       // gap, documented in inspectTypeWithTemplates).
       if (value !== null && typeof value === 'object' && expect.val !== undefined) {
         for (const key of Object.keys(value)) {
-          collectCandidates(value[key], expect.val, out);
+          collectCandidates(readProperty(value, key), expect.val, out);
         }
       }
       return out;
