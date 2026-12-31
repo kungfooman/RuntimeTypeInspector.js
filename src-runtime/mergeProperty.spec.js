@@ -1,5 +1,6 @@
-import {expandType       } from '../src-transpiler/expandType.js';
-import {mergeProperty    } from './mergeProperty.js';
+import {expandType   } from '../src-transpiler/expandType.js';
+import {mergeProperty} from './mergeProperty.js';
+import {registerTypedef, typedefs} from './registerTypedef.js';
 import {resolveObjectSide} from './resolveObjectSide.js';
 import {validateType     } from './validateType.js';
 const silent = () => undefined;
@@ -30,7 +31,19 @@ function testOptionalProperty() {
   const both = resolveObjectSide(expandType('{a?: number} & {a: 2}'), silent);
   return union?.properties.a.optional === true && both?.properties.a.optional === false;
 }
+// The merged shape is reused until a type is registered again.
+function testCache() {
+  const type = expandType('MergedKind & {other: 1}');
+  registerTypedef('MergedKind', expandType('{kind: 1}'));
+  const first = resolveObjectSide(type, silent);
+  const isReused = resolveObjectSide(type, silent) === first;
+  registerTypedef('MergedKind', expandType('{kind: 2}'));
+  const isRenewed = resolveObjectSide(type, silent)?.properties.kind === 2;
+  delete typedefs.MergedKind;
+  return isReused && isRenewed;
+}
 export const tests = [
+  testCache,
   testSameType,
   testUnionProperty,
   testIntersectionProperty,

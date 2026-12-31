@@ -1,13 +1,20 @@
-import {getTypeKeys          } from './getTypeKeys.js';
-import {instantiateReference } from './instantiateReference.js';
-import {classes              } from './registerClass.js';
-import {typedefs             } from './registerTypedef.js';
+import {getTypeKeys         } from './getTypeKeys.js';
+import {instantiateReference} from './instantiateReference.js';
+import {classes, classVersion} from './registerClass.js';
+import {typedefs, typedefVersion} from './registerTypedef.js';
 import {validators           } from './validators.js';
 import {mergedClassShape     } from './classShape.js';
 import {createTypeFromMapping} from './createTypeFromMapping.js';
 import {materializeUtility   } from './materializeUtility.js';
 import {mergeProperty        } from './mergeProperty.js';
 import {resolveObject        } from './getTypeKeys.js';
+/**
+ * The merged shapes of unions and intersections. Merging compares the types of
+ * all common properties, which is too slow to repeat for every check. A shape
+ * is only valid for the registry versions it was made with.
+ * @type {WeakMap<object, {typedefVersion: number, classVersion: number, shape: *}>}
+ */
+const merged = new WeakMap();
 /**
  * Resolves the object side of an indexed access to a property map.
  * Chases typedef names, instantiates generic references, materializes
@@ -81,6 +88,10 @@ function resolveObjectSide(object, warn, depth = 0) {
   }
   const isComposite = target.type === 'intersection' || target.type === 'union';
   if (isComposite && Array.isArray(target.members)) {
+    const cached = merged.get(target);
+    if (cached?.typedefVersion === typedefVersion && cached.classVersion === classVersion) {
+      return cached.shape;
+    }
     const properties = {};
     for (const member of target.members) {
       const resolved = resolveObjectSide(member, warn, depth + 1);
@@ -92,10 +103,16 @@ function resolveObjectSide(object, warn, depth = 0) {
         properties[key] = isKnown ? mergeProperty(target.type, properties[key], type) : type;
       }
     }
-    return {
+    const shape = {
       type: 'object',
       properties,
     };
+    merged.set(target, {
+      typedefVersion,
+      classVersion,
+      shape,
+    });
+    return shape;
   }
   if (target.type === 'indexedAccess') {
     return resolveObject(target, warn);
