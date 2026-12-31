@@ -1,4 +1,5 @@
 import {resolveTypeBinding} from './resolveTypeBinding.js';
+import {typeKeywords      } from './typeKeywords.js';
 import {simplifyType      } from './simplifyType.js';
 import {jsonWithRef       } from './jsonWithRef.js';
 /**
@@ -22,6 +23,9 @@ import {jsonWithRef       } from './jsonWithRef.js';
 function typeSourceWithRefs(type, parents, node) {
   const simplified = simplifyType(type);
   if (typeof simplified === 'string') {
+    if (typeKeywords.has(simplified)) {
+      return JSON.stringify(simplified);
+    }
     const ref = resolveTypeBinding(parents, node, simplified);
     if (ref === undefined) {
       return JSON.stringify(simplified, null, 2);

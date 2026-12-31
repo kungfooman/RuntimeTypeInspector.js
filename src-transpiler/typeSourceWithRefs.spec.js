@@ -1,6 +1,8 @@
-import {parse             } from '@babel/parser';
-import {parserOptions     } from './parserOptions.js';
-import {typeSourceWithRefs} from './typeSourceWithRefs.js';
+import {typeKeywords                   } from './typeKeywords.js';
+import {typeKeywords as runtimeKeywords} from '../src-runtime/typeKeywords.js';
+import {parse                          } from '@babel/parser';
+import {parserOptions                  } from './parserOptions.js';
+import {typeSourceWithRefs             } from './typeSourceWithRefs.js';
 // A visible binding splices the live expression next to the name: this
 // is what lets minified bundles validate by identity instead of spelling.
 function testBareNameGainsRef() {
@@ -32,7 +34,20 @@ function testGenericReferenceGainsRef() {
   const out = typeSourceWithRefs(generic, [ast.program, fn], fn);
   return out.includes('"ref": Box') && out.includes('"number"');
 }
+// A function named `any` is no type, so the built-in type keeps its name.
+function testKeyword() {
+  const ast = parse('function any(x) { return x; }', parserOptions);
+  const [fn] = ast.program.body;
+  return typeSourceWithRefs('any', [ast.program, fn], fn) === '"any"';
+}
+// Both packages stand alone and keep their own list, which must not differ.
+function testKeywordLists() {
+  const names = [...typeKeywords];
+  return names.length === runtimeKeywords.size && names.every((name) => runtimeKeywords.has(name));
+}
 const tests = [
+  testKeywordLists,
+  testKeyword,
   testBareNameGainsRef,
   testUnresolvableStaysPlain,
   testGenericReferenceGainsRef,

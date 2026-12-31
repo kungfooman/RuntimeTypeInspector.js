@@ -64,7 +64,17 @@ function testReference() {
   delete typedefs.PlainNode;
   return fits;
 }
+// A function may be named like a built-in type, which keeps its meaning.
+function testKeywords() {
+  const names = ['any', 'string', 'object', 'unknown'];
+  names.forEach((name) => registerClass(function helper() {}, name));
+  const fits = (value, type) => validateType(value, type, 'loc', 'a', true, () => undefined, 0);
+  const isKept = fits(1, 'any') && fits('a', 'string') && fits({}, 'object') && fits(1, 'unknown');
+  names.forEach((name) => delete classes[name]);
+  return isKept && !fits(1, 'string');
+}
 export const tests = [
+  testKeywords,
   testReference,
   testKinds,
   testTypedefWins,
