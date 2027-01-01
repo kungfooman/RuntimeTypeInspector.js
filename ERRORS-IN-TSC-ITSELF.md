@@ -7,15 +7,16 @@ TypeScript exists twice today. 6.0.3 is the last release written in JavaScript. 
 source is in the branch `strada`, which has a few later fixes. From 7.0 on, the
 compiler is written in Go, in the branch `main`.
 
-- **`main` HEAD:** 27 bugs still fail. No report was found for 20 of them.
-- **6.0.3, the newest JavaScript version:** 38 bugs fail. No report was found for
+- **`main` HEAD:** 28 bugs still fail. No report was found for 20 of them.
+- **6.0.3, the newest JavaScript version:** 39 bugs fail. No report was found for
   26 of them.
 
 E1 to E15 are crashes, endless loops and wrong types. E16 to E34 are mostly worse: `tsc`
 reports no error, but the program it writes does something else than the source. The
 exceptions are the crashes E28 and E29. E35 to E38 and E42 are wrong types: `tsc` believes
 something about a value that is not true when the program runs. E39 and E43 are bad output
-of the Go version, E40 is a bad `.d.ts`, and E41 is an outdated file.
+of the Go version, E40 and E44 are bad `.d.ts` files, and E41 is an
+outdated file.
 
 | | Bug | Input is valid | 6.0.3 | `strada` HEAD | 7.1.2 | `main` HEAD | All versions | Reported |
 |---|---|---|---|---|---|---|---|---|
@@ -62,6 +63,7 @@ of the Go version, E40 is a bad `.d.ts`, and E41 is an outdated file.
 | E41 | Incremental build keeps an old `.js` with `isolatedModules` | yes | **fails** | **fails** | **fails** | **fails** | all tested | similar: [#65962](https://github.com/microsoft/TypeScript/issues/65962) |
 | E42 | `(x ?? 0) \|\| x` loses falsy values | yes | **fails** | **fails** | **fails** | ok | up to 7.1 | [#65402](https://github.com/microsoft/TypeScript/issues/65402) |
 | E43 | Nested loops with an object rest are a syntax error | yes | ok | ok | **fails** | **fails** | since 7.0 | [#65513](https://github.com/microsoft/TypeScript/issues/65513) |
+| E44 | `.d.ts` leaves out `f["a b"]` of a function | yes | **fails** | **fails** | **fails** | **fails** | all tested | similar: [#65596](https://github.com/microsoft/TypeScript/issues/65596) |
 
 HEAD on 2026-12-31: `strada` is
 [`b465fdb`](https://github.com/microsoft/TypeScript/commit/b465fdbfe175304d9b977da137b2c178ae1091d3)
@@ -1090,6 +1092,29 @@ for (const { a, ...x } of [{ a: 1, list: [{ b: 2, c: 3 }] }]) {
 - **Existing reports:** [#65513](https://github.com/microsoft/TypeScript/issues/65513), open.
 - **INSIGHTS:** No. 198.
 
+## E44. `.d.ts` leaves out `f["a b"]` of a function
+
+```ts
+export function f() {}
+f["a b"] = 1;
+```
+
+`tsc` knows this property in the source, but the `.d.ts` only says
+`export declare function f(): void;`. Code that reads `f["a b"]` through the `.d.ts` gets
+error TS7053.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `f.p = 1` | 4.7 to `main`: ok |
+
+The keys `f[42]` and `f[Symbol.toStringTag]` are lost too. That was only tested in 5.9,
+6.0, 7.0, 7.1 and `main`.
+
+- **Existing reports:** [#65596](https://github.com/microsoft/TypeScript/issues/65596), open, is about `const` arrow functions in 7.x.
+  It says that 6.0.3 is correct there. Nothing was found for function declarations.
+- **INSIGHTS:** No. 199.
+
 ## Without a visible effect, or probably intended
 
 These are wrong types in the compiler's own source. The code copes with them.
@@ -1126,13 +1151,13 @@ For TypeScript syntax, a second program in plain JavaScript with the same meanin
 expected result. Known limits of the target ES5 were not counted. The random programs
 ran on `main` later, see below.
 
-E35 to E43 come from four other comparisons, on 2027-01-01:
+E35 to E44 come from four other comparisons, on 2027-01-01:
 
 | Compared | Compiler | Amount | Found |
 |---|---|---|---|
 | The type that `tsc` believes, with the real value | 6.0.3 and `main` HEAD | over 11 million values in random programs | E35 to E38, E42 |
 | Random programs, before and after compiling | `main` HEAD | 1957 programs | E39, E43 |
-| Each export's type in the source and in the `.d.ts` | `main` HEAD | 10365 of TypeScript's test files, of which 2658 compile without an error | E40 |
+| Each export's type in the source and in the `.d.ts` | `main` HEAD | 10365 of TypeScript's test files, of which 2658 compile without an error | E40, E44 |
 | Incremental build and clean build | `main` HEAD | 686 edits in 115 random projects | E41 |
 | Incremental build and clean build | 6.0.3 | 30 edits in 5 random projects | none |
 
@@ -1158,14 +1183,25 @@ Nothing has been reported upstream yet, and no fix has been written.
 - **Then E9 and E1.** They crash on valid code. The cause of E9 is known.
 - **Then E21, E19, E2 and E3.** There is a draft for E2 in `tmp/typescript-pr.md`, but it
   only covers 5.9.3. `main` is written in Go, so a fix needs a Go version.
-- **E20, E22, E23, E25 and E40** are real, but unlikely to matter in normal code.
+- **E20, E22, E23, E25, E40 and E44** are real, but unlikely to matter in normal code.
 - **E4 to E8, E11 to E15 and E26 to E28** no longer fail in Go, so a report only helps if
   the JavaScript version still gets fixes.
 
 Search again before posting. Since November 2026 somebody else reports bugs from a
 similar fuzzer ([#65640](https://github.com/microsoft/TypeScript/issues/65640), [#65643](https://github.com/microsoft/TypeScript/issues/65643), [#65683](https://github.com/microsoft/TypeScript/issues/65683)), so new reports can overlap. Some of our searches
-for E18, E19, E22, E25 and E26 were cut off by GitHub's rate limit. The newest 1000 issues
+for E18, E19, E22, E25 and E26 were cut off by GitHub's rate limit, and one for the cause of E35. The newest 1000 issues
 and pull requests, back to 2026-10-28, were compared as a whole.
+
+[#59133](https://github.com/microsoft/TypeScript/issues/59133), open, is also about `switch (true)`, but about `case true:`.
+
+**Open leads,** not explained yet:
+
+- Random programs in which a value does not fit its type, and which the shrinker did not
+  make small: seeds 300248, 5200018, 5200713, 5301648 (6.0.3 only) and 5502621.
+- Programs for which 6.0.3 and `main` print different types: 33617, 63246 and 7301288.
+  Seeds belong to the version of `gen.mjs` at that time, which has changed since.
+- The `.d.ts` comparison gave 89 messages in `tmp/fuzz/flow/dts.txt`. Only the clear ones
+  were reduced. It reached 10365 of about 12000 files, because one part ran out of time.
 
 **Not tested yet:** `using` and decorators at ESNext (Node 18
 cannot run them), JSX, source maps, project references and `--watch`.
@@ -1185,9 +1221,13 @@ CRASH_DAMAGE=1 node tmp/fuzz/crashes.mjs tmp/tsrun/js603 1 300    # the same for
 python3 tmp/errors-doc.py                         # writes the tables of this file
 ```
 
-The scripts for E35 to E43 are in `tmp/fuzz/flow/`: `many.sh` runs the random type
+The scripts for E35 to E44 are in `tmp/fuzz/flow/`: `many.sh` runs the random type
 comparison, `cases.mjs` the fixed cases in all versions, `dts.mjs` and `dtsmin.mjs`
 compare `.d.ts` files, and `incr.mjs` and `stale.mjs` incremental builds.
+
+To change this file, edit `tmp/errors-template.md` and run `python3 tmp/errors-doc.py` in
+`tmp/merged`. The table data is in `tmp/tsrun/versions/table.json`. Do not run
+`tmp/errors-add-emit.py` or `tmp/fuzz/flow/record.py` again, they would add rows twice.
 
 The scripts for E16 to E34 are in `tmp/fuzz/emit/`: `batch.mjs` compares programs from a
 text file, and `gen.mjs` writes random ones and shrinks them.

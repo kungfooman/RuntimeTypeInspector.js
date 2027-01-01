@@ -4,13 +4,13 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 198, counted through the whole file.
+Every finding has one number, from 1 to 199, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
 Converting the TypeScript compiler found 127 to 137, and running it with checks on
 TypeScript's own tests found 138 to 170. Comparing small programs before and after
 compiling with `tsc` found 171 to 189. Comparing its types, `.d.ts` files and
-incremental builds with reality found 190 to 198. Give new findings the next free
+incremental builds with reality found 190 to 199. Give new findings the next free
 number, and never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
@@ -774,7 +774,7 @@ other TypeScript syntax, the same program without them gives the expected result
 `ts2js` must avoid the same traps: removing a type must not join `-` and `-`, or let a
 comment with a line break follow `return`.
 
-The next nine were found on 2027-01-01 by checking other promises of `tsc`:
+The next ten were found on 2027-01-01 by checking other promises of `tsc`:
 
 - **No. 190:** (E35) With nested `try`, the outer `catch` does not see an assignment from
   the inner one. `tsc` accepts wrong code and rejects correct cleanup code there.
@@ -789,6 +789,7 @@ The next nine were found on 2027-01-01 by checking other promises of `tsc`:
 - **No. 197:** (E42) `(x ?? 0) || x` loses falsy values up to 7.1. Known, fixed on `main`.
 - **No. 198:** (E43) Nested loops with an object rest are a syntax error in TypeScript 7.
   Known.
+- **No. 199:** (E44) `f["a b"] = 1` on an exported function is missing in the `.d.ts`.
 
 The longest run checked 2% of the calls while compiling about 5400 files. It gave
 37012 reports in 190 groups. All of them have one of the causes in No. 153, 155 and
@@ -992,6 +993,7 @@ State on 2027-01-01, for whoever continues:
   `tmp/fuzz/all.mjs long` as one command.
 - The next step is to write reports for errors of `tsc`, first E39 and E35. The full order
   is in `ERRORS-IN-TSC-ITSELF.md`, under "Which to report first".
+- Unexplained results of the last run are in the same file, under "Open leads".
 - It is not yet known whether `ts2js` has the same errors as E17, E18 and E19.
 - All fuzzers, drafts and downloaded compilers are in `tmp/`, which git ignores. They
   exist only on this computer. Do not delete that folder.
