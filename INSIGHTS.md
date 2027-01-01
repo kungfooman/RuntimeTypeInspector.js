@@ -4,13 +4,14 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 199, counted through the whole file.
+Every finding has one number, from 1 to 217, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
 Converting the TypeScript compiler found 127 to 137, and running it with checks on
 TypeScript's own tests found 138 to 170. Comparing small programs before and after
 compiling with `tsc` found 171 to 189. Comparing its types, `.d.ts` files and
-incremental builds with reality found 190 to 199. Give new findings the next free
+incremental builds with reality found 190 to 199. Random typed TypeScript, sent
+through `ts2js` and RTI, found 200 to 217. Give new findings the next free
 number, and never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
@@ -980,6 +981,75 @@ Later passes found exceptions inside some of these groups:
 - getters: No. 85, 117 and 120
 - destructuring and default parameters: No. 90, 115, 122 and 123
 
+## Typed TypeScript through `ts2js` and RTI
+
+Found on 2027-01-01 on `support-ts`. Each program was compiled by `tsc`, converted by
+`ts2js`, and converted again with RTI's checks, and all three versions were run. `tsc`
+decides which calls are valid. All of these are open on `support-ts`.
+
+### Valid code that is reported
+
+- **No. 200:** **`K extends keyof T` rejects every key.** With
+  `function get<T, K extends keyof T>(o: T, k: K)`, the call `get({a: 1}, 'a')` is reported
+  as "not assignable to parameter of type keyof any". `T` is replaced by its constraint,
+  not by the type of the argument. `(keyof T)[]` fails as well.
+- **No. 201:** **Extra keys are reported for a generic parameter.** With
+  `function f<T extends {a: number}>(o: T)`, `f({a: 1, b: 2})` is an "excess property".
+  `tsc` allows it, because `T` becomes the type of the argument. Also with `T[]`.
+- **No. 210:** `Partial`, `Required`, `Pick` and `N['b']` reject valid values if `N` is a name
+  for `Record<'b', number>`. Close to No. 103. PR #347: fixed.
+- **No. 213:** An overload drops parameters without a type. `function f(a); function f(a) {}`
+  then reports `f(1)`.
+- **No. 214:** `keyof any`, and `N['x']` or `keyof N` if `N` is `any`, reject everything.
+- **No. 217:** `Record<string, any>` rejects functions, which `tsc` allows only for `any`.
+
+### Wrong code that is not reported
+
+- **No. 203:** **`null` passes for every optional parameter**, `p?: number` and
+  `p: number = 1`. The default value is not used for `null`, so the function really gets
+  `null`. Related to No. 72.
+- **No. 204:** The type of a `this` parameter is never checked.
+- **No. 211:** `{[key: string]: number}` accepts `[]` and functions, and
+  `Record<string, number>` accepts `[]`.
+- **No. 212:** `Record<'a', number>` accepts `new Date()`, although `a` is missing. Related to
+  No. 70. PR #347: fixed.
+
+### `ts2js` changes what the program does
+
+- **No. 202:** **A field that uses a parameter property gets a wrong value.**
+  `class C { double = this.n * 2; constructor(public n: number) {} }` gives `NaN`, because
+  `ts2js` sets `n` after the fields. `tsc` sets it before them. For ES2022 and newer, `tsc`
+  rejects this example, but the order of the keys still differs.
+- **No. 205:** **A nested namespace in two blocks loses the first one.** After
+  `namespace A.B { export const x = 1; } namespace A.B { export const y = 2; }`, `A.B.x`
+  is `undefined`.
+- **No. 206:** The second block of a namespace cannot use what the first one exports:
+  `ReferenceError`. This is common in code that extends a class from the first block.
+- **No. 207:** `import y = A.x` and `export import y = A.x` disappear, so `y` is not defined.
+- **No. 208:** An enum member that refers to a computed one, `enum E {a = 'x'.length, b = a << 2}`,
+  throws a `ReferenceError`. Constant members work.
+- **No. 209:** `using` and `accessor` do not parse. Decorators (No. 51) are much more common.
+- **No. 215:** `bigint` in a generic function prints `substituteType: @todo unhandled`. The
+  check itself works.
+- **No. 216:** `type A = -1[]` does not parse. `(-1)[]` does.
+
+### How much was tested
+
+- With constructs that have known bugs left out, 144237 calls gave 37 false reports, nearly
+  all from No. 210. So ordinary types work well, and a few causes do most of the damage.
+- In the same run, RTI changed the behaviour in 93 programs, every time by throwing on a
+  `Symbol` (No. 101). That makes No. 101 more urgent than it looked.
+- 12006 of TypeScript's own test files went through `ts2js`, and the final values of 7501
+  were compared. 353 files that `tsc` accepts crash or differ. 140 of them need
+  decorators, 28 `using` and 14 `accessor`. Some of the others are harmless, such as
+  strict mode, random numbers and the text of a function.
+- A generator function checks its arguments only when the first value is read.
+
+`node tmp/fuzz/rtits/replay.mjs` runs one small case for each of these numbers, except 209
+and 217, and prints "open" or "FIXED". Run it after each fix. `run.mjs SEED SECS` finds new
+ones, `CLEAN=1` leaves out constructs with known bugs, `shrink.mjs` makes findings small,
+and `conf.mjs` runs TypeScript's test files.
+
 ## Where the work stands
 
 State on 2027-01-01, for whoever continues:
@@ -989,7 +1059,8 @@ State on 2027-01-01, for whoever continues:
 - The text for the pull request is `tmp/pr-support-ts.md`. It needs `Fixes #<id>` under
   the title once the issue exists.
 - All steps of the plan for `support-ts` are done. Two checks were never run: converting
-  each of TypeScript's own test files with `ts2js` and comparing the `.d.ts` output, and
+  each of TypeScript's own test files with `ts2js` and comparing the `.d.ts` output (their
+  behaviour was compared), and
   `tmp/fuzz/all.mjs long` as one command.
 - The next step is to write reports for errors of `tsc`, first E39 and E35. The full order
   is in `ERRORS-IN-TSC-ITSELF.md`, under "Which to report first".
@@ -1003,6 +1074,16 @@ State on 2027-01-01, for whoever continues:
   together and must not be pushed. Its `tmp` is a link to the outer `tmp`.
 
 ## Suggested order
+
+For the findings of 2027-01-01, in front of the older list:
+
+- First No. 200 and 201, false reports in ordinary generic code, and No. 101, which throws
+  inside the user's program.
+- Then No. 202, 205, 206, 207 and 208, where `ts2js` silently changes or breaks a program.
+- Then No. 100 and 203, which hide real mistakes, and decorators (No. 51).
+- Then the rest. PR #347 already fixes No. 210 and 212.
+
+The older list:
 
 - Step 1: Silent wrong results: bugs 1, 6 and 10, and negative literals (No. 71).
   Also No. 100, 101, 115, 116, 117, 118 and 126. PR #347 fixes 115.
@@ -1098,6 +1179,8 @@ Several "bugs" were mistakes in the test scripts, and one script hid a real bug:
 - A symbolic link made a probe load another checkout, which still had the bug.
 - One global error, such as an unknown name in `types`, makes `tsc` skip all type
   checks. "No error" then means nothing. Use `types: []`, and include a file that must fail.
+- RTI posts its reports with `postMessage` and does not print them. A harness that only
+  watched `console.warn` counted 1834 missed errors that did not exist.
 - A test value outside the declared type looks like a bug in the type checker.
 - "No error" in a batch of 490 programs was wrong for some of them. Compile each
   finding alone.
@@ -1151,8 +1234,7 @@ Each promise of `tsc` is a separate test, and each one found bugs that the other
 - Take types and values from TypeScript's own tests, starting with its JSDoc
   tests. Turn each assignment into an argument check and ask `tsc` directly. So far
   these tests only served as input for the converted compiler.
-- Fuzz `ts2js`: random TypeScript, compared through the `.d.ts` check and by
-  running both versions.
+- Compare the `.d.ts` files of random TypeScript before and after `ts2js`.
 - Fuzz the bundler plugins with small random projects.
 - Compare `tsc --watch` and project references with a clean build.
 - Compare source maps with the position of the code they point to.
