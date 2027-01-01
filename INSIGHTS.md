@@ -4,15 +4,15 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 217, counted through the whole file.
+Every finding has one number, from 1 to 218, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
 Converting the TypeScript compiler found 127 to 137, and running it with checks on
 TypeScript's own tests found 138 to 170. Comparing small programs before and after
 compiling with `tsc` found 171 to 189. Comparing its types, `.d.ts` files and
 incremental builds with reality found 190 to 199. Random typed TypeScript, sent
-through `ts2js` and RTI, found 200 to 217. Give new findings the next free
-number, and never reuse one.
+through `ts2js` and RTI, found 200 to 217. Checking the code for unneeded parts
+found 218. Give new findings the next free number, and never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
 valid JavaScript programs were then run twice, once as written and once through
@@ -49,6 +49,9 @@ section below.
   the constructs listed below.
 
 ## Bugs without an open issue
+
+PR #347 was merged into `main` on 2027-01-01, and `support-ts` contains it since then.
+Wherever this file says "PR #347: fixed", the problem is solved in both.
 
 Bugs 1 to 3 and 6 to 8 are also present on the PR #347 branch (`80fc16a`). The
 `else` bug in 9 is too, in the Stringifier it comes from. Bugs 5 and 10 to 14
@@ -1028,6 +1031,8 @@ decides which calls are valid. All of these are open on `support-ts`.
 - **No. 207:** `import y = A.x` and `export import y = A.x` disappear, so `y` is not defined.
 - **No. 208:** An enum member that refers to a computed one, `enum E {a = 'x'.length, b = a << 2}`,
   throws a `ReferenceError`. Constant members work.
+- **No. 218:** An enum calls the function of a computed member twice. `enum E {a = f()}`
+  becomes `{a: f(), [f()]: "a"}`. `tsc` calls `f` once.
 - **No. 209:** `using` and `accessor` do not parse. Decorators (No. 51) are much more common.
 - **No. 215:** `bigint` in a generic function prints `substituteType: @todo unhandled`. The
   check itself works.
@@ -1050,11 +1055,36 @@ and 217, and prints "open" or "FIXED". Run it after each fix. `run.mjs SEED SECS
 ones, `CLEAN=1` leaves out constructs with known bugs, `shrink.mjs` makes findings small,
 and `conf.mjs` runs TypeScript's test files.
 
+## How the code was checked for unneeded parts
+
+`AGENTS.md` asks for essential complexity only. Instead of judging that by reading, every
+piece that `support-ts` adds was removed once, and then the tests ran:
+
+- 1367 removals: a statement, a `case`, one side of a condition or an entry of a list.
+  425 of them went unnoticed by the test suite.
+- The 301 in the transpiler then had to convert 5687 files of TypeScript's own source and
+  test cases. 154 changed the output, so they are needed and only lacked a test.
+- The others were read one by one. They were either accidental and removed, or needed in a
+  rare case and covered by a new spec. 22 of 309 in the runtime still go unnoticed, for
+  example early exits that only save time.
+- A cut is only safe if nothing else changes. Old and new reported the same in 1600 random
+  programs (23102 calls), and the same 49590 reports in the first 1.2 million checks inside
+  the TypeScript compiler.
+- A missing test is the most common reason for a piece that seems unneeded, not dead code.
+- TypeScript's test cases often put several files into one. A name that is imported in one
+  and declared in the other looks like a regression but is none.
+
+`tmp/mut/list-run.mjs` lists the removals, `run.mjs 8 runtime` or `run.mjs 8 transpiler`
+tries them, and `show.mjs` prints what went unnoticed. `diffold.mjs . ts` compares the
+converted files with an older copy of the source. They need `tmp/bin` in the `PATH`.
+
 ## Where the work stands
 
 State on 2027-01-01, for whoever continues:
 
-- The branch `support-ts` holds all of this work. It is not pushed, and there is no issue
+- The branch `support-ts` holds all of this work, and since 2027-01-01 also the `main` with
+  PR #347. The plan is to merge it as it is, and to fix No. 200 to 218 afterwards in
+  small pull requests. It is not pushed, and there is no issue
   or pull request yet.
 - The text for the pull request is `tmp/pr-support-ts.md`. It needs `Fixes #<id>` under
   the title once the issue exists.
@@ -1069,9 +1099,8 @@ State on 2027-01-01, for whoever continues:
   turns each assertion into a comment. Checked with 12 small programs on 2027-01-01.
 - All fuzzers, drafts and downloaded compilers are in `tmp/`, which git ignores. They
   exist only on this computer. Do not delete that folder.
-- `tmp/merged` is a worktree with a local test merge of `support-ts` and pull request
-  #347 (`f824079`), plus copies of the later commits. It only served to test both
-  together and must not be pushed. Its `tmp` is a link to the outer `tmp`.
+- `tmp/merged` is a worktree with an older test merge of `support-ts` and pull request
+  #347. It is no longer needed, since `support-ts` contains both, and must not be pushed.
 
 ## Suggested order
 
@@ -1079,9 +1108,9 @@ For the findings of 2027-01-01, in front of the older list:
 
 - First No. 200 and 201, false reports in ordinary generic code, and No. 101, which throws
   inside the user's program.
-- Then No. 202, 205, 206, 207 and 208, where `ts2js` silently changes or breaks a program.
+- Then No. 202, 205, 206, 207, 208 and 218, where `ts2js` silently changes or breaks a program.
 - Then No. 100 and 203, which hide real mistakes, and decorators (No. 51).
-- Then the rest. PR #347 already fixes No. 210 and 212.
+- Then the rest. No. 210 and 212 are fixed already, by PR #347.
 
 The older list:
 
@@ -1092,8 +1121,7 @@ The older list:
 - Step 3: Bug 5. It breaks unrelated files, depending on build order.
 - Step 4: Syntax errors and crashes: bugs 2, 3, 7, 8, 9 and 14. Most are small.
   Also No. 111, 119 to 122, 124 and 125. PR #347 fixes 122.
-- Step 5: Merge PR #347 after review. It also fixes No. 53 to 57, 70, 90, 102, 115
-  and 122.
+- Step 5: Done. PR #347 is merged. It fixes No. 53 to 57, 70, 90, 102, 115 and 122.
 - Step 6: Plugins: bugs 15 and 16.
 - Step 7: `ts2js`: class templates, overloads, quoted keys, `this` parameters and
   `super()` order first.
