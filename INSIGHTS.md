@@ -994,7 +994,8 @@ State on 2027-01-01, for whoever continues:
 - The next step is to write reports for errors of `tsc`, first E39 and E35. The full order
   is in `ERRORS-IN-TSC-ITSELF.md`, under "Which to report first".
 - Unexplained results of the last run are in the same file, under "Open leads".
-- It is not yet known whether `ts2js` has the same errors as E17, E18 and E19.
+- `ts2js` does not have the errors E17 to E20, E27 and E34. It keeps the parentheses and
+  turns each assertion into a comment. Checked with 12 small programs on 2027-01-01.
 - All fuzzers, drafts and downloaded compilers are in `tmp/`, which git ignores. They
   exist only on this computer. Do not delete that folder.
 - `tmp/merged` is a worktree with a local test merge of `support-ts` and pull request
@@ -1155,5 +1156,4 @@ Each promise of `tsc` is a separate test, and each one found bugs that the other
 - Fuzz the bundler plugins with small random projects.
 - Compare `tsc --watch` and project references with a clean build.
 - Compare source maps with the position of the code they point to.
-- Run the small programs for E16 to E34 through `ts2js`.
 - Put small deliberate bugs into RTI and see which ones its tests miss.
