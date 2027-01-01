@@ -978,8 +978,9 @@ State on 2027-01-01, for whoever continues:
 - It is not yet known whether `ts2js` has the same errors as E17, E18 and E19.
 - All fuzzers, drafts and downloaded compilers are in `tmp/`, which git ignores. They
   exist only on this computer. Do not delete that folder.
-- `tmp/merged` is a worktree of this branch with the same last changes. Its `tmp` is a
-  link to the outer `tmp`.
+- `tmp/merged` is a worktree with a local test merge of `support-ts` and pull request
+  #347 (`f824079`), plus copies of the later commits. It only served to test both
+  together and must not be pushed. Its `tmp` is a link to the outer `tmp`.
 
 ## Suggested order
 
