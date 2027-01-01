@@ -778,7 +778,7 @@ The next nine were found on 2027-01-01 by checking other promises of `tsc`:
 
 - **No. 190:** (E35) With nested `try`, the outer `catch` does not see an assignment from
   the inner one. `tsc` accepts wrong code and rejects correct cleanup code there.
-- **No. 191:** (E36) After `x &&= x === 1`, `tsc` believes that `x` is falsy. Since 5.5.
+- **No. 191:** (E36) After `x &&= x === 1`, `tsc` believes that `x` is falsy. Since 5.7.
 - **No. 192:** (E37) `switch (true)` with `case user:` treats an object as falsy in `default`.
 - **No. 193:** (E38) A `default` in the middle of `switch (true)` is narrowed by later cases,
   even when a case above falls through into it.

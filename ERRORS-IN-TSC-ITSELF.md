@@ -54,7 +54,7 @@ of the Go version, E40 is a bad `.d.ts`, and E41 is an outdated file.
 | E33 | CommonJS: assignment through an assertion does not update the export | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#65683](https://github.com/microsoft/TypeScript/issues/65683) |
 | E34 | `make().n! ??= 1` calls `make()` twice | yes | **fails** | **fails** | ok | ok | up to 7.0 | [#65287](https://github.com/microsoft/TypeScript/issues/65287) |
 | E35 | Nested `try`: outer `catch` does not see an assignment | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
-| E36 | `x &&= x === 1` loses the value `true` | yes | **fails** | **fails** | **fails** | **fails** | since 5.5 | no |
+| E36 | `x &&= x === 1` loses the value `true` | yes | **fails** | **fails** | **fails** | **fails** | since 5.7 | no |
 | E37 | `switch (true)`: a truthy value counts as falsy in `default` | yes | **fails** | **fails** | **fails** | **fails** | since 5.3 | no |
 | E38 | `switch (true)`: `default` in the middle is narrowed by later cases | yes | **fails** | **fails** | **fails** | **fails** | since 5.3 | similar: [#55986](https://github.com/microsoft/TypeScript/issues/55986) |
 | E39 | Object rest in a parameter default throws | yes | ok | ok | **fails** | **fails** | since 7.0 | no |
