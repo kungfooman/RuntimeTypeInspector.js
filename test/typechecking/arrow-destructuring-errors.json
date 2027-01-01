@@ -1,0 +1,46 @@
+{
+  "throws": [
+    {
+      "loc": "renamedArrow",
+      "name": "param0",
+      "value": {
+        "a": "renamedArrow"
+      }
+    },
+    {
+      "loc": "typedefArrow",
+      "name": "param0",
+      "value": {
+        "a": "typedefArrow"
+      }
+    },
+    {
+      "loc": "arrayArrow",
+      "name": "param0",
+      "value": [
+        "arrayArrow"
+      ]
+    },
+    {
+      "loc": "asyncArrow",
+      "name": "param0",
+      "value": {
+        "a": "asyncArrow"
+      }
+    },
+    {
+      "loc": "inner",
+      "name": "param0",
+      "value": {
+        "a": "inner"
+      }
+    },
+    {
+      "loc": "Holder#scaled",
+      "name": "param0",
+      "value": {
+        "a": "scaled"
+      }
+    }
+  ]
+}

@@ -11,11 +11,13 @@ import {recurse          } from './validators.js';
  * @param {{tuple: *, templates?: Record<string, *>}[]} signatures - Overload signatures.
  * @param {string} loc - Function location.
  * @param {string} name - Report label.
+ * @param {number} [padded] - Leading arguments an arrow wrapper always lists,
+ * which are `undefined` when the call omits them.
  * @returns {boolean} Whether one overload accepts the call.
  * @example
  * inspectOverloads([1], [{tuple: expandType('[number]')}], 'f', 'arguments'); // true
  */
-function inspectOverloads(args, signatures, loc, name) {
+function inspectOverloads(args, signatures, loc, name, padded = 0) {
   if (!options.enabled) {
     return true;
   }
@@ -60,6 +62,9 @@ function inspectOverloads(args, signatures, loc, name) {
     if (recurse(args, tuple, loc, name, false, noop, 0)) {
       return inspectType(args, tuple, loc, name);
     }
+  }
+  if (args.length && args.length <= padded && args.at(-1) === undefined) {
+    return inspectOverloads(args.slice(0, -1), signatures, loc, name, padded);
   }
   return inspectType(args, {
     type: 'union',

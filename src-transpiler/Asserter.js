@@ -2,6 +2,7 @@ import {annotateOptional      } from './annotateOptional.js';
 import {arrowArity            } from './arrowArity.js';
 import {arrowInferredName     } from './arrowInferredName.js';
 import {collectOverloadBlocks } from './jsdoc-parsing-depfree/collectOverloadBlocks.js';
+import {defaultPath           } from './defaultPath.js';
 import {dummyArityHead        } from './dummyArityHead.js';
 import {freshKeyName          } from './freshKeyName.js';
 import {overloadArity         } from './overloadArity.js';
@@ -20,6 +21,7 @@ import {inferTypeFromDefault  } from './inferTypeFromDefault.js';
 import {parseJsdocImports     } from './parseJsdocImports.js';
 import {parseInlineParamType  } from './jsdoc-parsing-depfree/parseInlineParamType.js';
 import {escapeName            } from './escapeName.js';
+import {isPatternParam        } from './isPatternParam.js';
 import {nodeIsFunctionLike    } from './nodeIsFunctionLike.js';
 import {parseJSDoc            } from './jsdoc-parsing-depfree/parseJSDoc.js';
 import {parseJSDocDocument    } from './jsdoc-parsing-depfree/parseJSDocDocument.js';
@@ -223,14 +225,113 @@ class Asserter extends Stringifier {
       wrapper = dummyArityHead(node, this.overloadArityOf(node), isAsync, isGenerator);
       node.rtiOverloadArguments = wrapper.callName;
       node.rtiOverloadWrapper = wrapper;
+    } else if (this.arrowNeedsArguments(node)) {
+      // The wrapper sits where the arrow sat, so it infers the same name.
+      wrapper = dummyArityHead(node, arrowArity(node), isAsync, isGenerator);
+      node.rtiOverloadArguments = wrapper.callName;
     }
     let arrowName = null;
-    if (wrapper) {
+    if (sections.overloads.length) {
       arrowName = arrowInferredName(node, this.parent);
     }
-    const keepName = Boolean(wrapper && arrowName !== null && !node.rtiOverloadKeyName);
+    const keepName = Boolean(arrowName !== null && !node.rtiOverloadKeyName);
     const nameKey = keepName ? overloadNameKey(null, arrowName) : '';
     return {wrapper, keepName, nameKey};
+  }
+  /**
+   * Routes a default inside a documented, destructured parameter through a
+   * check, because the passed argument does not contain it.
+   * @override
+   * @param {import('@babel/types').AssignmentPattern} node - The Babel AST node.
+   * @returns {string} Stringification of the node.
+   */
+  AssignmentPattern(node) {
+    const expectation = this.defaultExpectation();
+    if (!expectation) {
+      return super.AssignmentPattern(node);
+    }
+    const {left, right} = node;
+    let value = this.toSource(right);
+    const functions = ['ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression'];
+    if (left.type === 'Identifier' && functions.includes(right.type)) {
+      // An anonymous function takes its name from the variable it is assigned
+      // to, which only works while nothing stands between the two.
+      value = `{${left.name}: ${value}}.${left.name}`;
+    }
+    return `${this.toSource(left)} = inspectDefault(${value}, ${expectation})`;
+  }
+  /**
+   * Finds the documented name of a destructured parameter that gets checked.
+   * @param {import('@babel/types').Function} fnNode - The function.
+   * @param {number} index - Position of the parameter.
+   * @returns {string|undefined} Its name in the JSDoc, undefined when the
+   * parameter is no pattern, not documented or ignored.
+   */
+  checkedPatternName(fnNode, index) {
+    const name = Object.keys(this.getJSDoc(fnNode)?.params ?? {})[index];
+    if (!isPatternParam(fnNode.params[index])) {
+      return undefined;
+    }
+    const ignored = overloadIgnoreSet(this.getLeadingComment(fnNode));
+    const isIgnored = ignored instanceof Set && ignored.has(name);
+    return isIgnored || this.nodeHasParamName(fnNode, name) ? undefined : name;
+  }
+  /**
+   * Describes what the default being emitted is checked against.
+   * @returns {string|undefined} Source of the remaining `inspectDefault`
+   * arguments, undefined when the default belongs to no documented pattern.
+   */
+  defaultExpectation() {
+    const {parents, spaces} = this;
+    const start = parents.findLastIndex(nodeIsFunctionLike);
+    const fnNode = parents[start];
+    const nodes = parents.slice(start + 1);
+    const index = fnNode?.params?.indexOf(nodes[0]) ?? -1;
+    const name = index === -1 ? undefined : this.checkedPatternName(fnNode, index);
+    const path = defaultPath(nodes);
+    if (name === undefined || !path) {
+      return undefined;
+    }
+    const loc = this.getName(fnNode);
+    if (this.ignoreLocations.includes(loc)) {
+      return undefined;
+    }
+    const {
+      params = {},
+      templates: ownTemplates,
+    } = this.getJSDoc(fnNode) ?? {};
+    const templates = {
+      ...this.getScopeTemplates(fnNode),
+      ...ownTemplates,
+    };
+    // Written-out properties resolve right here, so a bag of options does not
+    // repeat its whole type for every default. The rest resolves at runtime.
+    let expect = params[name];
+    while (Object.hasOwn(expect.properties ?? {}, path[0])) {
+      expect = expect.properties[path.shift()];
+    }
+    const type = typeSourceWithRefs(expect, parents, fnNode);
+    const parts = [
+      type.replaceAll('\n', '\n' + spaces),
+      JSON.stringify(path),
+      `'${escapeName(loc)}'`,
+      `'${escapeName(name)}'`,
+    ];
+    if (Object.keys(templates).length) {
+      parts.push(JSON.stringify(templates));
+    }
+    return parts.join(', ');
+  }
+  /**
+   * Whether a check of this arrow reads an argument as it was passed. Arrows
+   * have no `arguments` of their own: the name throws in a module and reads
+   * the enclosing function's arguments otherwise, so such an arrow needs the
+   * wrapper that stores them.
+   * @param {import('@babel/types').ArrowFunctionExpression} node - Arrow node.
+   * @returns {boolean} True when the arrow needs stored arguments.
+   */
+  arrowNeedsArguments(node) {
+    return node.params.some((_, index) => this.checkedPatternName(node, index) !== undefined);
   }
   /**
    * Counts the dummy parameters an overload arrow wrapper needs.
@@ -480,6 +581,7 @@ class Asserter extends Stringifier {
     }
     let header = super.getHeader();
     const names = [
+      'inspectDefault',
       'inspectIndexedAccess',
       'inspectType',
       'inspectTypeWithTemplates',
@@ -934,7 +1036,9 @@ class Asserter extends Stringifier {
     if (skipLengthCheck || skipResultCheck || skipSingle) {
       guard = 'arguments.length !== 0 && ';
     }
-    const probe = `!inspectOverloads(${args}, ${source}, '${atLoc}', 'arguments')`;
+    const arity = fnNode.rtiOverloadWrapper ? this.overloadArityOf(fnNode) : 0;
+    const padded = arity ? `, ${arity}` : '';
+    const probe = `!inspectOverloads(${args}, ${source}, '${atLoc}', 'arguments'${padded})`;
     let out = `\n${this.spaces}if (${guard}${probe}) {\n`;
     out += `${this.spaces}  youCanAddABreakpointHere();\n${this.spaces}}\n`;
     const scoped = sections.impl ? parseJSDocDocument(sections.impl, this.expandType) : undefined;
@@ -1035,6 +1139,7 @@ class Asserter extends Stringifier {
     //  ${JSON.stringify(jsdoc)}\n${parent}\n${spaces}*/\n`;
     for (let name in params) {
       const type = params[name];
+      let absentCheck = '';
       // Copy name for warnings, `name` may become `arguments[${paramIndex}]`.
       const nameFancy = name;
       if (ignored instanceof Set && ignored.has(nameFancy)) {
@@ -1049,9 +1154,6 @@ class Asserter extends Stringifier {
         const paramIndex = Object.keys(params).findIndex(_ => _ === name);
         const param = testNode.params[paramIndex];
         if (param) {
-          const isObjectPattern = param.type === 'ObjectPattern';
-          const isArrayPattern = param.type === 'ArrayPattern';
-          const isSupportedPattern = isObjectPattern || isArrayPattern;
           // There are four kinds of patterns:
           //   ObjectPattern:
           //     function test({x = 123}) {return x;} test({x: 456});
@@ -1061,95 +1163,23 @@ class Asserter extends Stringifier {
           //     function test({x = 123} = {}) {return x;} test();
           //   AssignmentPattern made up of ArrayPattern:
           //     function test([x = 123] = []) {return x;} test();
-          if (isSupportedPattern) {
+          if (isPatternParam(param)) {
             // The name doesn't matter any longer, because any pattern inherently
-            // drops the identifier from the AST. But we can access it
-            // via arguments[paramIndex] anyway.
-            name = `arguments[${paramIndex}]`;
+            // drops the identifier from the AST. But we can access the passed
+            // argument anyway, arrows read it from their wrapper.
+            name = `${testNode.rtiOverloadArguments ?? 'arguments'}[${paramIndex}]`;
+            // The default stands in for an absent argument, documented as
+            // optional or not.
+            if (param.type === 'AssignmentPattern' && !type.optional) {
+              absentCheck = `${name} !== undefined && `;
+            }
           } else if (param.type === 'AssignmentPattern') {
             const loc = this.getName(node);
-            if (param.left.type === 'ArrayPattern' && type.type === 'array') {
-              // Add a type assertion for each element of the ArrayPattern
-              for (const element of param.left.elements) {
-                if (element.type === 'RestElement') {
-                  // Case for:
-                  // function test([a, b, ...rest] = [1, 2, 3]) {return rest;}
-                  /** @todo We could typecheck the rest element too */
-                  // console.log("Ignore RestElement", element);
-                  continue;
-                }
-                if (element.type !== 'Identifier') {
-                  this.warn('Only Identifier case handled right now');
-                  continue;
-                }
-                const t = typeSource(type.elementType);
-                newlineBeforeFirst();
-                const atLoc = escapeName(loc);
-                const atName = escapeName(nameFancy);
-                const head = `${element.name}, ${t}, '${atLoc}', '${atName}'`;
-                const probe = `!inspectTypeWithTemplates(${head}, rtiTemplates)`;
-                const plain = `!inspectType(${head})`;
-                if (templates) {
-                  out += `${spaces}if (${probe}) {\n`;
-                } else {
-                  out += `${spaces}if (${plain}) {\n`;
-                }
-                out += `${spaces}  youCanAddABreakpointHere();\n${spaces}}\n`;
-              }
-              continue;
-            } else if (param.left.type === 'ObjectPattern') {
-              // If we have properties from JSDoc, we can create individual type inspections.
-              if (type?.properties && Object.keys(type.properties).length) {
-                // Add a type assertion for each property of the ObjectPattern
-                for (const property of param.left.properties) {
-                  if (property.type !== 'ObjectProperty') {
-                    // E.g. case of RestElement, {a, b, c, ...kwargs}
-                    // console.log("Ignore property", property);
-                    continue;
-                  }
-                  if (property.key.type !== 'Identifier') {
-                    this.warn('ObjectPattern> Only Identifier case handled right now');
-                    continue;
-                  }
-                  const keyName = property.key.name;
-                  if (type.type !== 'object' || !type.properties) {
-                    this.warn(
-                      "missing subtype information in JSDoc> in type",
-                      JSON.stringify(type, null, 2),
-                      "for ObjectPattern:",
-                      this.toSource(property).trim(),
-                    );
-                    continue;
-                  }
-                  const subType = type.properties[keyName];
-                  if (!subType) {
-                    this.warn("missing subtype information in JSDoc");
-                    continue;
-                  }
-                  const t = typeSource(subType);
-                  newlineBeforeFirst();
-                  const atLoc = escapeName(loc);
-                  const atName = escapeName(nameFancy);
-                  const head = `${keyName}, ${t}, '${atLoc}', '${atName}'`;
-                  const probe = `!inspectTypeWithTemplates(${head}, rtiTemplates)`;
-                  const plain = `!inspectType(${head})`;
-                  if (templates) {
-                    out += `${spaces}if (${probe}) {\n`;
-                  } else {
-                    out += `${spaces}if (${plain}) {\n`;
-                  }
-                  out += `${spaces}  youCanAddABreakpointHere();\n${spaces}}\n`;
-                }
-                continue;
-              } else {
-                // The case when we have an ObjectPattern with a @typedef
-                name = `arguments[${paramIndex}]`;
-              }
-            } else {
-              this.warn(`generateTypeChecks> ${loc}> todo implement`,
-                        `AssignmentPattern for parameter ${name}`);
-              continue;
-            }
+            this.warn(
+              `generateTypeChecks> ${loc}> todo implement`,
+              `AssignmentPattern for parameter ${name}`,
+            );
+            continue;
           } else {
             // A plain parameter sits at this index but under a different
             // name — unless it is the rest binding itself: `...rest`
@@ -1183,7 +1213,7 @@ class Asserter extends Stringifier {
         t = '"' + this.toSource(classDecl.id) + '"';
       }
       const loc = this.getName(node);
-      let prevCheck = '';
+      let prevCheck = absentCheck;
       // JSDoc doesn't support multiple function signatures yet, but this is
       // exactly what we would need to deal with ObjectPool'ing
       const skipLengthCheck = loc === 'ContactPoint#constructor';

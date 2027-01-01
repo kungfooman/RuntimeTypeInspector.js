@@ -1,3 +1,4 @@
+import {markFreshDefaults } from './markFreshDefaults.js';
 import {VISITOR_KEYS      } from '@babel/types';
 import {isProbeCall       } from './isProbeCall.js';
 import {nodeIsFunctionLike} from './nodeIsFunctionLike.js';
@@ -61,12 +62,9 @@ function markFreshCallArgs(node) {
     // is decided at each call site, never by the enclosing scope.
     const params = node.params ?? [];
     for (const param of params) {
-      if (param?.type === 'AssignmentPattern' && param.right) {
-        // Default values read as fresh literals in tsc, so they wrap.
-        param.right = wrapNestedLiterals(param.right);
-      } else {
-        markFreshCallArgs(param);
-      }
+      // Default values read as fresh literals in tsc, so they wrap.
+      markFreshDefaults(param);
+      markFreshCallArgs(param);
     }
     if (node.body) {
       markFreshCallArgs(node.body);

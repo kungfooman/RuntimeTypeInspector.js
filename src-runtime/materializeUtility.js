@@ -1,9 +1,8 @@
-import {getTypeKeys         } from './getTypeKeys.js';
+import {selectKeys          } from './selectKeys.js';
 import {instantiateReference} from './instantiateReference.js';
-import {stripKey            } from './stripKey.js';
 import {resolveObjectSide   } from './resolveObjectSide.js';
 /**
- * Materializes Pick/Omit/Partial to object shapes for indexed access.
+ * Materializes Pick/Omit/Partial/Required to object shapes for indexed access.
  * Unresolvable bases or key lists yield undefined (callers fail closed).
  * @param {*} target - Utility reference struct.
  * @param {console["warn"]} warn - Function to warn with.
@@ -16,7 +15,8 @@ import {resolveObjectSide   } from './resolveObjectSide.js';
  */
 function materializeUtility(target, warn, depth) {
   const [base, keys] = target.args ?? [];
-  if (target.name === 'Partial') {
+  if (target.name === 'Partial' || target.name === 'Required') {
+    const optional = target.name === 'Partial';
     const resolved = base === undefined ? undefined : resolveObjectSide(base, warn, depth + 1);
     if (!resolved || !resolved.properties) {
       return;
@@ -26,10 +26,10 @@ function materializeUtility(target, warn, depth) {
       const prop = resolved.properties[key];
       properties[key] = prop && typeof prop === 'object' ? {
         ...prop,
-        optional: true,
+        optional,
       } : {
         type: prop,
-        optional: true,
+        optional,
       };
     }
     return {
@@ -44,20 +44,6 @@ function materializeUtility(target, warn, depth) {
   if (!resolved || !resolved.properties) {
     return;
   }
-  const names = getTypeKeys(keys, warn);
-  if (!Array.isArray(names)) {
-    return;
-  }
-  const wanted = new Set(names.map((name) => stripKey(name)));
-  const properties = {};
-  for (const key of Object.keys(resolved.properties)) {
-    if (wanted.has(key) === (target.name === 'Pick')) {
-      properties[key] = resolved.properties[key];
-    }
-  }
-  return {
-    type: 'object',
-    properties,
-  };
+  return selectKeys(resolved, target.name, keys, warn, depth + 1);
 }
 export {materializeUtility};

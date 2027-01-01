@@ -1,6 +1,8 @@
 import {typedefs             } from './registerTypedef.js';
 import {createTypeFromMapping} from './createTypeFromMapping.js';
-import {keyNames, resolveObject, resolveUtilityShape} from './getTypeKeys.js';
+import {coversKey            } from './coversKey.js';
+import {recordKeys           } from './recordKeys.js';
+import {resolveObject, resolveUtilityShape} from './getTypeKeys.js';
 import {classes             } from './registerClass.js';
 import {mergedClassShape    } from './classShape.js';
 import {instantiateReference} from './instantiateReference.js';
@@ -227,11 +229,11 @@ function removalInfo(expect, key, seen = []) {
       return removalInfo(args[0], key, [...seen, expect]);
     }
     if ((name === 'Omit' || name === 'Pick') && args?.length === 2) {
-      const names = keyNames(args[1], noop, 0);
+      const names = recordKeys(args[1], noop);
       if (!names) {
         return null;
       }
-      const listed = names.includes(key);
+      const listed = coversKey(names, key);
       // Source label keeps the unresolved spelling (`Omit<…>`), which is
       // the whole point of this message.
       let source;

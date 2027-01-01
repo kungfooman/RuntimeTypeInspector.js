@@ -78,6 +78,7 @@
  * @property {'object'} type - The type.
  * @property {Object<string, ExpandedType>} [properties] - The properties, absent for bare `{}`.
  * @property {ExpandIndexSignatureNode[]} [indexSignatures] - The index signatures.
+ * @property {string[]} [quotedKeys] - Numeric names that were written as text.
  * @property {boolean} [optional] - Whether the type may be absent.
  * @property {boolean} [readonly] - Whether the type is readonly.
  */

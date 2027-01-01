@@ -1,3 +1,4 @@
+import {recordShape} from './recordShape.js';
 import {typedefs, typedefTemplates} from "./registerTypedef.js";
 import {classes} from "./registerClass.js";
 import {validators, recurse} from "./validators.js";
@@ -6,7 +7,8 @@ import {createTypeFromMapping      } from "./createTypeFromMapping.js";
 import {createTypeFromIndexedAccess} from "./createTypeFromIndexedAccess.js";
 import {mergedClassShape, prototypeShape} from "./classShape.js";
 import {nominalClassOf} from "./nominalClassOf.js";
-import {getTypeKeys, resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
+import {selectKeys    } from './selectKeys.js';
+import {resolveUtilityShape, provenanceHint} from "./getTypeKeys.js";
 import {instantiateReference} from "./instantiateReference.js";
 import {extendsCheck, resolveForExtends, stripLiteral} from "./evaluateCondition.js";
 import {evaluateCondition} from "./evaluateCondition.js";
@@ -28,12 +30,13 @@ function resolveObjectArgs(type, warn) {
   let current = type;
   for (let i = 0; i < 10; i++) {
     if (typeof current === 'string') {
-      if (typedefs[current]) {
-        current = typedefs[current];
-        continue;
-      }
+      // A class goes first, its own typedef lacks the inherited members.
       if (classes[current]) {
         current = mergedClassShape(current);
+        continue;
+      }
+      if (typedefs[current]) {
+        current = typedefs[current];
         continue;
       }
       // Platform constructors (e.g. `Date`) reflect off the prototype chain
@@ -55,6 +58,10 @@ function resolveObjectArgs(type, warn) {
       }
       current = resolved;
       continue;
+    }
+    const shape = current?.type === 'record' ? recordShape(current) : undefined;
+    if (shape) {
+      return [shape];
     }
     if (current && current.type === 'mapping') {
       current = createTypeFromMapping(current, warn);
@@ -216,34 +223,6 @@ function checkStringIntrinsic(name, value) {
       return !value.length || value[0] === value[0].toUpperCase();
     default:
       return !value.length || value[0] === value[0].toLowerCase();
-  }
-}
-/**
- * Strips quotes from literal keys, passing other values through untouched.
- * @param {*} key - The key candidate.
- * @returns {*} The stripped key name or the input unchanged.
- */
-function stripOption(key) {
-  if (typeof key === 'string') {
-    return stripLiteral(key);
-  }
-  return key;
-}
-/**
- * Reads a key list from a union of literals (or anything getTypeKeys handles).
- * @param {*} keyType - The key type.
- * @param {console["warn"]} warn - Function to warn with.
- * @returns {string[]|undefined} Stripped key names or undefined.
- */
-function keyList(keyType, warn) {
-  if (keyType && keyType.type === 'union' && Array.isArray(keyType.members)) {
-    const stripped = keyType.members.map((member) => stripOption(member));
-    return stripped.filter((key) => typeof key === 'string');
-  }
-  const keys = getTypeKeys(keyType, warn);
-  if (Array.isArray(keys)) {
-    const stripped = keys.map((key) => stripOption(key));
-    return stripped.filter((key) => typeof key === 'string');
   }
 }
 /**
@@ -823,31 +802,17 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
         return true;
       }
       const objects = resolveObjectArgs(target, warn);
-      const names = keyList(keys, warn);
-      if (!objects.length || !names) {
+      const outs = objects.map((object) => selectKeys(object, refName, keys, warn));
+      if (!outs.length || outs.includes(undefined)) {
         warn(`${refName} requires an object and key names.`, {expect});
         return false;
       }
-      const wanted = new Set(names);
       const tagged = provenanceHint(refName, args);
-      const members = objects.map((object) => {
-        const properties = {};
-        for (const key of Object.keys(object.properties ?? {})) {
-          if (wanted.has(key) === (refName === 'Pick')) {
-            properties[key] = object.properties[key];
-          }
-        }
+      const members = outs.map((out) => {
         // Omit/Pick members always carry their exclusion tag (explainer
         // wording and stale/fresh verdicts alike read it downstream):
         // validation fails fresh-only while stale passes, but the tag
         // itself is verdict-independent.
-        const out = {
-          type: 'object',
-          properties,
-        };
-        if (Array.isArray(object.indexSignatures)) {
-          out.indexSignatures = object.indexSignatures;
-        }
         Object.defineProperty(out, '__provenance', {
           value: tagged,
           enumerable: false,

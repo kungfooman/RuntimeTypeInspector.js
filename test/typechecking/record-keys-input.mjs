@@ -38,3 +38,71 @@ function takeRoles(permissions) {
 takeRoles({admin: true, user: true, guest: false}); // ok
 // @ts-expect-error: unknown role flag
 takeRoles({admin: true, root: false});
+takeRoles({
+  admin: true,
+  user: true,
+  // @ts-expect-error: unknown role flag next to a complete set
+  root: false,
+  guest: true,
+});
+// @ts-expect-error: two roles are missing
+takeRoles({admin: true});
+/**
+ * @param {Partial<Record<Role, boolean>>} permissions - Any of the flags.
+ */
+function takeSomeRoles(permissions) {
+  return permissions;
+}
+takeSomeRoles({}); // ok
+takeSomeRoles({user: true}); // ok
+/**
+ * @param {Pick<Record<Role, boolean>, 'admin'>} permissions - One flag.
+ */
+function takeAdmin(permissions) {
+  return permissions;
+}
+takeAdmin({admin: true}); // ok
+// @ts-expect-error: the picked key is still required
+takeAdmin({});
+/**
+ * @param {Record<number | 'size', string>} list - Entries and a size.
+ */
+function takeSized(list) {
+  return list;
+}
+takeSized({0: 'first', size: 'one'}); // ok
+// @ts-expect-error: the size is missing
+takeSized({0: 'first'});
+/**
+ * @param {Record<Role, boolean>} permissions - Destructured with a default.
+ */
+function takeUnpacked({admin: isAdmin} = {admin: true, user: true, guest: true}) {
+  return isAdmin;
+}
+takeUnpacked(); // ok
+// @ts-expect-error: the pattern does not name them, but they are missing
+takeUnpacked({admin: true});
+export {takeRoles, takeSomeRoles, takeAdmin, takeSized, takeUnpacked};
+/**
+ * @typedef {{name: string, size: number, id: number}} Entry
+ * @typedef {'name' | 'size'} Editable
+ */
+/**
+ * @param {Pick<Entry, Exclude<keyof Entry, 'id'>>} entry - All but the id.
+ */
+function takeDraft(entry) {
+  return entry;
+}
+takeDraft({name: 'a', size: 1}); // ok
+// @ts-expect-error: the size is missing
+takeDraft({name: 'a'});
+/**
+ * @param {Pick<Entry, Editable | 'id'>} entry - Names mixed with a name list.
+ */
+function takeEntry(entry) {
+  return entry;
+}
+takeEntry({name: 'a', size: 1, id: 2}); // ok
+// @ts-expect-error: the listed names are missing
+takeEntry({id: 2});
+export {takeDraft, takeEntry};

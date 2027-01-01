@@ -1,0 +1,69 @@
+{
+  "throws": [
+    {
+      "loc": "takeKey",
+      "name": "key",
+      "value": "item-x"
+    },
+    {
+      "loc": "takePlainItem",
+      "name": "item",
+      "value": {}
+    },
+    {
+      "loc": "takePlainItem",
+      "name": "item",
+      "value": {
+        "id": 1,
+        "dataName": "a"
+      }
+    },
+    {
+      "loc": "takeTotals",
+      "name": "totals",
+      "value": {
+        "total": 1
+      }
+    },
+    {
+      "loc": "takeAttributes",
+      "name": "attributes",
+      "value": {
+        "data-x": "b"
+      }
+    },
+    {
+      "loc": "takeAttributes",
+      "name": "attributes",
+      "value": {
+        "id": "a",
+        "title": "b"
+      }
+    },
+    {
+      "loc": "takeLabels",
+      "name": "labels",
+      "value": {
+        "total": "a",
+        "tax": 1
+      }
+    },
+    {
+      "loc": "takeValue",
+      "name": "value",
+      "value": "a"
+    },
+    {
+      "loc": "takeListKey",
+      "name": "key",
+      "value": "last"
+    },
+    {
+      "loc": "takeRows",
+      "name": "rows",
+      "value": {
+        "a": "x"
+      }
+    }
+  ]
+}

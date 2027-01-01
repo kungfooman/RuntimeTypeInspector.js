@@ -1,4 +1,5 @@
-import {resolveTemplateLiteralValues} from "./resolveTemplateLiteralValues.js";
+import {matchesTemplate } from './matchesTemplate.js';
+import {templatePatterns} from './templatePatterns.js';
 /**
  * @param {*} value - The actual value that we need to validate.
  * @param {object} expect - The supposed type information of said value.
@@ -12,19 +13,8 @@ import {resolveTemplateLiteralValues} from "./resolveTemplateLiteralValues.js";
  * @returns {boolean} Boolean indicating if a type is correct.
  */
 function validateTemplateLiteral(value, expect, loc, name, critical, warn, depth) {
-  const values = resolveTemplateLiteralValues(expect, warn);
-  if (!values) {
-    warn(
-      `Given value '${value}' couldn't be checked against template literal type.`,
-      {
-        loc,
-        name,
-        expect,
-      },
-    );
-    return false;
-  }
-  if (values.includes(value)) {
+  const patterns = templatePatterns(expect);
+  if (typeof value === 'string' && patterns?.some((pattern) => matchesTemplate(pattern, value))) {
     return true;
   }
   warn(
@@ -33,7 +23,7 @@ function validateTemplateLiteral(value, expect, loc, name, critical, warn, depth
       loc,
       name,
       expect,
-      values,
+      patterns,
     },
   );
   return false;

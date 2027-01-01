@@ -3,8 +3,16 @@
  * @param {PretrainedOptions} [something] Optional parameters.
  */
 function test({
-  revision = 'main',
-} = {}) {
+  revision = inspectDefault('main', {
+    "type": "atom",
+    "atomType": "PretrainedOptions",
+    "optional": true
+  }, ["revision"], 'test', 'something'),
+} = inspectDefault({}, {
+  "type": "atom",
+  "atomType": "PretrainedOptions",
+  "optional": true
+}, [], 'test', 'something')) {
   if (!inspectType(arguments[0], {
     "type": "atom",
     "atomType": "PretrainedOptions",

@@ -1,6 +1,7 @@
 import {resolveObjectSide} from './resolveObjectSide.js';
 import {deepEqualType    } from './deepEqualType.js';
 import {expandType       } from '../src-transpiler/expandType.js';
+import {registerTypedef  } from './registerTypedef.js';
 const silent = () => undefined;
 // We want: plain object shapes to pass through, because indexed access
 // reads their properties directly.
@@ -53,11 +54,18 @@ function testUnresolvableMemberFailsMerge() {
 function testDepthOverflowStops() {
   return resolveObjectSide(expandType('{a: K}'), silent, 11) === undefined;
 }
+// We want: a type defined as its own property to end unresolved, because the
+// depth has to survive the switch to the object resolver.
+function testSelfIndexingStops() {
+  registerTypedef('ObjectSideSelf', expandType('ObjectSideSelf["a"]'));
+  return resolveObjectSide('ObjectSideSelf', silent) === undefined;
+}
 const tests = [
   testObjectPassthrough,
   testUtilityMaterializes,
   testIntersectionMerges,
   testUnresolvableMemberFailsMerge,
   testDepthOverflowStops,
+  testSelfIndexingStops,
 ];
 export {tests};

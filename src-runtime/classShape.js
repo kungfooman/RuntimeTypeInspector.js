@@ -1,3 +1,5 @@
+import {shapeOfKeys   } from './shapeOfKeys.js';
+import {withQuotedKeys} from './withQuotedKeys.js';
 import {classes, classVersion} from "./registerClass.js";
 import {typedefs, typedefVersion} from "./registerTypedef.js";
 import {registeredNameOf} from "./registeredNameOf.js";
@@ -6,6 +8,13 @@ import {deepFreeze      } from "./deepFreeze.js";
 // lifetime, never in a validation hot path. Harvested shapes (transpiled
 // classes) never touch this map.
 const methodShapes = new WeakMap();
+// Arrays and typed arrays take any number as key.
+const typedArrayPrototype = Object.getPrototypeOf(Uint8Array.prototype);
+const {
+  indexSignatures: listSignatures,
+} = shapeOfKeys([{
+  atomType: 'number',
+}], () => 'any');
 // Merged class shapes by registered name: the merge walks the constructor
 // chain and copies every level's properties, so without memoization a
 // mapped type over a 150-key component re-derives the same shape per key
@@ -30,9 +39,11 @@ function prototypeShape(ctor) {
   if (!shape) {
     const properties = {};
     let proto = ctor.prototype;
+    let isList = false;
     const seen = new Set();
     while (proto && proto !== Object.prototype && !seen.has(proto)) {
       seen.add(proto);
+      isList = proto === Array.prototype || proto === typedArrayPrototype;
       for (const key of Object.getOwnPropertyNames(proto)) {
         if (key === 'constructor' || key in properties) {
           continue;
@@ -57,6 +68,9 @@ function prototypeShape(ctor) {
     shape = {
       type: 'object',
       properties,
+      ...isList ? {
+        indexSignatures: listSignatures,
+      } : {},
     };
     methodShapes.set(ctor, shape);
   }
@@ -77,6 +91,8 @@ function mergedClassShape(name) {
     return cached.shape;
   }
   const properties = {};
+  /** @type {string[]} */
+  const quotedKeys = [];
   let ctor = head;
   const seen = new Set();
   const chain = [];
@@ -94,14 +110,17 @@ function mergedClassShape(name) {
     const harvested = shapeName && typedefs[shapeName];
     if (harvested && harvested.type === 'object' && harvested.properties) {
       Object.assign(properties, harvested.properties);
+      quotedKeys.push(...harvested.quotedKeys ?? []);
     } else {
       Object.assign(properties, prototypeShape(chain[i]).properties);
     }
   }
-  const shape = deepFreeze({
+  const {indexSignatures} = chain.length ? prototypeShape(chain[0]) : {};
+  const shape = deepFreeze(withQuotedKeys({
     type: 'object',
     properties,
-  });
+    indexSignatures,
+  }, quotedKeys));
   mergedShapes.set(name, {
     classV: classVersion,
     typedefV: typedefVersion,
