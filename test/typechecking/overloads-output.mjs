@@ -281,7 +281,7 @@ const identity = ({
         },
         "templates": {}
       }
-    ], 'identity', 'arguments')) {
+    ], 'identity', 'arguments', 1)) {
       youCanAddABreakpointHere();
     }
       return value;
@@ -994,7 +994,7 @@ const computedHolder = {
         },
         "templates": {}
       }
-    ], 'computedHolder[((computedKeyReads++, computedName))]', 'arguments')) {
+    ], 'computedHolder[((computedKeyReads++, computedName))]', 'arguments', 1)) {
       youCanAddABreakpointHere();
     }
       return typeof value === 'number' ? value : 0;

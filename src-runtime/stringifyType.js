@@ -1,3 +1,4 @@
+import {isNumericName  } from './isNumericName.js';
 import {isParameterNode} from './isParameterNode.js';
 /**
  * @param {string} name - The property name.
@@ -55,7 +56,14 @@ function stringifyType(type, space = 0, depth = 0) {
   const stringifyNested = (nested) => stringifyType(nested, space, depth + 1);
   switch (kind) {
     case 'object': {
-      const {properties, indexSignatures} = type;
+      const {properties, indexSignatures, quotedKeys} = type;
+      /**
+       * @param {string} key - The property name.
+       * @returns {string} The key as written in type source.
+       */
+      const keySource = (key) => (
+        isNumericName(key) && !quotedKeys?.includes(key) ? key : stringifyKey(key)
+      );
       const pad = space ? ' '.repeat(space * (depth + 1)) : '';
       const padEnd = space ? ' '.repeat(space * depth) : '';
       const sep = space ? ',\n' + pad : ', ';
@@ -72,9 +80,9 @@ function stringifyType(type, space = 0, depth = 0) {
               optional: false,
             };
             const innerStr = stringifyType(inner, space, depth + 1);
-            parts.push(`${prefix}${stringifyKey(key)}?: ${innerStr}`);
+            parts.push(`${prefix}${keySource(key)}?: ${innerStr}`);
           } else {
-            parts.push(`${prefix}${stringifyKey(key)}: ${stringifyType(val, space, depth + 1)}`);
+            parts.push(`${prefix}${keySource(key)}: ${stringifyType(val, space, depth + 1)}`);
           }
         }
       }

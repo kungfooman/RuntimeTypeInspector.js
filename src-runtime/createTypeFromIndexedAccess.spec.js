@@ -45,18 +45,48 @@ function testRecordLiteralIndexResolves() {
   const created = createTypeFromIndexedAccess(parsed, silent);
   return created === 'number';
 }
-// We want: a bare index into a record to stay unresolvable, because without
-// a literal no member can be named and the check must fail closed.
-function testRecordBareIndexYieldsUndefined() {
+// We want: a whole kind of keys to read the type behind the index signature,
+// and to find nothing in a type without one.
+function testWholeKindAsIndex() {
   const parsed = expandType('Record<string, number>[string]');
-  return createTypeFromIndexedAccess(parsed, silent) === undefined;
+  const closed = expandType('{a: number}[string]');
+  return createTypeFromIndexedAccess(parsed, silent) === 'number' &&
+    createTypeFromIndexedAccess(closed, silent) === undefined;
+}
+// We want: a number to select the property of that name, directly or as the
+// outcome of a condition, because tsc reads `Table[0]` like `Table['a']`.
+function testNumericIndex() {
+  const shape = '{0: string, a: number}';
+  const read = (source) => createTypeFromIndexedAccess(expandType(source), silent);
+  const direct = read(`${shape}[0]`);
+  const decided = read(`${shape}["x" extends string ? 0 : "a"]`);
+  const picked = read(`Pick<${shape}, 0>[0]`);
+  const omitted = read(`Omit<${shape}, 0>[0]`);
+  const record = read('Record<string, number>[0]');
+  return (
+    direct === 'string' &&
+    decided === 'string' &&
+    picked === 'string' &&
+    omitted === undefined &&
+    record === 'number'
+  );
+}
+// We want: `Required` to be read through like `Partial`, but with the
+// property no longer optional, because its absence is what it forbids.
+function testRequiredProperty() {
+  const read = (source) => createTypeFromIndexedAccess(expandType(source), silent);
+  const direct = read("Required<{a?: number}>['a']");
+  const picked = read("Pick<Required<{a?: number}>, 'a'>['a']");
+  return [direct, picked].every((type) => type?.atomType === 'number' && !type.optional);
 }
 const tests = [
+  testRequiredProperty,
+  testNumericIndex,
   testSinglePropDirect,
   testMultiPropUnion,
   testMissingPropYieldsUndefined,
   testUnresolvableObjectYieldsUndefined,
   testRecordLiteralIndexResolves,
-  testRecordBareIndexYieldsUndefined,
+  testWholeKindAsIndex,
 ];
 export {tests};

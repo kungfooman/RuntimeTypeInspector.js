@@ -1,9 +1,8 @@
 /** @import {IndexedAccess} from './validateIndexedAccess.js' */
-import {indexRecordValue } from './indexRecordValue.js';
-import {getTypeKeys      } from './getTypeKeys.js';
+import {recordKeys       } from './recordKeys.js';
+import {typeOfKey        } from './typeOfKey.js';
 import {resolveObjectSide} from './resolveObjectSide.js';
 import {resolveSequence, sequenceElement} from './sequenceElement.js';
-import {stripKey} from './stripKey.js';
 /**
  * @param {IndexedAccess} expect - The supposed type information of said value.
  * @param {console["warn"]} warn - Function to warn with.
@@ -23,24 +22,10 @@ function createTypeFromIndexedAccess(expect, warn) {
   const sequence = resolveSequence(outer, warn);
   const resolvedObject = sequence ?? resolveObjectSide(object, warn);
   if (!sequence && !resolvedObject?.properties) {
-    // Records carry no property map, but a string-literal index names the
-    // value type exactly (`Record<string, number>["a"]` is `number`), so it
-    // resolves instead of failing closed. Anything else keeps the failure
-    // below, exactly as before.
-    const fromRecord = indexRecordValue(object, index);
-    if (fromRecord !== undefined) {
-      return fromRecord;
-    }
     warn('validateIndexedAccess: unresolvable indexed access', {expect});
     return;
   }
-  const isAnyIndex = index === 'number';
-  const isPosition = typeof index === 'number';
-  const position = isAnyIndex ? {
-    atomType: index,
-  } : index;
-  const indexKeys = isAnyIndex || isPosition ? [position] : getTypeKeys(index, warn);
-  //console.log("createTypeFromIndexedAccess", {resolvedObject, object, index, indexKeys});
+  const indexKeys = recordKeys(index, warn);
   if (!indexKeys) {
     warn('createTypeFromIndexedAccess: missing indexKeys');
     return;
@@ -48,9 +33,8 @@ function createTypeFromIndexedAccess(expect, warn) {
   /** @type {import('./validateType.js').Type[]} */
   const members = [];
   for (const indexKey of indexKeys) {
-    const prop = sequence ?
-      sequenceElement(sequence, stripKey(indexKey)) :
-      resolvedObject.properties[stripKey(indexKey)];
+    const read = sequence ? sequenceElement : typeOfKey;
+    const prop = read(resolvedObject, indexKey);
     if (prop === undefined) {
       continue;
     }

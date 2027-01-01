@@ -1,0 +1,135 @@
+{
+  "throws": [
+    {
+      "loc": "nestedTypedef",
+      "name": "param0",
+      "value": {
+        "bag": {
+          "a": "nestedTypedef"
+        }
+      }
+    },
+    {
+      "loc": "requiredTypedef",
+      "name": "param0",
+      "value": {
+        "a": "requiredTypedef"
+      }
+    },
+    {
+      "loc": "tupleTypedef",
+      "name": "param0",
+      "value": [
+        3,
+        "tupleTypedef"
+      ]
+    },
+    {
+      "loc": "literalKeys",
+      "name": "param0",
+      "value": {
+        "0": false,
+        "a-b": "literalKeys",
+        "c": "two"
+      }
+    },
+    {
+      "loc": "literalKeys",
+      "name": "param0",
+      "value": {
+        "0": "literalKeys",
+        "a-b": 10,
+        "c": "two"
+      }
+    },
+    {
+      "loc": "computedLiteral",
+      "name": "param0",
+      "value": {
+        "a": "computedLiteral"
+      }
+    },
+    {
+      "loc": "labelledTuple",
+      "name": "param0",
+      "value": [
+        10,
+        20
+      ]
+    },
+    {
+      "loc": "tupleRest",
+      "name": "param0",
+      "value": [
+        10,
+        "two",
+        3
+      ]
+    },
+    {
+      "loc": "objectRest",
+      "name": "param0",
+      "value": {
+        "a": 10,
+        "b": "objectRest"
+      }
+    },
+    {
+      "loc": "nestedArrow",
+      "name": "param0",
+      "value": {
+        "bag": {
+          "a": "nestedArrow"
+        }
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 10,
+        "b": 20
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 10
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 10,
+        "b": "two",
+        "c": "excess"
+      }
+    },
+    {
+      "loc": "emptyPattern",
+      "name": "param0",
+      "value": {
+        "a": "emptyPattern"
+      }
+    },
+    {
+      "loc": "shortArray",
+      "name": "param0",
+      "value": [
+        10,
+        20,
+        "shortArray"
+      ]
+    },
+    {
+      "loc": "escapedKeys",
+      "name": "param0",
+      "value": {
+        "a\tb": "escapedKeys",
+        "it's": "two"
+      }
+    }
+  ]
+}

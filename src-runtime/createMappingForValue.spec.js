@@ -1,3 +1,4 @@
+import {typeOfKey            } from './typeOfKey.js';
 import {createMappingForValue} from './createMappingForValue.js';
 const warn = () => undefined;
 /**
@@ -283,7 +284,7 @@ function testUnionResultMaterializes() {
 }
 // An identity over a record constraint resolves every key against the
 // constraint: tsc pins the template to the source shape, so a conforming
-// value materializes with the constraint member per key.
+// value materializes with the constraint member for every key.
 function testConstraintIdentityResolves() {
   const base = {
     type: 'record',
@@ -307,7 +308,7 @@ function testConstraintIdentityResolves() {
     a: 1,
   };
   const out = createMappingForValue(expect, value, warn);
-  return out !== undefined && out.properties.a === 'number';
+  return typeOfKey(out, 'a') === 'number';
 }
 // An identity over an array constraint checks indices against the element
 // type: tsc checks the inferred tuple against the constraint member by

@@ -1,0 +1,11 @@
+{
+  "throws": [
+    {
+      "loc": "run",
+      "name": "arguments",
+      "value": [
+        "1"
+      ]
+    }
+  ]
+}

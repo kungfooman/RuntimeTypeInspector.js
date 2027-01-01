@@ -7,9 +7,27 @@
  * @param {object|null} [options.headers]
  */
 function fetchSomething(url, {
-  maxRetries = 0,
-  json = true,
-  headers = null
+  maxRetries = inspectDefault(0, {
+    "type": "atom",
+    "atomType": "number",
+    "optional": true
+  }, [], 'fetchSomething', 'options'),
+  json = inspectDefault(true, {
+    "type": "atom",
+    "atomType": "boolean",
+    "optional": true
+  }, [], 'fetchSomething', 'options'),
+  headers = inspectDefault(null, {
+    "type": "union",
+    "members": [
+      {
+        "type": "object",
+        "properties": {}
+      },
+      "null"
+    ],
+    "optional": true
+  }, [], 'fetchSomething', 'options')
 }) {
   if (!inspectType(url, "string", 'fetchSomething', 'url')) {
     youCanAddABreakpointHere();

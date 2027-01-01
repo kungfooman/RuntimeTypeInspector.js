@@ -1,0 +1,59 @@
+{
+  "throws": [
+    {
+      "loc": "wrongDefault",
+      "name": "param0",
+      "value": {
+        "a": "wrongDefault"
+      }
+    },
+    {
+      "loc": "unnamedProperty",
+      "name": "param0",
+      "value": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    {
+      "loc": "wrongInnerDefault",
+      "name": "param0",
+      "value": "wrongInnerDefault"
+    },
+    {
+      "loc": "nestedTypedef",
+      "name": "param0",
+      "value": {
+        "a": "nestedTypedef"
+      }
+    },
+    {
+      "loc": "excessInnerDefault",
+      "name": "param0",
+      "value": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    {
+      "loc": "tupleArrow",
+      "name": "param0",
+      "value": 5
+    },
+    {
+      "loc": "literalArrow",
+      "name": "param0",
+      "value": "fats"
+    },
+    {
+      "loc": "requiredWrapper",
+      "name": "options",
+      "value": "requiredWrapper"
+    },
+    {
+      "loc": "Panel#resize",
+      "name": "options",
+      "value": "resize"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import './resolveTemplateLiteralCandidates.js';
 import {createTypeFromMapping} from './createTypeFromMapping.js';
 import {registerTypedef, typedefs, bumpTypedefVersion} from './registerTypedef.js';
 import {validateType} from './validateType.js';
@@ -147,7 +148,24 @@ function testRegistryTypedefUntouched() {
     dropTypedef('RegistryMapping');
   }
 }
+// Kinds of keys map to index signatures. `keyof` keeps the properties next to
+// them, while in a written out union the kind takes in its single keys.
+function testKindsBecomeSignatures() {
+  const silent = () => undefined;
+  const map = (source) => createTypeFromMapping(expandType(source), silent);
+  const kept = map('{[Key in keyof {[name: string]: 1, a: 1}]: Key}');
+  const taken = map("{[Key in string | 'a']: Key}");
+  const mixed = map("{[Key in number | 'a']: Key}");
+  const template = map('{[Key in `a${string}`]: Key}'); // eslint-disable-line no-template-curly-in-string
+  const names = ({properties}) => Object.keys(properties).join();
+  const [signature] = template.indexSignatures;
+  return names(kept) === 'a' && kept.indexSignatures.length === 2 &&
+    names(taken) === '' && names(mixed) === 'a' &&
+    taken.indexSignatures[0].indexType === 'string' &&
+    signature.indexType.type === 'templateLiteral';
+}
 export const tests = [
+  testKindsBecomeSignatures,
   testFreshNodesShareMaterialization,
   testStableNodeReturnsSameMaterialization,
   testMaterializationFrozen,

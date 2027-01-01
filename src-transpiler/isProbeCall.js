@@ -12,6 +12,7 @@ import {calleeNameOf} from './calleeNameOf.js';
  * probeCallNames().has('fetch'); // false: user calls still wrap
  */
 const sharedProbeCalls = new Set([
+  'inspectDefault',
   'inspectOverloads',
   'inspectType',
   'inspectTypeWithTemplates',

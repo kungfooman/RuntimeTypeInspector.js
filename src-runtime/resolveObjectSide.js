@@ -1,3 +1,4 @@
+import {recordShape         } from './recordShape.js';
 import {getTypeKeys         } from './getTypeKeys.js';
 import {instantiateReference} from './instantiateReference.js';
 import {classes, classVersion} from './registerClass.js';
@@ -53,7 +54,8 @@ function resolveObjectSide(object, warn, depth = 0) {
       if (transparent && target.args?.length) {
         return resolveObjectSide(target.args[0], warn, depth + 1);
       }
-      if (target.name === 'Pick' || target.name === 'Omit' || target.name === 'Partial') {
+      const isOptionality = target.name === 'Partial' || target.name === 'Required';
+      if (target.name === 'Pick' || target.name === 'Omit' || isOptionality) {
         return materializeUtility(target, warn, depth);
       }
       if (typedefs[target.name]) {
@@ -82,6 +84,9 @@ function resolveObjectSide(object, warn, depth = 0) {
       type: 'object',
       properties: target.properties ?? {},
     };
+  }
+  if (target.type === 'record') {
+    return recordShape(target);
   }
   if (target.type === 'mapping') {
     return createTypeFromMapping(target, warn) ?? undefined;
@@ -115,7 +120,7 @@ function resolveObjectSide(object, warn, depth = 0) {
     return shape;
   }
   if (target.type === 'indexedAccess') {
-    return resolveObject(target, warn);
+    return resolveObject(target, warn, depth);
   }
   if (target.type === 'condition') {
     const evaluate = validators.evaluateCondition;

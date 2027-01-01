@@ -28,6 +28,56 @@
         "admin": true,
         "root": false
       }
+    },
+    {
+      "loc": "takeRoles",
+      "name": "permissions",
+      "value": {
+        "admin": true,
+        "user": true,
+        "root": false,
+        "guest": true
+      }
+    },
+    {
+      "loc": "takeRoles",
+      "name": "permissions",
+      "value": {
+        "admin": true
+      }
+    },
+    {
+      "loc": "takeAdmin",
+      "name": "permissions",
+      "value": {}
+    },
+    {
+      "loc": "takeSized",
+      "name": "list",
+      "value": {
+        "0": "first"
+      }
+    },
+    {
+      "loc": "takeUnpacked",
+      "name": "permissions",
+      "value": {
+        "admin": true
+      }
+    },
+    {
+      "loc": "takeDraft",
+      "name": "entry",
+      "value": {
+        "name": "a"
+      }
+    },
+    {
+      "loc": "takeEntry",
+      "name": "entry",
+      "value": {
+        "id": 2
+      }
     }
   ]
 }

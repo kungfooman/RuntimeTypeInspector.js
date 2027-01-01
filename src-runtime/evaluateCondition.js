@@ -1,7 +1,7 @@
 import {typedefs        } from "./registerTypedef.js";
 import {classes         } from "./registerClass.js";
 import {mergedClassShape} from "./classShape.js";
-import {getTypeKeys     } from "./getTypeKeys.js";
+import {keyofType       } from './keyofType.js';
 import {validators      } from "./validators.js";
 import {deepEqualType   } from "./deepEqualType.js";
 validators.evaluateCondition = evaluateCondition;
@@ -152,14 +152,7 @@ function resolveForExtends(type, warn, depth = 0) {
     };
   }
   if (type.type === 'keyof') {
-    const keys = getTypeKeys(type.argument, warn);
-    if (!Array.isArray(keys)) {
-      return;
-    }
-    return {
-      type: 'union',
-      members: keys.map((key) => (typeof key === 'string' ? literalType(key) : key)),
-    };
+    return keyofType(type.argument, warn);
   }
   return type;
 }
@@ -321,17 +314,7 @@ function extendsCheck(check, target) {
     if (target && target.type === 'keyof') {
       // `check extends keyof T` reads the key names first, then decides
       // against their union (e.g. `"render" extends keyof ComponentMap`).
-      const keys = getTypeKeys(target.argument, noopWarn);
-      if (!Array.isArray(keys)) {
-        return undefined;
-      }
-      return extendsCheck(
-        check,
-        {
-          type: 'union',
-          members: keys.map((key) => (typeof key === 'string' ? literalType(key) : key)),
-        },
-      );
+      return extendsCheck(check, keyofType(target.argument, noopWarn));
     }
     if (target && target.type === 'templateLiteral') {
       if (typeof check === 'string') {

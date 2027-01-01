@@ -1,3 +1,4 @@
+import {runChecks    } from './runChecks.js';
 import {parse        } from '@babel/parser';
 import {parserOptions} from './parserOptions.js';
 import {Asserter     } from './Asserter.js';
@@ -131,7 +132,54 @@ function testHandTypedefSkipsHarvest() {
   }
   return true;
 }
+// Numeric and quoted fields are properties like any other.
+function testNumericField() {
+  const {out} = shapeFor('class A { 0 = 1; "b-c" = 2; }');
+  return out.includes('"0": "number"') && out.includes('"b-c": "number"');
+}
+// A quoted numeric field is text to `keyof` and a plain one a number, also in
+// a subclass, and quotes around other names mean nothing.
+function testNumericFieldKinds() {
+  const src = `
+    class NumericFields {
+      '0' = 1;
+      1 = 1;
+      'a' = 1;
+    }
+    class MoreNumericFields extends NumericFields {
+      '2' = 1;
+    }
+    /** @param {keyof MoreNumericFields} key - The key. */
+    function pick(key) {
+      return key;
+    }
+  `;
+  return runChecks(src, 'pick', (scope, {hits}) => {
+    const {pick} = scope;
+    const before = hits.length;
+    ['0', 1, 'a', '2'].forEach(pick);
+    const afterValid = hits.length;
+    [0, '1', 2].forEach(pick);
+    return afterValid === before && hits.length === before + 3;
+  });
+}
+// Quotes only matter around numbers, so the emitted shape of a class with
+// other quoted names carries no note about them.
+function testQuotedNamesNeedNoNote() {
+  const src = `
+    class QuotedNames {
+      'data-id' = 1;
+      '0' = 1;
+    }
+  `;
+  const plain = shapeFor(src.replace("'0' = 1;", ''));
+  const numeric = shapeFor(src);
+  return !plain.out.includes('quotedKeys') && numeric.out.includes('quotedKeys');
+}
 const tests = [
+  testQuotedNamesNeedNoNote,
+  testNumericFieldKinds,
+  testNumericField,
   testFieldInference,
   testJSDocBeatsInference,
   testBareFieldSkipped,
