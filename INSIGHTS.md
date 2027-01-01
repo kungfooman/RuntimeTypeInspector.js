@@ -962,6 +962,25 @@ Later passes found exceptions inside some of these groups:
 - getters: No. 85, 117 and 120
 - destructuring and default parameters: No. 90, 115, 122 and 123
 
+## Where the work stands
+
+State on 2027-01-01, for whoever continues:
+
+- The branch `support-ts` holds all of this work. It is not pushed, and there is no issue
+  or pull request yet.
+- The text for the pull request is `tmp/pr-support-ts.md`. It needs `Fixes #<id>` under
+  the title once the issue exists.
+- All steps of the plan for `support-ts` are done. Two checks were never run: converting
+  each of TypeScript's own test files with `ts2js` and comparing the `.d.ts` output, and
+  `tmp/fuzz/all.mjs long` as one command.
+- The next step is to write reports for errors E16, E17 and E18 of `tsc`. The full order
+  is in `ERRORS-IN-TSC-ITSELF.md`, under "Which to report first".
+- It is not yet known whether `ts2js` has the same errors as E17, E18 and E19.
+- All fuzzers, drafts and downloaded compilers are in `tmp/`, which git ignores. They
+  exist only on this computer. Do not delete that folder.
+- `tmp/merged` is a worktree of this branch with the same last changes. Its `tmp` is a
+  link to the outer `tmp`.
+
 ## Suggested order
 
 - Step 1: Silent wrong results: bugs 1, 6 and 10, and negative literals (No. 71).
@@ -1003,6 +1022,15 @@ that the output has not changed, not that it is correct.
 | Does the syntax survive printing? | The syntax tree of the source |
 | Does `ts2js` keep the types? | `.d.ts` files from both versions |
 | Does odd JavaScript still work? | test262, whose tests check themselves |
+
+For a compiler, compare what programs do, not what the output looks like. Let each program
+print every read, write and call through a `Proxy`. Plain Node gives the expected
+result. For casts, write the program twice, with and without them. This found E16 to E34,
+which cause no error message, after 150000 compilations had only found crashes.
+
+Two traps: `tsc` does not check types when any file has a syntax error, so remove such
+files before trusting "no error". `transpileModule` never checks types, so confirm
+each result with the real `tsc`.
 
 ### Use test suites that others already wrote
 
@@ -1088,4 +1116,7 @@ on the PR branch too.
 - Fuzz `ts2js`: random TypeScript, compared through the `.d.ts` check and by
   running both versions.
 - Fuzz the bundler plugins with small random projects.
+- Run the random programs of `tmp/fuzz/emit/gen.mjs` on the Go compiler too. So far they
+  only ran on 6.0.3.
+- Run the small programs for E16 to E34 through `ts2js`.
 - Put small deliberate bugs into RTI and see which ones its tests miss.

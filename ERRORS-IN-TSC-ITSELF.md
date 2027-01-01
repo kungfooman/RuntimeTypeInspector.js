@@ -914,6 +914,27 @@ The search for existing reports used GitHub's issue search and a web search. It
 covered the messages and the main keywords, so an older report with other words may
 have been missed.
 
+## Which to report first
+
+Nothing has been reported upstream yet, and no fix has been written.
+
+- **First E16, E17 and E18.** They are short, valid code, they fail in every tested
+  version, and the result is silently wrong.
+- **Then E9 and E1.** They crash on valid code. The cause of E9 is known.
+- **Then E21, E19, E2 and E3.** There is a draft for E2 in `tmp/typescript-pr.md`, but it
+  only covers 5.9.3. `main` is written in Go, so a fix needs a Go version.
+- **E20, E22, E23 and E25** are real, but unlikely to matter in normal code.
+- **E4 to E8, E11 to E15 and E26 to E28** no longer fail in Go, so a report only helps if
+  the JavaScript version still gets fixes.
+
+Search again before posting. Since November 2026 somebody else reports bugs from a
+similar fuzzer ([#65640](https://github.com/microsoft/TypeScript/issues/65640), [#65643](https://github.com/microsoft/TypeScript/issues/65643), [#65683](https://github.com/microsoft/TypeScript/issues/65683)), so new reports can overlap. Some of our searches
+for E18, E19, E22, E25 and E26 were cut off by GitHub's rate limit. The newest 1000 issues
+and pull requests, back to 2026-10-28, were compared as a whole.
+
+**Not tested yet:** the random programs on Go, `using` and decorators at ESNext (Node 18
+cannot run them), JSX, `.d.ts` output, and source maps.
+
 ## Checking the versions again
 
 The scripts are in `tmp/fuzz/`, which is git-ignored.
@@ -937,6 +958,9 @@ COMPILERS=6.0.3,HEAD node tmp/fuzz/emit/batch.mjs tmp/fuzz/emit/v1.txt
 bash tmp/fuzz/emit/many.sh 1 9000 tmp/fuzz/emit/new.jsonl 45
 node tmp/fuzz/emit/show.mjs tmp/fuzz/emit/new.jsonl
 ```
+
+Run `errors-doc.py` in the worktree `tmp/merged`, because it writes to `../../`. Do not run
+`errors-add-emit.py` again: it rebuilds the template from an older copy.
 
 A new bug gets the next number (E35), a case in `tsc-versions.mjs` with a control that
 must pass, and a section in `tmp/errors-template.md`. Numbers are never reused.
