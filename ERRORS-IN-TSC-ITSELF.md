@@ -1,19 +1,21 @@
 # Errors in tsc itself
 
 Bugs in the TypeScript compiler that were found while converting it with `ts2js`
-and running it with RuntimeTypeInspector. Last measured on 2026-12-31.
+and running it with RuntimeTypeInspector. Last measured on 2027-01-01.
 
 TypeScript exists twice today. 6.0.3 is the last release written in JavaScript. Its
 source is in the branch `strada`, which has a few later fixes. From 7.0 on, the
 compiler is written in Go, in the branch `main`.
 
-- **`main` HEAD:** 19 bugs still fail. No report was found for 15 of them.
-- **6.0.3, the newest JavaScript version:** 31 bugs fail. No report was found for
-  22 of them.
+- **`main` HEAD:** 27 bugs still fail. No report was found for 20 of them.
+- **6.0.3, the newest JavaScript version:** 38 bugs fail. No report was found for
+  26 of them.
 
 E1 to E15 are crashes, endless loops and wrong types. E16 to E34 are mostly worse: `tsc`
 reports no error, but the program it writes does something else than the source. The
-exceptions are the crashes E28 and E29.
+exceptions are the crashes E28 and E29. E35 to E38 and E42 are wrong types: `tsc` believes
+something about a value that is not true when the program runs. E39 and E43 are bad output
+of the Go version, E40 is a bad `.d.ts`, and E41 is an outdated file.
 
 | | Bug | Input is valid | 6.0.3 | `strada` HEAD | 7.1.2 | `main` HEAD | All versions | Reported |
 |---|---|---|---|---|---|---|---|---|
@@ -51,6 +53,15 @@ exceptions are the crashes E28 and E29.
 | E32 | CommonJS: a loop does not update an exported variable | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#35881](https://github.com/microsoft/TypeScript/issues/35881) |
 | E33 | CommonJS: assignment through an assertion does not update the export | yes | **fails** | **fails** | **fails** | **fails** | all tested | [#65683](https://github.com/microsoft/TypeScript/issues/65683) |
 | E34 | `make().n! ??= 1` calls `make()` twice | yes | **fails** | **fails** | ok | ok | up to 7.0 | [#65287](https://github.com/microsoft/TypeScript/issues/65287) |
+| E35 | Nested `try`: outer `catch` does not see an assignment | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E36 | `x &&= x === 1` loses the value `true` | yes | **fails** | **fails** | **fails** | **fails** | since 5.5 | no |
+| E37 | `switch (true)`: a truthy value counts as falsy in `default` | yes | **fails** | **fails** | **fails** | **fails** | since 5.3 | no |
+| E38 | `switch (true)`: `default` in the middle is narrowed by later cases | yes | **fails** | **fails** | **fails** | **fails** | since 5.3 | similar: [#55986](https://github.com/microsoft/TypeScript/issues/55986) |
+| E39 | Object rest in a parameter default throws | yes | ok | ok | **fails** | **fails** | since 7.0 | no |
+| E40 | `this` in a parameter default makes the `.d.ts` invalid | yes | **fails** | **fails** | **fails** | **fails** | all tested | no |
+| E41 | Incremental build keeps an old `.js` with `isolatedModules` | yes | **fails** | **fails** | **fails** | **fails** | all tested | similar: [#65962](https://github.com/microsoft/TypeScript/issues/65962) |
+| E42 | `(x ?? 0) \|\| x` loses falsy values | yes | **fails** | **fails** | **fails** | ok | up to 7.1 | [#65402](https://github.com/microsoft/TypeScript/issues/65402) |
+| E43 | Nested loops with an object rest are a syntax error | yes | ok | ok | **fails** | **fails** | since 7.0 | [#65513](https://github.com/microsoft/TypeScript/issues/65513) |
 
 HEAD on 2026-12-31: `strada` is
 [`b465fdb`](https://github.com/microsoft/TypeScript/commit/b465fdbfe175304d9b977da137b2c178ae1091d3)
@@ -877,13 +888,218 @@ Also with `as`, and with `**=` for ES2015.
 - **Existing reports:** [#65287](https://github.com/microsoft/TypeScript/issues/65287), fixed in 7.1.
 - **INSIGHTS:** No. 189.
 
-## Without a visible effect
+## E35. Nested `try`: the outer `catch` does not see an assignment
+
+```ts
+let connection: Connection | null = null;
+try {
+  try { connection = new Connection(); } catch { console.log('retry'); }
+  connection?.query(); // throws
+} catch {
+  const wrong: null = connection;          // no error, but it is a Connection
+  if (connection) connection.close();      // error TS2339, although this is correct
+}
+```
+
+`tsc` believes that `connection` is still `null` in the outer `catch`. So it accepts wrong
+code, and it also rejects correct cleanup code.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.8: n/a, 4.9 to `main`: **fails** |
+| Assignment in the inner `catch` | 4.7 to 4.8: n/a, 4.9 to `main`: **fails** |
+| Inner `catch` throws again | 4.7 to 4.8: n/a, 4.9 to `main`: **fails** |
+| Assignment in an inner `finally` | 4.7 to 4.8: n/a, 4.9 to `main`: ok |
+| Only one `try` | 4.7 to 4.8: n/a, 4.9 to `main`: ok |
+
+- **Cause:** `bindTryStatement` (`tsc/internal/binder/binder.go`) passes the changes inside
+  a `try` on to the outer `try` only if the inner one has a `finally`. The pull request
+  [#39399](https://github.com/microsoft/TypeScript/pull/39399) repaired only that form.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 190.
+
+## E36. `x &&= x === 1` loses the value `true`
+
+```ts
+function toggle(mode: 'on' | 0) {
+  let active: 'on' | 0 | boolean = mode;
+  active &&= active === 'on';
+  const off: 0 | false = active; // no error
+  return off;
+}
+toggle('on'); // returns true
+```
+
+After the assignment only the falsy types are left.
+
+| Case | Versions |
+|---|---|
+| `x &&= x === 1` | 4.7 to 4.8: n/a, 4.9 to 5.6: ok, 5.7 to `main`: **fails** |
+| `x &&= typeof x === "string"` | 4.7 to 4.8: n/a, 4.9 to 5.6: ok, 5.7 to `main`: **fails** |
+| `x ??= x === null \|\| y` loses `null` | 4.7 to 4.8: n/a, 4.9 to `main`: **fails** |
+| `x = x && (typeof x === "string")` | 4.7 to 4.8: n/a, 4.9 to `main`: ok |
+
+- **Cause:** not examined. The `??=` form fails in more versions, so it may be a second bug.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 191.
+
+## E37. `switch (true)`: a truthy value counts as falsy in `default`
+
+```ts
+function greet(user: { name: string } | boolean) {
+  switch (true) {
+    case user: return 'hello';
+    default:
+      const nobody: false = user; // no error
+      return nobody;
+  }
+}
+greet({ name: 'Ann' }); // returns the object
+```
+
+`switch` compares with `===`, and an object is not `true`. `tsc` treats the case like
+`if (user)`. This needs a type that includes `true`, otherwise error TS2678 appears.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.8: n/a, 4.9 to 5.2: ok, 5.3 to `main`: **fails** |
+| `case !!user` | 4.7 to 4.8: n/a, 4.9 to `main`: ok |
+
+- **Cause:** `narrowTypeBySwitchOnTrue` (`tsc/internal/checker/flow.go`) narrows by
+  truthiness.
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 192.
+
+## E38. `switch (true)`: `default` in the middle is narrowed by later cases
+
+```ts
+function size(name: string | null, trusted: boolean) {
+  switch (true) {
+    case trusted:
+    default: return name.length; // no error
+    case name === null: return 0;
+  }
+}
+size(null, true); // TypeError
+```
+
+`case trusted` falls through into `default`, so the later cases were never compared.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.8: n/a, 4.9 to 5.2: ok, 5.3 to `main`: **fails** |
+| `default` as the last clause | 4.7 to 4.8: n/a, 4.9 to `main`: ok |
+
+- **Cause:** the same function as in E37. It narrows by all later cases even if `default` can
+  be reached from a case above it.
+- **Existing reports:** [#55986](https://github.com/microsoft/TypeScript/issues/55986) is about the same function. Its fix in 5.3 left this form.
+- **INSIGHTS:** No. 193.
+
+## E39. Object rest in a parameter default throws
+
+```ts
+let id: number, rest: object;
+function f(all = ({ id, ...rest } = { id: 1, name: 'x' })) { return [all, id, rest]; }
+f(); // ReferenceError: Cannot access '_a' before initialization
+```
+
+The Go version gives the parameter and a helper variable the same name:
+`function f(_a = (_a = { ... }, ...))`. 6.0.3 names them `_a` and `_b`. Arrow functions,
+generators, methods and constructors fail too.
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2015` to `es2017` | 4.7 to `strada`: ok, 7.0 to `main`: **fails** |
+| The same assignment in the function body | 4.7 to `main`: ok |
+
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 194.
+
+## E40. `this` in a parameter default makes the `.d.ts` invalid
+
+```ts
+export class C { x = 1; constructor(f = () => this) {} }
+```
+
+`tsc` writes `constructor(f?: () => this);`, and then rejects its own file with TS2526: "A
+'this' type is available only in a non-static member of a class or interface". The option
+`skipLibCheck` hides the error.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| `constructor(f = this)` | 4.7 to 5.4: n/a, 5.5 to `main`: **fails** |
+
+"n/a" means that the source itself was rejected.
+
+- **Existing reports:** none found.
+- **INSIGHTS:** No. 195.
+
+## E41. Incremental build keeps an old `.js` with `isolatedModules`
+
+```ts
+// b.ts
+export type w = 1;
+// a.ts
+import { w } from "./b"; export { w };
+```
+
+With `incremental` and `isolatedModules`, the first build reports TS1205. Change `b.ts` to
+`export const w = 1;` and build again: no error, but `a.js` is still `export {};`. Another
+build does not repair it. A clean build writes the export.
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to `main`: **fails** |
+| Without `isolatedModules` | 4.7 to `main`: ok |
+| Two files that export it again, with `declaration` instead of `isolatedModules` | 4.7 to `main`: **fails** |
+
+- **Existing reports:** [#65962](https://github.com/microsoft/TypeScript/issues/65962), open, is the last row. Nothing was found for
+  `isolatedModules`.
+- **INSIGHTS:** No. 196.
+
+## E42. `(x ?? 0) || x` loses falsy values
+
+```ts
+function pick(count: 0 | 1 | null) {
+  const result: 1 | null = (count ?? 0) || count; // no error
+  return result;
+}
+pick(0); // returns 0
+```
+
+| Case | Versions |
+|---|---|
+| The example | 4.7 to 4.8: n/a, 4.9 to 7.1: **fails**, 7.2-dev to `main`: ok |
+
+- **Existing reports:** [#65402](https://github.com/microsoft/TypeScript/issues/65402), fixed on `main` on 2026-12-03.
+- **INSIGHTS:** No. 197.
+
+## E43. Nested loops with an object rest are a syntax error
+
+```ts
+for (const { a, ...x } of [{ a: 1, list: [{ b: 2, c: 3 }] }]) {
+  for (const { b, ...y } of x.list) console.log(a, b, y);
+}
+```
+
+| Case | Versions |
+|---|---|
+| The example, `target: es2015` to `es2017` | 4.7 to `strada`: ok, 7.0 to `main`: **fails** |
+
+- **Existing reports:** [#65513](https://github.com/microsoft/TypeScript/issues/65513), open.
+- **INSIGHTS:** No. 198.
+
+## Without a visible effect, or probably intended
 
 These are wrong types in the compiler's own source. The code copes with them.
 
 - `nextToken` in `src/compiler/parser.ts` passes `currentToken` to `isKeyword` before
   it has a value (INSIGHTS No. 137). The same call is in the releases 4.7, 4.9, 5.0,
   5.5 and 6.0.
+- `export const b = a ? 1 : 2` has the type `1 | 2`, but the `.d.ts` says `number`. All
+  tested versions do this, and TypeScript's own test results contain it, so it is
+  probably intended. `a || 2` and `a ?? 2` behave the same.
 - About 20 fields are declared as always present, but are `undefined` for a while or
   for ever, such as `EmitNode.flags` (No. 155). Only examined in 5.9.3.
 
@@ -907,8 +1123,22 @@ everything that they printed was compared:
 | 6.0.3 | about 20500 random ones | ES2015, ES2016, ES2018, ES2021, ESNext |
 
 For TypeScript syntax, a second program in plain JavaScript with the same meaning gave the
-expected result. Known limits of the target ES5 were not counted. The random programs did
-not run on `main`.
+expected result. Known limits of the target ES5 were not counted. The random programs
+ran on `main` later, see below.
+
+E35 to E43 come from four other comparisons, on 2027-01-01:
+
+| Compared | Compiler | Amount | Found |
+|---|---|---|---|
+| The type that `tsc` believes, with the real value | 6.0.3 and `main` HEAD | over 11 million values in random programs | E35 to E38, E42 |
+| Random programs, before and after compiling | `main` HEAD | 1957 programs | E39, E43 |
+| Each export's type in the source and in the `.d.ts` | `main` HEAD | 10365 of TypeScript's test files, of which 2658 compile without an error | E40 |
+| Incremental build and clean build | `main` HEAD | 686 edits in 115 random projects | E41 |
+| Incremental build and clean build | 6.0.3 | 30 edits in 5 random projects | none |
+
+Each example for E35 to E39 was also compiled with `strict` and run on its own, in 6.0.3,
+7.1.2 and `main`. The examples for E16 to E34 give no error with `strict` either.
+E35 to E38 and E42 need the operator `satisfies` to measure, so 4.7 and 4.8 are "n/a".
 
 The search for existing reports used GitHub's issue search and a web search. It
 covered the messages and the main keywords, so an older report with other words may
@@ -918,12 +1148,17 @@ have been missed.
 
 Nothing has been reported upstream yet, and no fix has been written.
 
-- **First E16, E17 and E18.** They are short, valid code, they fail in every tested
+- **First E39.** It is a regression in TypeScript 7: 6.0.3 is correct, and valid code throws.
+- **E35.** It rejects correct cleanup code, fails in every tested version, and the cause is
+  known.
+- **E16, E17 and E18.** They are short, valid code, they fail in every tested
   version, and the result is silently wrong.
+- **E38, E36, E37 and E41.** E38 and E36 accept code that then fails or returns the wrong
+  value.
 - **Then E9 and E1.** They crash on valid code. The cause of E9 is known.
 - **Then E21, E19, E2 and E3.** There is a draft for E2 in `tmp/typescript-pr.md`, but it
   only covers 5.9.3. `main` is written in Go, so a fix needs a Go version.
-- **E20, E22, E23 and E25** are real, but unlikely to matter in normal code.
+- **E20, E22, E23, E25 and E40** are real, but unlikely to matter in normal code.
 - **E4 to E8, E11 to E15 and E26 to E28** no longer fail in Go, so a report only helps if
   the JavaScript version still gets fixes.
 
@@ -932,8 +1167,8 @@ similar fuzzer ([#65640](https://github.com/microsoft/TypeScript/issues/65640), 
 for E18, E19, E22, E25 and E26 were cut off by GitHub's rate limit. The newest 1000 issues
 and pull requests, back to 2026-10-28, were compared as a whole.
 
-**Not tested yet:** the random programs on Go, `using` and decorators at ESNext (Node 18
-cannot run them), JSX, `.d.ts` output, and source maps.
+**Not tested yet:** `using` and decorators at ESNext (Node 18
+cannot run them), JSX, source maps, project references and `--watch`.
 
 ## Checking the versions again
 
@@ -949,6 +1184,10 @@ node tmp/fuzz/native-crashes.mjs 7.1.2 31 5 damage
 CRASH_DAMAGE=1 node tmp/fuzz/crashes.mjs tmp/tsrun/js603 1 300    # the same for 6.0.3
 python3 tmp/errors-doc.py                         # writes the tables of this file
 ```
+
+The scripts for E35 to E43 are in `tmp/fuzz/flow/`: `many.sh` runs the random type
+comparison, `cases.mjs` the fixed cases in all versions, `dts.mjs` and `dtsmin.mjs`
+compare `.d.ts` files, and `incr.mjs` and `stale.mjs` incremental builds.
 
 The scripts for E16 to E34 are in `tmp/fuzz/emit/`: `batch.mjs` compares programs from a
 text file, and `gen.mjs` writes random ones and shrinks them.

@@ -4,13 +4,14 @@ Findings from a review of `main` at `e43877e` on 2026-12-30 and 2026-12-31.
 Line numbers refer to that commit. Findings marked **[fixed on branch]** are fixed
 on the branch `support-ts`, but not on `main`.
 
-Every finding has one number, from 1 to 189, counted through the whole file.
+Every finding has one number, from 1 to 198, counted through the whole file.
 Bugs are 1 to 17, and the other findings continue from 18. The fuzzer found
 100 to 114, and strange JavaScript from test262 found 115 to 126.
 Converting the TypeScript compiler found 127 to 137, and running it with checks on
 TypeScript's own tests found 138 to 170. Comparing small programs before and after
-compiling with `tsc` found 171 to 189. Give new findings the next free number, and
-never reuse one.
+compiling with `tsc` found 171 to 189. Comparing its types, `.d.ts` files and
+incremental builds with reality found 190 to 198. Give new findings the next free
+number, and never reuse one.
 
 Method: the test, lint, build and docs steps were run on Node 18.19.1. Small
 valid JavaScript programs were then run twice, once as written and once through
@@ -773,6 +774,22 @@ other TypeScript syntax, the same program without them gives the expected result
 `ts2js` must avoid the same traps: removing a type must not join `-` and `-`, or let a
 comment with a line break follow `return`.
 
+The next nine were found on 2027-01-01 by checking other promises of `tsc`:
+
+- **No. 190:** (E35) With nested `try`, the outer `catch` does not see an assignment from
+  the inner one. `tsc` accepts wrong code and rejects correct cleanup code there.
+- **No. 191:** (E36) After `x &&= x === 1`, `tsc` believes that `x` is falsy. Since 5.5.
+- **No. 192:** (E37) `switch (true)` with `case user:` treats an object as falsy in `default`.
+- **No. 193:** (E38) A `default` in the middle of `switch (true)` is narrowed by later cases,
+  even when a case above falls through into it.
+- **No. 194:** (E39) An object rest in a parameter default throws a `ReferenceError`. Only in
+  TypeScript 7, and only for ES2017 and older.
+- **No. 195:** (E40) `constructor(f = () => this)` gives a `.d.ts` that `tsc` rejects.
+- **No. 196:** (E41) With `isolatedModules`, an incremental build keeps an old `.js` file.
+- **No. 197:** (E42) `(x ?? 0) || x` loses falsy values up to 7.1. Known, fixed on `main`.
+- **No. 198:** (E43) Nested loops with an object rest are a syntax error in TypeScript 7.
+  Known.
+
 The longest run checked 2% of the calls while compiling about 5400 files. It gave
 37012 reports in 190 groups. All of them have one of the causes in No. 153, 155 and
 156, or are fields that this run did not exclude.
@@ -973,7 +990,7 @@ State on 2027-01-01, for whoever continues:
 - All steps of the plan for `support-ts` are done. Two checks were never run: converting
   each of TypeScript's own test files with `ts2js` and comparing the `.d.ts` output, and
   `tmp/fuzz/all.mjs long` as one command.
-- The next step is to write reports for errors E16, E17 and E18 of `tsc`. The full order
+- The next step is to write reports for errors of `tsc`, first E39 and E35. The full order
   is in `ERRORS-IN-TSC-ITSELF.md`, under "Which to report first".
 - It is not yet known whether `ts2js` has the same errors as E17, E18 and E19.
 - All fuzzers, drafts and downloaded compilers are in `tmp/`, which git ignores. They
@@ -1076,9 +1093,26 @@ Several "bugs" were mistakes in the test scripts, and one script hid a real bug:
 - Reports carry a copy of the value in which `undefined` is a text. Explaining a
   report with the copy pointed at the wrong field.
 - A symbolic link made a probe load another checkout, which still had the bug.
+- One global error, such as an unknown name in `types`, makes `tsc` skip all type
+  checks. "No error" then means nothing. Use `types: []`, and include a file that must fail.
+- A test value outside the declared type looks like a bug in the type checker.
+- "No error" in a batch of 490 programs was wrong for some of them. Compile each
+  finding alone.
 
 Confirm every finding with a small separate program before writing it down, and
 on the PR branch too.
+
+### Ask a tool about each thing it promises
+
+Each promise of `tsc` is a separate test, and each one found bugs that the others missed:
+
+- **The type is true.** In `probe(n, x satisfies never)`, the error message names the type
+  that `tsc` believes. Run the program and check that the real value fits.
+- **The `.d.ts` says the same as the source.** Compile it, and assign each export's type
+  to the other one in both directions.
+- **An incremental build equals a clean build.** Edit random projects step by step.
+- **The output does the same as the source**, in the JavaScript and in the Go version. The
+  Go version has its own errors, such as No. 194.
 
 ### Speed
 
@@ -1117,7 +1151,7 @@ on the PR branch too.
 - Fuzz `ts2js`: random TypeScript, compared through the `.d.ts` check and by
   running both versions.
 - Fuzz the bundler plugins with small random projects.
-- Run the random programs of `tmp/fuzz/emit/gen.mjs` on the Go compiler too. So far they
-  only ran on 6.0.3.
+- Compare `tsc --watch` and project references with a clean build.
+- Compare source maps with the position of the code they point to.
 - Run the small programs for E16 to E34 through `ts2js`.
 - Put small deliberate bugs into RTI and see which ones its tests miss.
