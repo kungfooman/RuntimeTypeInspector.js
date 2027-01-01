@@ -263,8 +263,7 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
   // arguments the reference takes the normal path below (the generic
   // instantiation still needs to check the arguments).
   // A plain function that shares its name with a typedef is not the type.
-  const typedef = typedefs[refName];
-  const isTypedef = Boolean(typedef) && typeof typedef === 'object';
+  const isTypedef = typeof typedefs[refName] === 'object';
   const isType = typeof refCtor === 'function' && !(isTypedef && isPlainFunction(refCtor));
   if (isType && !args?.length) {
     try {
@@ -1259,14 +1258,8 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
       return recurse(value, inner ?? 'unknown', loc, name, critical, warn, depth + 1);
     }
     case 'ConstructorParameters':
-    case 'Parameters': {
-      const tuple = parametersTuple(firstArg);
-      if (!tuple) {
-        warn(`${expect.name} requires a function type with known parameters.`, {expect});
-        return false;
-      }
-      return recurse(value, tuple, loc, name, critical, warn, depth + 1);
-    }
+    case 'Parameters':
+      return recurse(value, parametersTuple(firstArg), loc, name, critical, warn, depth + 1);
     case 'ReturnType': {
       if (!firstArg) {
         warn('ReturnType requires one type argument.', {expect});
@@ -1387,9 +1380,6 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
       () => recurse(value, typedefs[refName], loc, name, critical, warn, depth + 1),
     );
   }
-  if (libraryTypes[refName] && !classes[refName]) {
-    return libraryTypes[refName](value);
-  }
   if (classes[refName]) {
     // A class reference with type arguments (e.g. three.js's `Node<vec4>`,
     // whose class declares no `@template`): no generic definition exists to
@@ -1405,6 +1395,9 @@ function validateReference(value, expect, loc, name, critical, warn, depth) {
     // constructor name (same nominal rule the differ uses). Hand-forged
     // `$type` tags gain nothing a hand-built shape would not already give.
     return snapshotMatches(value, refName);
+  }
+  if (libraryTypes[refName]) {
+    return libraryTypes[refName](value);
   }
   // Last resort when no live binding rode along (`ref` absent for
   // externals, circular imports, template params, member expressions):

@@ -38,21 +38,16 @@ function enumEntries(node, known) {
      * @returns {number|string|undefined} The value of the member it names.
      */
     const lookup = (reference) => {
-      let member = reference.type === 'Identifier' ? reference.name : undefined;
+      let member = reference.name;
       if (reference.type === 'MemberExpression' && reference.object.name === enumName) {
         const {property} = reference;
         member = reference.computed ? property.value : property.name;
-      }
-      if (!known.has(member)) {
-        return undefined;
       }
       refersToMember = true;
       return known.get(member);
     };
     const value = evaluateConstant(initializer, lookup);
-    if (typeof value === 'number') {
-      next = value + 1;
-    }
+    next = Number(value) + 1;
     known.set(name, value);
     return {
       name,

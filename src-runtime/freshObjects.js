@@ -112,7 +112,7 @@ function isToleratedSpreadKey(value, key) {
  * isFresh(fresh); // false
  */
 function unmarkFresh(value) {
-  if (value === null || typeof value !== 'object' || !freshObjects.delete(value)) {
+  if (!freshObjects.delete(value)) {
     return;
   }
   try {

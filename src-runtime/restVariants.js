@@ -14,11 +14,7 @@ import {unionMembersOf } from './unionMembersOf.js';
  */
 function restVariants(elements, warn) {
   for (const [index, element] of elements.entries()) {
-    const isNamed = element?.type === 'tupleMember' && element.dotDot;
-    if (!isNamed && element?.type !== 'rest') {
-      continue;
-    }
-    const annotation = isNamed ? element.elementType : element.annotation;
+    const annotation = element?.dotDot ? element.elementType : element?.annotation;
     if (annotation?.type === 'array' || annotation?.type === 'tuple') {
       continue;
     }

@@ -1,5 +1,6 @@
 import {expandType  } from '../src-transpiler/expandType.js';
 import {libraryTypes} from './libraryTypes.js';
+import {classes, registerClass   } from './registerClass.js';
 import {registerTypedef, typedefs} from './registerTypedef.js';
 import {validateType} from './validateType.js';
 const silent = () => undefined;
@@ -45,7 +46,39 @@ function testOwnTypedef() {
   delete typedefs.PropertyKey;
   return isOwn;
 }
+// Functions and symbols can be keys, and functions can be promises.
+function testOtherKinds() {
+  const thenable = Object.assign(() => 1, {
+    then() {},
+  });
+  return (
+    fits(() => 1, 'WeakKey') &&
+    fits(Symbol.iterator, 'WeakKey') &&
+    fits(thenable, 'PromiseLike<number>') &&
+    !fits(null, 'WeakKey') &&
+    !fits(null, 'TemplateStringsArray') &&
+    !fits(undefined, 'ThisType<string>')
+  );
+}
+// An own class wins as well.
+function testOwnClass() {
+  class WeakKey {}
+  class PromiseLike {}
+  registerClass(WeakKey);
+  registerClass(PromiseLike);
+  const isOwn = (
+    fits(new WeakKey(), 'WeakKey') &&
+    !fits({}, 'WeakKey') &&
+    fits(new PromiseLike(), 'PromiseLike<number>') &&
+    !fits(Promise.resolve(1), 'PromiseLike<number>')
+  );
+  delete classes.WeakKey;
+  delete classes.PromiseLike;
+  return isOwn;
+}
 export const tests = [
+  testOtherKinds,
+  testOwnClass,
   testValidValues,
   testWrongValues,
   testNoPrototype,

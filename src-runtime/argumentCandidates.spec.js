@@ -65,7 +65,12 @@ function testOverloads() {
     countReports(() => inspectOverloads([list], signatures, 'someItem', 'arguments')) === 0
   ));
 }
+// A value that no base type accepts still tells what was passed.
+function testInfinity() {
+  return argumentCandidates(Infinity, 'T').length === 1 && argumentCandidates(null, 'T').length === 0;
+}
 export const tests = [
+  testInfinity,
   testWiden,
   testThreeElements,
   testMixed,

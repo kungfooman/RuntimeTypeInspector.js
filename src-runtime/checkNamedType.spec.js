@@ -90,7 +90,43 @@ function testDepthLimit() {
     options.depthLimit = depthLimit;
   }
 }
+// Arguments with a class in them have no name of their own, so nothing is
+// remembered: both types are checked.
+function testArgumentWithClass() {
+  registerTypedef('CheckedBox', expandType('{value: T}'), ['T']);
+  const typeOf = (ref) => ({
+    type: 'reference',
+    name: 'CheckedBox',
+    args: [{
+      type: 'reference',
+      name: ref.name,
+      ref,
+    }],
+  });
+  registerTypedef('CheckedBoth', {
+    type: 'tuple',
+    elements: [typeOf(Map), typeOf(Set)],
+  });
+  const value = new Map();
+  const box = {value};
+  return !fits([box, box], 'CheckedBoth');
+}
+// Two types that lead to each other end as well.
+function testTwoNames() {
+  registerTypedef('CheckedA', expandType('{other: CheckedB}'));
+  registerTypedef('CheckedB', expandType('{other: CheckedA}'));
+  const loop = {};
+  loop.other = loop;
+  let checks = 0;
+  const check = (name) => checkNamedType(loop, name, () => {
+    checks++;
+    return check(name === 'A' ? 'B' : 'A');
+  });
+  return fits(loop, 'CheckedA') && check('A') && checks === 2;
+}
 export const tests = [
+  testArgumentWithClass,
+  testTwoNames,
   testLinkedList,
   testAliases,
   testCycle,

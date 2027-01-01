@@ -15,15 +15,12 @@ function importedNames(file) {
       statement.specifiers.forEach(({local}) => names.add(local.name));
     }
   }
-  for (const {value} of file.comments ?? []) {
+  for (const {value} of file.comments) {
     const text = value.replace(/^\s*\*/gm, ' ');
     for (const [, clause] of text.matchAll(/@import\s([^'"@]*?)\sfrom\s*['"]/g)) {
       for (const part of clause.replace(/[{}]/g, ',').split(',')) {
         // The local name comes last: `a as b`, `* as b`, `type b` or `b`.
-        const name = part.trim().split(/\s+/).pop();
-        if (name) {
-          names.add(name);
-        }
+        names.add(part.trim().split(/\s+/).pop());
       }
     }
   }

@@ -779,6 +779,436 @@ export default interface A {
  * @property {1} a
  */`,
   },
+  {
+    input: `
+enum E { A = -1, B, 'x-y' = 3 }`,
+    output: `
+/**
+ * @typedef {number} E
+ * @typedef {-1} E.A
+ * @typedef {0} E.B
+ */
+const E = {
+  A: -1,
+  B: 0,
+  "x-y": 3,
+  [-1]: "A",
+  0: "B",
+  3: "x-y"
+};`,
+  },
+  {
+    input: `
+interface A { new (a: 1): 2; readonly [k: string]: any; ['b']: 1; [Symbol.iterator](): 1; c; set d(v: string); get e(): number }`,
+    output: `
+/**
+ * @typedef {(new (a: 1) => 2) & {['b']: 1, [Symbol.iterator]: () => 1, c: any, d: string, readonly e: number, readonly [k: string]: any}} A
+ */`,
+  },
+  {
+    input: `
+type P<T> = T extends Array<infer U extends string> ? U : (new () => 1) | (abstract new () => 2);`,
+    output: `
+/**
+ * @template T
+ * @typedef {T extends Array<infer U extends string> ? U : (new () => 1)|(abstract new () => 2)} P
+ */`,
+  },
+  {
+    input: `
+function f(a: any): asserts a is string;
+function f(a: any): asserts a;
+function f(a) {}`,
+    output: `
+/**
+ * @overload
+ * @param {any} a
+ * @returns {asserts a is string}
+ */
+/**
+ * @overload
+ * @param {any} a
+ * @returns {asserts a}
+ */
+function f(a) {}`,
+  },
+  {
+    input: `
+function f(...a: readonly string[]) {}
+function g(...a: Array<1>) {}
+function h(...a: T) {}
+function i(...a: any) {}
+function j(...a: 1[] | 2[]) {}
+function k(this: A, a: 1) {}
+function l(this) {}`,
+    output: `
+/**
+ * @param {...string} a
+ */
+function f(...a) {}
+/**
+ * @param {...1} a
+ */
+function g(...a) {}
+/**
+ * @param {...T[number]} a
+ */
+function h(...a) {}
+/**
+ * @param {...(any)[number]} a
+ */
+function i(...a) {}
+/**
+ * @param {...(1[]|2[])[number]} a
+ */
+function j(...a) {}
+/**
+ * @this {A}
+ * @param {1} a
+ */
+function k(a) {}
+/**
+ * @this {any}
+ */
+function l() {}`,
+  },
+  {
+    input: `
+function f<T>();
+function f<T>(...a: readonly T[]);
+function f(...a) {}`,
+    output: `
+/**
+ * @template T
+ * @overload
+ */
+/**
+ * @template T
+ * @overload
+ * @param {...T[]} a
+ */
+function f(...a) {}`,
+  },
+  {
+    input: `
+type F = <T extends 1 = 1, U>(a?: T, ...b) => U; type G = typeof import('./a'); type H = import('./a').B<1>;`,
+    output: `
+/**
+ * @typedef {<T extends 1 = 1, U>(a?: T, ...b: any) => U} F
+ */
+/**
+ * @typedef {typeof import('./a.js')} G
+ */
+/**
+ * @typedef {import('./a.js').B<1>} H
+ */`,
+  },
+  {
+    input: `
+export type * as ns from './a';
+export type {A} from './b';
+export {type B, c} from './c';`,
+    output: `
+export {c} from './c';`,
+  },
+  {
+    input: `
+import {type A, b, 'c-d' as e} from './a';
+let x: e = b;`,
+    output: `
+/** @import { A, "c-d" as e } from './a.js' */
+import {b} from './a';
+/**
+ * @type {e}
+ */
+let x = b;`,
+  },
+  {
+    input: `
+abstract class A { private declare a: 1; abstract b: 1; private c = 1; readonly d; [k: string]: 1 }`,
+    output: `
+class A {
+  /**
+   * @private
+   */
+  c = 1;
+  /**
+   * @readonly
+   */
+  d;
+}`,
+  },
+  {
+    input: `
+namespace N { export type T = 1; export declare const z: T; export const {a, b} = x; export function N() {} export enum E {A} export namespace M { export interface I {} } }
+namespace N { export let c = 1; }`,
+    output: `
+/**
+ * @typedef {1} N.T
+ */
+/**
+ * @typedef {number} N.E
+ * @typedef {0} N.E.A
+ */
+/**
+ * @typedef {Object} N.M.I
+ */
+var N;
+(function (N_) {
+  const {
+    a,
+    b
+} = x;
+  function N() {}
+  const E = {
+    A: 0,
+    0: "A"
+  };
+  N_.a = a;
+  N_.b = b;
+  N_.N = N;
+  N_.E = E;
+})(N || (N = {}));
+(function (N) {
+  let c = 1;
+  Object.defineProperty(N, 'c', {
+    get: () => c,
+    set: (value) => {
+      c = value;
+    },
+    enumerable: true,
+  });
+})(N);`,
+  },
+  {
+    input: `
+let a = <T>b; let c = d satisfies T; let e = new Map<string, 1>();`,
+    output: `
+let a = /** @type {T} */ (b);
+let c = /** @satisfies {T} */ (d);
+/**
+ * @type {Map<string, 1>}
+ */
+let e = new Map();`,
+  },
+  {
+    input: `
+export interface A {} export enum B {C} export enum B {D = 1}`,
+    output: `
+/**
+ * @typedef {Object} A
+ */
+/**
+ * @typedef {number} B
+ * @typedef {0} B.C
+ */
+export const B = {
+  C: 0,
+  0: "C"
+};
+/**
+ * @typedef {1} B.D
+ */
+Object.assign(B, {
+  D: 1,
+  1: "D"
+});`,
+  },
+  {
+    input: `
+interface A { (a: 1): 2; (b: 2): 1 }
+interface B { new ({a}: A, [b]: 1[]): A }
+interface C { 'a-b': 1; c: 2 }`,
+    output: `
+/**
+ * @typedef {((a: 1) => 2) & ((b: 2) => 1)} A
+ */
+/**
+ * @typedef {(new (param0: A, param1: 1[]) => A)} B
+ */
+/**
+ * @typedef {{"a-b": 1, c: 2}} C
+ */`,
+  },
+  {
+    input: `
+type A<T> = T extends Array<infer U> ? U : never;
+function f(a: any): a is string { return true; }`,
+    output: `
+/**
+ * @template T
+ * @typedef {T extends Array<infer U> ? U : never} A
+ */
+/**
+ * @param {any} a
+ * @returns {a is string}
+ */
+function f(a) {
+  return true;
+}`,
+  },
+  {
+    input: `
+enum A { B = f, C = 'c' }
+const enum D { E }`,
+    output: `
+/**
+ * @typedef {number|"c"} A
+ * @typedef {number} A.B
+ * @typedef {"c"} A.C
+ */
+const A = {
+  B: f,
+  C: 'c',
+  [f]: "B"
+};
+/**
+ * @typedef {number} D
+ * @typedef {0} D.E
+ */
+const D = {
+  E: 0
+};`,
+  },
+  {
+    input: `
+import {A, B, C} from './a';
+import type {D} from './d';
+type T = A | B;
+let b = B;
+export {A, B, D};
+export {C} from './c';
+type C = 1;`,
+    output: `
+/** @import { C } from './a.js' */
+import {A, B} from './a';
+/** @import { D } from './d.js' */
+/**
+ * @typedef {A|B} T
+ */
+let b = B;
+export {A, B};
+
+export {C} from './c';
+
+/**
+ * @typedef {1} C
+ */`,
+  },
+  {
+    input: `
+interface A {}
+const A = 1;
+export {A};
+interface N {}
+namespace N { export const a: 1 = 1; }
+f();
+export const c = 1;`,
+    output: `
+/**
+ * @typedef {Object} A
+ */
+const A = 1;
+export {A};
+
+/**
+ * @typedef {Object} N
+ */
+var N;
+(function (N) {
+  /**
+   * @type {1}
+   */
+  const a = 1;
+  N.a = a;
+})(N || (N = {}));
+f();
+export const c = 1;`,
+  },
+  {
+    input: `
+declare function f(a: 1): 1;
+function g(a: 2) {}
+/** One. */
+function h(a: 1): 1;
+function h(a) {}
+/** Two. */
+function i(a: 1): 1;
+function i(a) {}`,
+    output: `
+/**
+ * @param {2} a
+ */
+function g(a) {}
+/** One. */
+
+/**
+ * @overload
+ * @param {1} a
+ * @returns {1}
+ */
+function h(a) {}
+/** Two. */
+
+/**
+ * @overload
+ * @param {1} a
+ * @returns {1}
+ */
+function i(a) {}`,
+  },
+  {
+    input: `
+class A { static async *a() {} *#b() {} *c() {} }
+let d = { async *a() {}, *b() {} };`,
+    output: `
+class A {
+  static async *a() {}
+  *#b() {}
+  *c() {}
+}
+
+let d = {
+  async *a() {},
+  *b() {}
+};`,
+  },
+  {
+    input: `
+namespace N { export enum E { A } let a: E.A = E.A; }`,
+    output: `
+/**
+ * @typedef {number} N.E
+ * @typedef {0} N.E.A
+ */
+var N;
+(function (N) {
+  const E = {
+    A: 0,
+    0: "A"
+  };
+  /**
+   * @type {N.E.A}
+   */
+  let a = E.A;
+  N.E = E;
+})(N || (N = {}));`,
+  },
+  {
+    input: `
+class A extends B { constructor(private a: 1) { f(); super(); } }`,
+    output: `
+class A extends B {
+  /**
+   * @param {1} a
+   */
+  constructor(a) {
+    f();
+    super();
+    this.a = a;
+  }
+}`,
+  },
 ];
 /**
  * @param {string} a - Left source code.

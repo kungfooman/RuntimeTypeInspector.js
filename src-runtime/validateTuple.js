@@ -23,14 +23,10 @@ function validateTuple(value, expect, loc, name, critical, warn, depth) {
   const variants = restVariants(elements, warn);
   if (variants) {
     const silent = () => undefined;
-    const fits = variants.some((variant) => validateTuple(value, {
+    return variants.some((variant) => validateTuple(value, {
       type: 'tuple',
       elements: variant,
     }, loc, name, false, silent, depth + 1));
-    if (!fits) {
-      warn('Given value fits no variant of the rest element.');
-    }
-    return fits;
   }
   const {expanded, variadic, variadicPos, error} = expandTupleElements(elements);
   if (error) {

@@ -1956,7 +1956,7 @@ class Asserter extends Stringifier {
     let ret = super.VariableDeclaration(node);
     // The head of a loop has no room for another statement.
     const {parent} = this;
-    if (/^For/.test(parent?.type) && parent.body !== node) {
+    if (/^For/.test(parent?.type)) {
       return ret;
     }
     for (const {id} of declarations) {

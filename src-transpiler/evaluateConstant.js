@@ -13,8 +13,6 @@ function evaluateConstant(node, lookup) {
     case 'NumericLiteral':
     case 'StringLiteral':
       return node.value;
-    case 'ParenthesizedExpression':
-      return evaluateConstant(node.expression, lookup);
     case 'TemplateLiteral': {
       let text = node.quasis[0].value.cooked;
       for (let i = 0; i < node.expressions.length; i++) {
@@ -43,9 +41,6 @@ function evaluateConstant(node, lookup) {
       const right = evaluateConstant(node.right, lookup);
       if (left === undefined || right === undefined) {
         return undefined;
-      }
-      if (typeof left === 'string' || typeof right === 'string') {
-        return node.operator === '+' ? `${left}${right}` : undefined;
       }
       switch (node.operator) {
         case '|': return left | right;

@@ -41,7 +41,21 @@ function testDeepMember() {
   [...names, 'DeepOther', 'DeepUnion'].forEach((name) => delete typedefs[name]);
   return isExcluded && isExtracted && isStrict;
 }
+// The members can also come from a type that has to be resolved first.
+function testResolved() {
+  const members = distributedMembers(expandType('keyof {a: 1, b: 2}'), silent);
+  return members.length === 2;
+}
+// A union that contains itself ends.
+function testSelf() {
+  registerTypedef('PartSelf', expandType('1 | PartSelf'));
+  const members = distributedMembers('PartSelf', silent);
+  delete typedefs.PartSelf;
+  return members.includes(1);
+}
 export const tests = [
+  testResolved,
+  testSelf,
   testNames,
   testDeepMember,
 ];

@@ -46,11 +46,9 @@ function registerTypedef(name, typedef, templateParams, templateConstraints) {
     };
   }
   typedefs[name] = typedef;
-  if (typedef && typeof typedef === 'object') {
-    if (classes[name] && isPlainFunction(classes[name])) {
-      delete classes[name];
-      bumpClassVersion();
-    }
+  if (typeof typedef === 'object' && classes[name] && isPlainFunction(classes[name])) {
+    delete classes[name];
+    bumpClassVersion();
   }
   if (Array.isArray(templateParams) && templateParams.length) {
     typedefTemplates[name] = [...templateParams];

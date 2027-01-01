@@ -47,7 +47,41 @@ function testPosition() {
 function testLength() {
   return fits(3, 'string[]["length"]') && !fits('a', 'string[]["length"]');
 }
+// Wrappers and generic types lead to the sequence inside of them.
+function testWrapped() {
+  registerTypedef('SequencePair', expandType('[T, string]'), ['T']);
+  const isGeneric = fits(1, 'SequencePair<number>[0]') && !fits('a', 'SequencePair<number>[0]');
+  delete typedefs.SequencePair;
+  return isGeneric && ['Readonly', 'NonNullable', 'ReadonlyArray'].every((name) => {
+    const list = name === 'ReadonlyArray' ? 'string' : 'string[]';
+    return fits('a', `${name}<${list}>[number]`) && !fits(1, `${name}<${list}>[number]`);
+  });
+}
+// A type that leads nowhere or back to itself is no sequence.
+function testNoSequence() {
+  registerTypedef('SequenceLoop', 'SequenceLoop');
+  const types = ['SequenceLoop', 'constructor', 'Missing', 'Missing<1>', 'Map<1, 2>'];
+  const found = types.filter((type) => resolveSequence(expandType(type), silent));
+  delete typedefs.SequenceLoop;
+  return !found.length;
+}
+// Positions in front of a rest element are exact, later ones are not.
+function testMixedPositions() {
+  const type = '[1, 2?, ...boolean[]]';
+  return (
+    !fits(true, `${type}[0]`) &&
+    fits(undefined, `${type}[1]`) &&
+    !fits(1, `${type}[1]`) &&
+    fits(undefined, `${type}[number]`) &&
+    !fits(undefined, '[1, 2][number]') &&
+    fits('a', '[1, ...boolean[], "a"][1]') &&
+    !fits(undefined, '[][number]')
+  );
+}
 export const tests = [
+  testWrapped,
+  testNoSequence,
+  testMixedPositions,
   testResolve,
   testAnyIndex,
   testPosition,

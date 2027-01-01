@@ -1430,7 +1430,7 @@ class Stringifier {
     const {elements} = node;
     const e = this.mapToSource(elements).join(', ');
     // A hole at the end needs its own comma, `[a, ]` has no hole.
-    const hole = elements.length && elements[elements.length - 1] === null ? ',' : '';
+    const hole = elements[elements.length - 1] === null ? ',' : '';
     return `[${e}${hole}]`;
   }
   /**
@@ -1849,7 +1849,7 @@ class Stringifier {
     if (delegate) {
       keyword += '*';
     }
-    const a = argument ? keepOnLine(this.toSource(argument)) : '';
+    const a = keepOnLine(this.toSource(argument));
     return `${keyword} ${a}`;
   }
 }

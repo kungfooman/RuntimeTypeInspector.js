@@ -18,21 +18,14 @@ import {unionMembersOf} from "./unionMembersOf.js";
  */
 function checkMember(value, member, loc, name, critical, warn, depth) {
   const shape = classes[member] ? undefined : resolveObject(member, () => undefined, 0);
-  if (shape?.type !== 'object' || !shape.properties || shape.indexSignatures) {
+  if (!shape?.properties || shape.indexSignatures) {
     return recurse(value, member, loc, name, critical, warn, depth);
   }
   return Object.keys(shape.properties).every((key) => {
     const type = shape.properties[key];
     const inner = readProperty(value, key);
-    const fits = inner === unreadable ||
+    return inner === unreadable ||
       recurse(inner, type, loc, `${name}.${key}`, critical, warn, depth + 1);
-    if (!fits) {
-      warn(`Element ${name}.${key} has wrong type.`, {
-        expect: type,
-        value: inner,
-      });
-    }
-    return fits;
   });
 }
 /**
@@ -48,6 +41,21 @@ function checkMember(value, member, loc, name, critical, warn, depth) {
 function validateIntersection(value, expect, loc, name, critical, warn, depth) {
   const {members} = expect;
   // console.log('validateIntersection', {value, expect, loc, name, critical, warn});
+  // `(A | B) & C` means `(A & C) | (B & C)`. Checking `A | B` and `C` one
+  // after the other would reject the keys of `A` as unknown to `C`.
+  const index = members.findIndex(unionMembersOf);
+  if (index !== -1) {
+    const choices = unionMembersOf(members[index]).map((choice) => ({
+      type: 'intersection',
+      members: members.map((member, i) => (i === index ? choice : member)),
+      optional: false,
+    }));
+    return recurse(value, {
+      type: 'union',
+      members: choices,
+      optional: false,
+    }, loc, name, critical, warn, depth + 1);
+  }
   // Per-member excess would reject keys sibling members declare (the
   // `Omit<Base, Keys> & Overrides` idiom: the Omit side omits `anchor`
   // exactly because the override side provides it). Every member shape is
@@ -110,23 +118,6 @@ function validateIntersection(value, expect, loc, name, critical, warn, depth) {
         }
         return augmented;
       });
-    }
-  }
-  if (isObject && checking === members) {
-    // `(A | B) & C` means `(A & C) | (B & C)`. Checking `A | B` and `C` one
-    // after the other would reject the keys of `A` as unknown to `C`.
-    const index = members.findIndex(unionMembersOf);
-    if (index !== -1) {
-      const choices = unionMembersOf(members[index]).map((choice) => ({
-        type: 'intersection',
-        members: members.map((member, i) => (i === index ? choice : member)),
-        optional: false,
-      }));
-      return recurse(value, {
-        type: 'union',
-        members: choices,
-        optional: false,
-      }, loc, name, critical, warn, depth + 1);
     }
   }
   for (const member of checking) {

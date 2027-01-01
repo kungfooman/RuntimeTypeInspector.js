@@ -81,8 +81,6 @@ function tsTypeToJSDoc(node) {
     }
     case 'TSQualifiedName':
       return `${tsTypeToJSDoc(node.left)}.${tsTypeToJSDoc(node.right)}`;
-    case 'TSExpressionWithTypeArguments':
-      return heritageEntryToJSDoc(node, tsTypeToJSDoc);
     case 'Identifier':
       return node.name;
     case 'TSTypeAnnotation':
@@ -123,16 +121,15 @@ function tsTypeToJSDoc(node) {
       return `${asserts}${tsTypeToJSDoc(node.parameterName)}${is}`;
     }
     case 'TSImportType': {
-      const {argument, qualifier} = node;
-      const typeArguments = node.typeArguments ?? node.typeParameters;
+      const {argument, qualifier, typeParameters} = node;
       const isString = argument.type === 'StringLiteral';
       const source = isString ? `'${jsImportSource(argument)}'` : tsTypeToJSDoc(argument);
       let out = 'import(' + source + ')';
       if (qualifier) {
         out += '.' + tsTypeToJSDoc(qualifier);
       }
-      if (typeArguments?.params?.length) {
-        out += '<' + typeArguments.params.map(tsTypeToJSDoc).join(', ') + '>';
+      if (typeParameters) {
+        out += '<' + typeParameters.params.map(tsTypeToJSDoc).join(', ') + '>';
       }
       return out;
     }
@@ -232,9 +229,6 @@ function membersToJSDoc(members) {
   if (!callables.length) {
     return object;
   }
-  if (callables.length === 1 && !properties.length) {
-    return callables[0];
-  }
   const parts = callables.map((callable) => `(${callable})`);
   if (properties.length) {
     parts.push(object);
@@ -264,18 +258,15 @@ function describeMembers(members) {
     if (!isProperty && member.type !== 'TSMethodSignature') {
       continue;
     }
-    let key = memberKeyName(member.key, tsTypeToJSDoc);
-    if (member.computed) {
-      key = `[${memberExpressionToJSDoc(member.key)}]`;
-    } else if (!/^[\w$]+$/.test(key)) {
+    let key = member.computed ?
+      `[${memberExpressionToJSDoc(member.key)}]` :
+      memberKeyName(member.key, tsTypeToJSDoc);
+    if (!member.computed && !/^[\w$]+$/.test(key)) {
       key = JSON.stringify(key);
     }
-    const annotation = member.typeAnnotation?.typeAnnotation;
-    let type = annotation ? tsTypeToJSDoc(annotation) : 'any';
+    let type = tsTypeToJSDoc(member.typeAnnotation);
     if (kind === 'set') {
-      const [parameter] = member.parameters;
-      const parameterType = parameter.typeAnnotation?.typeAnnotation;
-      type = parameterType ? tsTypeToJSDoc(parameterType) : 'any';
+      type = tsTypeToJSDoc(member.parameters[0].typeAnnotation);
     } else if (kind === 'method') {
       type = functionSignatureToJSDoc(member);
     }
@@ -318,11 +309,10 @@ function functionSignatureToJSDoc(node) {
     const isRest = param.type === 'RestElement';
     const target = isRest ? param.argument : param;
     const name = target.type === 'Identifier' ? target.name : `param${index}`;
-    const annotation = param.typeAnnotation?.typeAnnotation;
-    const type = annotation ? tsTypeToJSDoc(annotation) : 'any';
+    const type = tsTypeToJSDoc(param.typeAnnotation);
     return `${isRest ? '...' : ''}${name}${param.optional ? '?' : ''}: ${type}`;
   });
-  const retType = node.typeAnnotation ? tsTypeToJSDoc(node.typeAnnotation.typeAnnotation) : 'any';
+  const retType = tsTypeToJSDoc(node.typeAnnotation);
   return `${typeParametersToJSDoc(node)}(${params.join(', ')}) => ${retType}`;
 }
 /**
@@ -432,18 +422,14 @@ function paramToJSDoc(param, index, overload = false) {
  * @returns {string} The element type.
  */
 function restElementType(node) {
-  if (node.type === 'TSTypeOperator' && node.operator === 'readonly') {
+  if (node.operator === 'readonly') {
     return restElementType(node.typeAnnotation);
   }
   if (node.type === 'TSArrayType') {
     return tsTypeToJSDoc(node.elementType);
   }
-  const [argument] = node.typeParameters?.params ?? [];
-  if (argument && /^(Readonly)?Array$/.test(node.typeName?.name)) {
-    return tsTypeToJSDoc(argument);
-  }
-  if (node.type === 'TSAnyKeyword') {
-    return 'any';
+  if (/^(Readonly)?Array$/.test(node.typeName?.name)) {
+    return tsTypeToJSDoc(node.typeParameters.params[0]);
   }
   const type = tsTypeToJSDoc(node);
   return node.type === 'TSTypeReference' ? `${type}[number]` : `(${type})[number]`;
@@ -456,7 +442,7 @@ function restElementType(node) {
  * @returns {string} The array type.
  */
 function wholeRestType(node) {
-  if (node.type === 'TSTypeOperator' && node.operator === 'readonly') {
+  if (node.operator === 'readonly') {
     return wholeRestType(node.typeAnnotation);
   }
   const type = tsTypeToJSDoc(node);
@@ -559,11 +545,9 @@ function jsdocLinesFromFunction(node, overload = false) {
   const self = thisParameter(node);
   if (self) {
     node.params.shift();
-    if (self.typeAnnotation) {
-      lines.push(`@this {${tsTypeToJSDoc(self.typeAnnotation.typeAnnotation)}}`);
-    }
+    lines.push(`@this {${tsTypeToJSDoc(self.typeAnnotation)}}`);
   }
-  if (node.kind !== 'get' && hasTypedParams(node)) {
+  if (hasTypedParams(node)) {
     node.params.forEach((param, i) => lines.push(paramToJSDoc(param, i, overload)));
   }
   if (node.returnType?.typeAnnotation) {
@@ -577,10 +561,9 @@ function jsdocLinesFromFunction(node, overload = false) {
  * @returns {string[]} The JSDoc lines.
  */
 function overloadLines(node) {
-  const lines = jsdocLinesFromFunction(node, true);
-  const at = lines.findIndex((line) => !line.startsWith('@template'));
-  lines.splice(at === -1 ? lines.length : at, 0, '@overload');
-  return lines;
+  const templates = templateLines(node);
+  const others = jsdocLinesFromFunction(node, true).slice(templates.length);
+  return [...templates, '@overload', ...others];
 }
 /**
  * Returns the JSDoc lines for the modifiers of a class member.
@@ -663,11 +646,7 @@ function injectParameterProperties(node) {
     assignments.push(assignment);
   }
   // `this` does not exist in a derived class before `super(...)` returned.
-  const superIndex = body.findIndex(({type, expression}) => (
-    type === 'ExpressionStatement' &&
-    expression.type === 'CallExpression' &&
-    expression.callee.type === 'Super'
-  ));
+  const superIndex = body.findIndex(({expression}) => expression?.callee?.type === 'Super');
   body.splice(superIndex + 1, 0, ...assignments);
 }
 /**
@@ -835,11 +814,7 @@ class ToJS extends Stringifier {
       return '';
     }
     // A member with the name of the namespace would hide the parameter.
-    const taken = new Set(statements.flatMap((statement) => {
-      const {id, declarations} = statement.declaration ?? statement;
-      const ids = declarations?.map((declarator) => declarator.id) ?? [id];
-      return ids.flatMap(bindingNames);
-    }));
+    const taken = new Set(statements.flatMap(bindingNames));
     let inner = name;
     while (taken.has(inner)) {
       inner += '_';
@@ -867,19 +842,14 @@ class ToJS extends Stringifier {
     const lines = [];
     const assignments = [];
     for (const statement of statements) {
-      const {type} = statement.declaration ?? statement;
-      if (type === 'TSInterfaceDeclaration' || type === 'TSTypeAliasDeclaration') {
+      if (isTypeOnlyStatement(statement)) {
         continue;
       }
-      if (statement.type !== 'ExportNamedDeclaration') {
-        lines.push(this.toSource(statement).trimEnd());
-        continue;
-      }
-      const {code, names} = this.namespaceExport(statement);
-      if (code) {
-        lines.push(code.trimEnd());
-      }
+      const isExported = statement.type === 'ExportNamedDeclaration';
       const {declaration} = statement;
+      const code = this.toSource(isExported ? declaration : statement);
+      lines.push(code.trimEnd());
+      const names = isExported && code ? bindingNames(declaration) : [];
       // A `let` can change later, inside or outside, so both share one binding.
       const isLive = declaration?.type === 'VariableDeclaration' && declaration.kind !== 'const';
       for (const member of names) {
@@ -897,45 +867,6 @@ class ToJS extends Stringifier {
       }
     }
     return lines.concat(assignments).join('\n');
-  }
-  /**
-   * Renders an `export` statement inside a namespace: the declaration without
-   * the `export` keyword and the list of exported value names.
-   * @param {import('@babel/types').ExportNamedDeclaration} statement - The export statement.
-   * @returns {{code: string, names: string[]}} The declaration source and exported names.
-   */
-  namespaceExport(statement) {
-    const {declaration} = statement;
-    if (!declaration) {
-      return {
-        code: '',
-        names: [],
-      };
-    }
-    let names = [];
-    switch (declaration.type) {
-      case 'ClassDeclaration':
-      case 'FunctionDeclaration':
-      case 'TSEnumDeclaration':
-        if (declaration.id) {
-          names = [declaration.id.name];
-        }
-        break;
-      case 'VariableDeclaration':
-        names = declaration.declarations.flatMap(declarator => bindingNames(declarator.id));
-        break;
-      case 'TSModuleDeclaration':
-        if (!isTypeOnlyStatement(declaration)) {
-          names = [declaration.id.name];
-        }
-        break;
-      default:
-        break;
-    }
-    return {
-      code: this.toSource(declaration),
-      names,
-    };
   }
   /**
    * Converts `enum` into a plain `const` object. Unless it is a `const enum`,
@@ -984,7 +915,7 @@ class ToJS extends Stringifier {
     const {name} = node.id;
     const entries = enumEntries(node, new Map(this.enums.get(name)));
     const lines = enumTypeLines(node.typedefName ?? name, entries, node.extendsExisting);
-    return lines.length ? this.jsdocComment(lines) + '\n' : '';
+    return this.jsdocComment(lines) + '\n';
   }
   /**
    * Prints the types that a namespace declares, including nested namespaces.
@@ -997,7 +928,7 @@ class ToJS extends Stringifier {
       if (node.type === 'TSEnumDeclaration') {
         return [this.enumTypes(node).trimEnd()];
       }
-      if (node.type === 'TSModuleDeclaration' && !node.declare) {
+      if (node.type === 'TSModuleDeclaration') {
         return this.namespaceTypes(namespaceStatements(node));
       }
       return node.typedefName ? [this.typedefComment(node)] : [];
@@ -1070,7 +1001,7 @@ class ToJS extends Stringifier {
    * @returns {string} Stringification of the node.
    */
   ImportDeclaration(node) {
-    const isType = _ => _.importKind === 'type' || this.typeOnlyNames.imports.has(_.local.name);
+    const isType = _ => this.typeOnlyNames.imports.has(_.local.name);
     const typeSpecifiers = node.specifiers.filter(isType);
     const valueSpecifiers = node.specifiers.filter(_ => !isType(_));
     const isTypeOnly = node.importKind === 'type';
@@ -1103,7 +1034,7 @@ class ToJS extends Stringifier {
     if (isTypeOnlyStatement(declaration)) {
       return this.toSource(declaration);
     }
-    if (declaration.type === 'Identifier' && this.typeOnlyNames.exports.has(declaration.name)) {
+    if (this.typeOnlyNames.exports.has(declaration.name)) {
       return '';
     }
     return super.ExportDefaultDeclaration(node);
@@ -1115,17 +1046,8 @@ class ToJS extends Stringifier {
    * @returns {string} Stringification of the node.
    */
   ExportNamedDeclaration(node) {
-    if (node.exportKind === 'type') {
-      if (node.declaration) {
-        return this.toSource(node.declaration);
-      }
-      return '';
-    }
-    if (node.declaration && isTypeOnlyStatement(node.declaration)) {
-      return this.toSource(node.declaration);
-    }
-    if (node.declaration?.extendsExisting) {
-      return this.toSource(node.declaration);
+    if (node.exportKind === 'type' || node.declaration?.extendsExisting) {
+      return node.declaration ? this.toSource(node.declaration) : '';
     }
     const isType = _ => _.exportKind === 'type' ||
       (!node.source && this.typeOnlyNames.exports.has(_.local.name));
@@ -1243,7 +1165,7 @@ function markRepeatedDeclarations(body) {
   for (const statement of body) {
     const node = statement.declaration ?? statement;
     const name = node.id?.name;
-    if (!name || isTypeOnlyStatement(node)) {
+    if (isTypeOnlyStatement(node)) {
       continue;
     }
     if (node.type === 'TSEnumDeclaration' || node.type === 'TSModuleDeclaration') {
@@ -1265,12 +1187,8 @@ function findTypeOnlyNames(program) {
   const declared = new Set();
   const declaredTypes = new Set();
   for (const statement of program.body) {
-    const node = statement.declaration ?? statement;
-    const names = node.type === 'VariableDeclaration' ?
-      node.declarations.flatMap(({id}) => bindingNames(id)) :
-      bindingNames(node.id);
-    const target = isTypeOnlyStatement(node) ? declaredTypes : declared;
-    names.forEach((name) => target.add(name));
+    const target = isTypeOnlyStatement(statement) ? declaredTypes : declared;
+    bindingNames(statement).forEach((name) => target.add(name));
   }
   const imports = new Set();
   for (const statement of program.body) {
@@ -1309,7 +1227,7 @@ function annotate(node, parents) {
     node.body = mergeInterfaces(dropAmbient(node.body));
     markRepeatedDeclarations(node.body);
   }
-  const isNamespace = type === 'TSModuleDeclaration' && !node.declare;
+  const isNamespace = type === 'TSModuleDeclaration';
   if (isNamespace && !parents.some((parent) => parent !== node && parent.type === type)) {
     qualifyNamespaceTypes(node);
   }

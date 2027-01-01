@@ -15,6 +15,11 @@ function testCounting() {
   const [node] = statementsOf('enum E { A, B = 5, C, D = A | C, F }');
   return enumEntries(node, new Map()).map(({value}) => value).join() === '0,5,6,6,7';
 }
+// Only members of the same enum are known, also as `E['A']`.
+function testReferences() {
+  const [node] = statementsOf('enum E { A = 1, B = E["A"] | 2, C = Other.A, D = Other }');
+  return enumEntries(node, new Map()).map(({value}) => value).join() === '1,3,,';
+}
 // A second declaration can use the members of the first.
 function testMerged() {
   const [first, second] = statementsOf('enum E { A = 4 } enum E { B = E.A << 1 }');
@@ -31,5 +36,6 @@ function testComputed() {
 export const tests = [
   testCounting,
   testMerged,
+  testReferences,
   testComputed,
 ];

@@ -42,7 +42,18 @@ function testCache() {
   delete typedefs.MergedKind;
   return isReused && isRenewed;
 }
+// The order of the members makes no difference for a missing property either.
+function testOptionalOrder() {
+  const optionalOf = (type) => resolveObjectSide(expandType(type), silent)?.properties.a.optional;
+  return (
+    optionalOf('{a: 1} | {a?: 2}') === true &&
+    optionalOf('{a: 1} | {a: 2}') === false &&
+    optionalOf('{a: 2} & {a?: number}') === false &&
+    optionalOf('{a?: 2} & {a?: number}') === true
+  );
+}
 export const tests = [
+  testOptionalOrder,
   testCache,
   testSameType,
   testUnionProperty,

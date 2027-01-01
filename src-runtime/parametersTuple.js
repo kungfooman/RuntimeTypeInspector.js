@@ -11,8 +11,7 @@ import {variables        } from './registerVariable.js';
  * isUnknownSignature({type: 'typeof', argument: 'Missing'}); // false
  */
 function isUnknownSignature(type) {
-  const name = type?.type === 'typeof' ? type.argument : undefined;
-  const fn = classes[name] ?? variables[name];
+  const fn = classes[type?.argument] ?? variables[type?.argument];
   return typeof fn === 'function' && !isConstructorLike(fn);
 }
 /**
@@ -31,17 +30,15 @@ function parametersTuple(type) {
     };
   }
   const target = typeof type === 'string' ? typedefs[type] : type;
-  const isCallable = target?.type === 'function' || target?.type === 'new';
-  if (!isCallable || !Array.isArray(target.parameters)) {
+  if (!Array.isArray(target?.parameters)) {
     return undefined;
   }
-  const elements = target.parameters.map((parameter) => {
-    const rest = parameter?.type === 'array' ? parameter.elementType?.paramType : undefined;
-    return rest === undefined ? parameter.paramType ?? 'any' : {
+  const elements = target.parameters.map((parameter) => (
+    parameter.type === 'array' ? {
       type: 'rest',
-      annotation: rest,
-    };
-  });
+      annotation: parameter.elementType.paramType,
+    } : parameter.paramType
+  ));
   return {
     type: 'tuple',
     elements,

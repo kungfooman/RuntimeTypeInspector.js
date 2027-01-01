@@ -1,4 +1,5 @@
 import {expandType} from '../src-transpiler/expandType.js';
+import {classes, registerClass   } from './registerClass.js';
 import {registerTypedef, typedefs} from './registerTypedef.js';
 import {unionMembersOf} from './unionMembersOf.js';
 import {validateType  } from './validateType.js';
@@ -45,7 +46,31 @@ function testWeakTypes() {
   const h = 1;
   return !fits({h}, '{d?: string} & {e?: string}') && !fits({h}, '{d?: string}');
 }
+// Neither `null` nor an instance of something else fits an intersection.
+function testNominalAndMissing() {
+  class UnionList extends Array {}
+  registerClass(UnionList);
+  const type = 'UnionList & {length: number}';
+  const isNominal = fits(new UnionList(), type) && !fits([], type);
+  delete classes.UnionList;
+  return (
+    isNominal &&
+    !fits(null, '{a?: 1} & {b?: 1}') &&
+    !fits(undefined, '{a?: 1} & {b?: 1}') &&
+    fits([1], 'number[] & {[key: string]: any}') &&
+    !fits([1], 'number[] & {[key: string]: string}')
+  );
+}
+// Several unions are combined with each other.
+function testTwoUnions() {
+  const type = '({a: 1} | {b: 1}) & ({c: 1} | {d: 1})';
+  const b = 1;
+  const c = 1;
+  return fits({b, c}, type) && !fits({b}, type) && !fits({c}, type);
+}
 export const tests = [
+  testNominalAndMissing,
+  testTwoUnions,
   testNames,
   testUnionInIntersection,
   testOtherValues,

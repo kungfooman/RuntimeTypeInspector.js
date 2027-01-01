@@ -4,7 +4,7 @@ import {deepEqualType} from './deepEqualType.js';
  * @param {*} type - The type of the property.
  * @returns {boolean} True for an optional property.
  */
-const isOptional = (type) => Boolean(type && typeof type === 'object' && type.optional);
+const isOptional = (type) => Boolean(type?.optional);
 /**
  * Combines the types that the members of a union or an intersection give to
  * the same property. In a union the property has one of the types, and in an

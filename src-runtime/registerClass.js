@@ -1,6 +1,5 @@
 import {isPlainFunction} from './isPlainFunction.js';
 import {typedefs       } from './typedefs.js';
-import {typeKeywords   } from './typeKeywords.js';
 /** @type {Record<string, Function>} */
 const classes = {};
 /**
@@ -24,12 +23,7 @@ function registerClass(theClass, canonicalName) {
   const name = typeof canonicalName === 'string' && canonicalName ?
     canonicalName :
     theClass.name;
-  const typedef = typedefs[name];
-  // No class can have such a name, but a function named `any` or `string` can.
-  if (typeKeywords.has(name)) {
-    return;
-  }
-  if (typedef && typeof typedef === 'object' && isPlainFunction(theClass)) {
+  if (typeof typedefs[name] === 'object' && isPlainFunction(theClass)) {
     return;
   }
   classes[name] = theClass;

@@ -19,7 +19,20 @@ function testNestedPattern() {
 function testMissingPattern() {
   return bindingNames(null).length === 0;
 }
+// Statements declare names as well, also behind an `export`.
+function testStatements() {
+  const body = statementsOf(`
+    export let a, {b} = x;
+    export default function c() {}
+    enum d {}
+    namespace e.f {}
+    f(g);
+    export {c as h};
+  `);
+  return body.flatMap(bindingNames).join() === 'a,b,c,d,e';
+}
 export const tests = [
+  testStatements,
   testNestedPattern,
   testMissingPattern,
 ];

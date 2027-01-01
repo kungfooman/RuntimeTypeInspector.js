@@ -31,7 +31,7 @@ function qualifyNamespaceTypes(node, outer) {
     if (typeDeclarations.has(declaration.type)) {
       names.add(declaration.id.name);
       declaration.typedefName = `${prefix}.${declaration.id.name}`;
-    } else if (declaration.type === 'TSModuleDeclaration' && !declaration.declare) {
+    } else if (declaration.type === 'TSModuleDeclaration') {
       nested.push(declaration);
     }
   }
@@ -43,10 +43,8 @@ function qualifyNamespaceTypes(node, outer) {
   const visit = (child, visible) => {
     /** @type {Record<string, any>[]} */
     const parameters = child.typeParameters?.params ?? [];
-    const own = parameters.map((parameter) => parameter.name?.name ?? parameter.name);
-    if (own.some((name) => visible.has(name))) {
-      visible = new Set([...visible].filter((name) => !own.includes(name)));
-    }
+    const own = parameters.map((parameter) => parameter.name);
+    visible = new Set([...visible].filter((name) => !own.includes(name)));
     if (child.type === 'TSTypeReference' || child.type === 'TSExpressionWithTypeArguments') {
       let leftmost = child.typeName ?? child.expression;
       while (leftmost.type === 'TSQualifiedName') {
@@ -56,7 +54,7 @@ function qualifyNamespaceTypes(node, outer) {
         leftmost.name = `${prefix}.${leftmost.name}`;
       }
     }
-    for (const key of VISITOR_KEYS[child.type] ?? []) {
+    for (const key of VISITOR_KEYS[child.type]) {
       for (const inner of [child[key]].flat()) {
         if (inner?.type) {
           visit(inner, visible);
@@ -64,8 +62,6 @@ function qualifyNamespaceTypes(node, outer) {
       }
     }
   };
-  if (names.size) {
-    visit(node.body, names);
-  }
+  visit(node.body, names);
 }
 export {qualifyNamespaceTypes};

@@ -1,4 +1,4 @@
-import {readProperty, unreadable} from './readProperty.js';
+import {readProperty} from './readProperty.js';
 import {unwrapMember} from "./unwrapMember.js";
 import {literalOf   } from "./literalOf.js";
 import {isArrayValue} from "./isArrayValue.js";
@@ -26,9 +26,6 @@ import {isArrayValue} from "./isArrayValue.js";
  * // [{key: 'T', literal: '"x"', value: 'x'}]
  */
 function collectCandidates(value, expect, out = []) {
-  if (value === unreadable) {
-    return out;
-  }
   if (typeof expect === 'string') {
     // Bare position (`T`, `string`, `"a"`): only unquoted names can be keys,
     // quoted strings and primitives are literals. Membership in `templates`

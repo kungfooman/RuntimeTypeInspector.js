@@ -15,7 +15,7 @@ import {widenLiteral     } from './widenLiteral.js';
  */
 function argumentCandidates(value, expect) {
   const candidates = collectCandidates(value, expect);
-  if (!candidates.length || value === null || typeof value !== 'object') {
+  if (!candidates.length || typeof value !== 'object') {
     return candidates;
   }
   const noop = () => undefined;

@@ -14,27 +14,25 @@ import {tupleOptional       } from './tupleOptional.js';
  */
 function resolveSequence(type, warn) {
   let target = type;
-  for (let i = 0; i < 10 && target; i++) {
-    if (target.type === 'array' || target.type === 'tuple') {
+  for (let i = 0; i < 10; i++) {
+    if (target?.type === 'array' || target?.type === 'tuple') {
       return target;
     }
     if (typeof target === 'string') {
-      target = Object.hasOwn(typedefs, target) ? typedefs[target] : undefined;
-    } else if (target.type !== 'reference') {
+      target = typedefs[target];
+    } else if (target?.type !== 'reference') {
       return undefined;
     } else if (target.name === 'ReadonlyArray') {
       return {
         type: 'array',
-        elementType: target.args?.[0] ?? 'any',
+        elementType: target.args[0],
       };
     } else if (target.name === 'Readonly' || target.name === 'NonNullable') {
-      target = target.args?.[0];
+      target = target.args[0];
     } else if (target.name === 'Parameters' || target.name === 'ConstructorParameters') {
-      target = parametersTuple(target.args?.[0]);
-    } else if (Object.hasOwn(typedefs, target.name)) {
-      target = instantiateReference(target, warn);
+      target = parametersTuple(target.args[0]);
     } else {
-      return undefined;
+      target = instantiateReference(target, warn);
     }
   }
   return undefined;
@@ -56,18 +54,15 @@ function sequenceElement(sequence, key) {
   if (key === 'length') {
     return 'number';
   }
-  const position = typeof key === 'object' ? NaN : Number(key);
-  const isIndex = String(position) === String(key) && Number.isInteger(position) && position >= 0;
+  const position = Number(key);
+  const isIndex = /^\d+$/.test(String(key));
   if (!isAnyIndex && !isIndex) {
     return undefined;
   }
   if (sequence.type === 'array') {
     return sequence.elementType;
   }
-  const {expanded, variadic, variadicPos, error} = expandTupleElements(sequence.elements);
-  if (error) {
-    return undefined;
-  }
+  const {expanded, variadic, variadicPos} = expandTupleElements(sequence.elements);
   const members = expanded.map(tupleEffective);
   if (expanded.some(tupleOptional)) {
     members.push('undefined');
@@ -88,10 +83,10 @@ function sequenceElement(sequence, key) {
     };
   }
   // Behind a rest element the exact position is unknown.
-  return members.length ? {
+  return {
     type: 'union',
     members,
     optional: false,
-  } : 'never';
+  };
 }
 export {resolveSequence, sequenceElement};

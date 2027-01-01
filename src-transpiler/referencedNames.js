@@ -14,16 +14,7 @@ const valueWrappers = new Set([
   'TSModuleBlock',
   'TSExportAssignment',
 ]);
-/** Child keys that hold types, even below ordinary JavaScript nodes. */
-const typeKeys = new Set([
-  'typeAnnotation',
-  'typeParameters',
-  'typeArguments',
-  'superTypeParameters',
-  'returnType',
-  'implements',
-]);
-/** Child keys that are spelled as identifiers but only name something. */
+/** Child keys that are spelled as identifiers but refer to no binding, unless they are computed. */
 const nameKeys = new Set([
   'MemberExpression.property',
   'OptionalMemberExpression.property',
@@ -31,33 +22,13 @@ const nameKeys = new Set([
   'ObjectMethod.key',
   'ClassMethod.key',
   'ClassProperty.key',
-]);
-/** Child keys that never refer to a binding. */
-const labelKeys = new Set([
   'LabeledStatement.label',
   'BreakStatement.label',
   'ContinueStatement.label',
   'ExportSpecifier.exported',
-  'TSEnumMember.id',
-  'TSModuleDeclaration.id',
-  'MetaProperty.meta',
   'MetaProperty.property',
   'TSImportType.qualifier',
 ]);
-/**
- * Names declared directly by the statements of a block.
- * @param {Record<string, any>[]} statements - Statement nodes.
- * @returns {string[]} The declared names.
- */
-const declaredIn = (statements) => statements.flatMap((statement) => {
-  const node = statement.declaration ?? statement;
-  if (node.type === 'VariableDeclaration') {
-    return node.declarations.flatMap(
-      (/** @type {Record<string, any>} */ {id}) => bindingNames(id),
-    );
-  }
-  return node.id ? bindingNames(node.id) : [];
-});
 /**
  * Finds out which names a TypeScript program uses as values and which as
  * types. An import that only appears in types has no runtime counterpart,
@@ -89,7 +60,6 @@ function referencedNames(program) {
     if (type === 'ExportNamedDeclaration' && node.source) {
       return;
     }
-    const exportsType = node.exportKind === 'type' && !node.declaration;
     if (type.startsWith('TS') && !valueWrappers.has(type)) {
       inType = true;
     }
@@ -100,37 +70,23 @@ function referencedNames(program) {
         values.add(node.name);
       }
     }
-    /** @type {string[]} */
-    const own = [];
-    if (node.params) {
-      own.push(...node.params.flatMap(bindingNames));
-    }
-    if (type === 'FunctionExpression' || type === 'ClassExpression') {
-      own.push(...bindingNames(node.id));
-    }
-    if (type === 'BlockStatement' || type === 'TSModuleBlock') {
-      own.push(...declaredIn(node.body));
-    } else if (type === 'CatchClause') {
-      own.push(...bindingNames(node.param));
-    } else if (type === 'TSEnumDeclaration') {
-      for (const {id} of node.members) {
-        own.push(id.name ?? id.value);
-      }
-    } else if (node.init?.type === 'VariableDeclaration') {
-      own.push(...declaredIn([node.init]));
-    } else if (node.left?.type === 'VariableDeclaration') {
-      own.push(...declaredIn([node.left]));
-    }
-    const inner = own.length && !inType ? new Set([...hidden, ...own]) : hidden;
-    for (const key of VISITOR_KEYS[type] ?? []) {
-      const at = `${type}.${key}`;
-      if (labelKeys.has(at) || (nameKeys.has(at) && !node.computed)) {
+    const loopHeads = [node.init, node.left].filter((head) => head?.type === 'VariableDeclaration');
+    const own = [
+      node.id,
+      node.param,
+      ...node.params ?? [],
+      ...node.members ?? [],
+      ...Array.isArray(node.body) ? node.body : [],
+      ...loopHeads,
+    ].flatMap(bindingNames);
+    const inner = own.length ? new Set([...hidden, ...own]) : hidden;
+    for (const key of VISITOR_KEYS[type]) {
+      if (nameKeys.has(`${type}.${key}`) && !node.computed) {
         continue;
       }
-      const children = Array.isArray(node[key]) ? node[key] : [node[key]];
-      for (const child of children) {
-        if (child?.type) {
-          visit(child, inner, inType || exportsType || typeKeys.has(key));
+      for (const child of [node[key]].flat()) {
+        if (child) {
+          visit(child, inner, inType || node.exportKind === 'type');
         }
       }
     }
